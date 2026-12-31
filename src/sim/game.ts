@@ -1,7 +1,7 @@
-import { BOSS, BULLET_DAMAGE, ENEMIES, LEVEL_UP_HEAL, MAGE, PLAYER, SKILL, SPAWN, xpToNext, type EnemyKind, type UpgradeId } from '../config.ts';
+import { BOSS, BULLET_DAMAGE, ENEMIES, LEVEL_UP_HEAL, LINGER, MAGE, PLAYER, SKILL, SPAWN, xpToNext, type EnemyKind, type UpgradeId } from '../config.ts';
 import { updateBoss, type BossMind, newBossMind } from './boss.ts';
 import { Grid } from './grid.ts';
-import { draftCards, fanAngles, knifeStats, noUpgrades, ringAngles, type KnifeStats } from './skill.ts';
+import { draftCards, fanAngles, knifeStats, noUpgrades, picksLeft, ringAngles, type KnifeStats } from './skill.ts';
 import { pushOutOfProps } from './world.ts';
 
 export interface Enemy {
@@ -57,6 +57,16 @@ export interface Knife {
   age: number;
   /** Còn xuyên được bao nhiêu kẻ địch nữa. */
   pierce: number;
+  cast: Cast;
+}
+
+/** Dao nằm lại trên mặt đất nhờ Lingering Blades. */
+export interface Blade {
+  x: number;
+  y: number;
+  /** Hướng bay trước khi dừng. */
+  angle: number;
+  age: number;
   cast: Cast;
 }
 
@@ -161,6 +171,8 @@ export class Game {
   nextBossAt = BOSS.firstAt;
 
   knives: Knife[] = [];
+  /** Xếp theo thứ tự cắm xuống: cũ trước, mới sau. */
+  blades: Blade[] = [];
   bullets: Bullet[] = [];
   gems: Gem[] = [];
 
@@ -171,6 +183,8 @@ export class Game {
   private readonly near: number[] = [];
   private nextId = 1;
   private spawnDebt = 0;
+  /** Quãng từ dao tới điểm chạm của lần `knifeTarget` gần nhất. */
+  private contact = 0;
 
   constructor(on: Listener, seed = (Math.random() * 2 ** 32) >>> 0) {
     this.on = on;
@@ -193,6 +207,7 @@ export class Game {
     this.updateEnemies(dt);
     if (this.boss) updateBoss(this, this.boss, this.bossMind, dt);
     this.updateKnives(dt);
+    this.updateBlades(dt);
     this.updateBullets(dt);
     this.updateGems(dt);
     this.sweepDead();
@@ -284,16 +299,20 @@ export class Game {
       while (!stuck) {
         const e = this.knifeTarget(k, dx, dy, step);
         if (!e) break;
-        k.cast.hit.add(e.id);
-        this.strike(e, k);
         stuck = k.pierce-- <= 0;
+        if (stuck) {
+          k.x += dx * this.contact;
+          k.y += dy * this.contact;
+        }
+        this.strike(e, k);
       }
       if (!stuck) {
         k.x += dx * step;
         k.y += dy * step;
         if (k.age < SKILL.life) continue;
-        this.on.knifeGone(k);
+        if (!k.cast.stats.linger) this.on.knifeGone(k);
       }
+      if (k.cast.stats.linger) this.blades.push({ x: k.x, y: k.y, angle: k.angle, age: 0, cast: k.cast });
       this.knives[i] = this.knives[this.knives.length - 1];
       this.knives.pop();
     }
@@ -320,12 +339,37 @@ export class Game {
     const n = this.grid.near(k.x + (dx * step) / 2, k.y + (dy * step) / 2, this.near);
     for (let j = 0; j < n; j++) test(this.enemies[this.near[j]]);
     if (this.boss) test(this.boss);
+    this.contact = bestT;
     return best;
   }
 
-  private strike(e: Enemy, k: Knife): void {
+  /** Dao nằm lại gây sát thương như dao bay, và dùng chung danh sách đã trúng của lượt phóng:
+   *  mỗi lượt, một mục tiêu vẫn chỉ dính một dao dù là dao bay hay dao nằm. */
+  private updateBlades(dt: number): void {
+    const list = this.blades;
+    const from = Math.max(0, list.length - LINGER.max);
+    let kept = 0;
+    for (let i = from; i < list.length; i++) {
+      const b = list[i];
+      b.age += dt;
+      if (b.age >= LINGER.life) continue;
+      list[kept++] = b;
+      const touch = (e: Enemy) => {
+        if (e.dead || e.rise > 0 || b.cast.hit.has(e.id)) return;
+        const r = e.radius + SKILL.radius;
+        if ((e.x - b.x) ** 2 + (e.y - b.y) ** 2 < r * r) this.strike(e, b);
+      };
+      const n = this.grid.near(b.x, b.y, this.near);
+      for (let j = 0; j < n; j++) touch(this.enemies[this.near[j]]);
+      if (this.boss) touch(this.boss);
+    }
+    list.length = kept;
+  }
+
+  private strike(e: Enemy, k: Knife | Blade): void {
+    k.cast.hit.add(e.id);
     const crit = this.rand() < k.cast.stats.critChance;
-    const damage = Math.round(this.range(SKILL.damage[0], SKILL.damage[1]) * k.cast.stats.damage * (crit ? SKILL.critMultiplier : 1));
+    const damage = Math.round(this.range(SKILL.damage[0], SKILL.damage[1]) * k.cast.stats.damage * (crit ? k.cast.stats.critMultiplier : 1));
     e.hp -= damage;
     e.sinceHit = 0;
     e.hitAngle = k.angle;
@@ -417,7 +461,8 @@ export class Game {
   levelUp(): void {
     const p = this.player;
     p.level++;
-    this.pending++;
+    // Đã nâng hết mọi thứ thì lên cấp không còn gì để chọn
+    if (this.pending < picksLeft(this.upgrades)) this.pending++;
     p.hp = Math.min(PLAYER.hp, p.hp + LEVEL_UP_HEAL);
     for (const e of this.enemies) {
       const dx = e.x - p.x;

@@ -35,8 +35,10 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 - Góc vòng cung cố định, không phụ thuộc vị trí con trỏ chuột. Nhắm vào kẻ địch gần nhất.
 - Được tính là Projectile.
 - Ban đầu có 1 dao.
-- Các nâng cấp để chọn khi lên cấp: sát thương, chí mạng, tốc độ tung chiêu, tốc độ dao, xuyên thêm 1 kẻ địch, và thêm số dao như cũ (mỗi lần 1 dao, tối đa 20).
+- Các nâng cấp để chọn khi lên cấp: sát thương, chí mạng, tốc độ tung chiêu, tốc độ dao, xuyên thêm 1 kẻ địch, và thêm số dao như cũ (mỗi lần 1 dao).
+- Mỗi nâng cấp thường chỉ được nâng tối đa 20 lần. Đủ 20 thì thẻ đó không xuất hiện nữa.
 - **Ring of Blades:** nâng cấp độc nhất, thỉnh thoảng mới ra và chỉ nhận được 1 lần. Thay vì phóng dao theo hình nón thì phóng theo hình tròn. **Chỉ vậy thôi:** không thêm hiệu ứng vòng tròn quanh người khi bắn, không gây sát thương quanh nhân vật. Sát thương vẫn chỉ đến từ những con dao trúng đích.
+- **Lingering Blades:** nâng cấp độc nhất. Dao phóng ra sẽ nằm lại ở vị trí trúng địch, hoặc ở vị trí xa nhất mà nó bay tới.
 
 Bản đầu tiên yêu cầu kỹ năng có 20 cấp, mỗi cấp tự thêm 1 dao. Yêu cầu 10 và 11 đã thay cho cách đó.
 
@@ -45,9 +47,12 @@ Bản đầu tiên yêu cầu kỹ năng có 20 cấp, mỗi cấp tự thêm 1 
 Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải mái. Khi chủ dự án chốt điểm nào thì chuyển nó lên mục 1.
 
 - "Số lượng dao như hiện tại" được hiểu là một thẻ để chọn (+1 dao), chứ không tự tăng theo cấp.
-- Mỗi lần lên cấp hiện 3 thẻ ngẫu nhiên khác nhau. Mỗi lần có 15% khả năng một thẻ là Ring of Blades, cho tới khi đã nhận.
-- Mức tăng mỗi thẻ: +25% sát thương gốc, +8% tỉ lệ chí mạng (tối đa 100%), +15% tốc độ tung chiêu gốc (tối đa 8 lần), +20% tốc độ dao gốc (tối đa 6 lần). Sát thương và xuyên không có giới hạn.
-- Thẻ chí mạng chỉ tăng tỉ lệ. Mức nhân sát thương giữ nguyên 1,8 lần.
+- Mỗi lần lên cấp hiện 3 thẻ ngẫu nhiên khác nhau. Mỗi thẻ độc nhất chưa nhận có 15% khả năng ra, và mỗi lần nhiều nhất một thẻ độc nhất.
+- Mức tăng mỗi thẻ: +25% sát thương gốc, +4% tỉ lệ chí mạng kèm +0,1 mức nhân sát thương chí mạng, +10% tốc độ tung chiêu gốc, +10% tốc độ dao gốc. Các mức này được chia nhỏ để đủ 20 lần nâng mà không vô lý.
+- Vì bắt đầu với 1 dao, nâng đủ 20 lần thì có 21 dao.
+- Nâng hết mọi thẻ rồi thì lên cấp không hiện bảng chọn nữa.
+- Dao nằm lại (Lingering Blades) cắm dưới đất 3 giây, tối đa 320 con trên sân. Quái giẫm lên thì mất máu như trúng dao bay. Dao bay và dao nằm của cùng một lượt phóng tính chung: mỗi lượt, một mục tiêu vẫn chỉ dính một dao.
+- Dao xuyên thấu chỉ nằm lại ở chỗ nó dừng hẳn, không để lại dao ở từng mục tiêu đi qua.
 - Dao bay nhanh hơn thì cũng bay xa hơn.
 - Ring of Blades không tặng thêm dao. Một dao vẫn bay thẳng vào mục tiêu gần nhất.
 - Dao hết lượt xuyên thì biến mất khi trúng đích. Mục tiêu đã trúng dao cùng lượt thì dao sau bay qua và không tốn lượt xuyên.
@@ -57,7 +62,7 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 - Quái chia thành 4 loại. Boss tên Cốt Vương.
 - Hạ boss là thắng, sau đó có thể chơi vô tận.
 - Chưa có vật phẩm hay kỹ năng thứ hai.
-- Mặc định là tiếng Việt. Tên dịch: Con đường Rougelike, Phi Đao Hư Ảo (Ethereal Knives), Vòng Lưỡi Đao (Ring of Blades). Tên boss bản tiếng Anh là Bone King.
+- Mặc định là tiếng Việt. Tên dịch: Con đường Rougelike, Phi Đao Hư Ảo (Ethereal Knives), Vòng Lưỡi Đao (Ring of Blades), Lưỡi Đao Lưu Lại (Lingering Blades). Tên boss bản tiếng Anh là Bone King.
 
 ## 3. Vòng chơi
 
@@ -71,7 +76,7 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 
 **Điều khiển:** WASD hoặc phím mũi tên; giữ và kéo trên màn hình cảm ứng hoặc bằng chuột. Esc hoặc P để tạm dừng, chuyển tab cũng tự tạm dừng. Chọn thẻ bằng chuột, chạm, phím 1–3, hoặc phím mũi tên rồi Enter.
 
-**Công cụ thử nghiệm** nằm trong bảng tạm dừng: tăng 1 cấp, gọi boss, nhận Ring of Blades, bất tử. Cùng bảng đó có ngôn ngữ, âm thanh, rung màn hình và hiện FPS.
+**Công cụ thử nghiệm** nằm trong bảng tạm dừng: tăng 1 cấp, gọi boss, nhận Ring of Blades, nhận Lingering Blades, bất tử. Cùng bảng đó có ngôn ngữ, âm thanh, rung màn hình và hiện FPS.
 
 ## 4. Con số hiện tại
 
@@ -173,9 +178,9 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 ## 7. Tình trạng
 
-**Đã kiểm tra:** 17 test luật chơi đều đạt. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Bot chọn thẻ ngẫu nhiên chơi 4 ván: cấp 5 ở khoảng giây 31, cấp 10 ở khoảng giây 105, cấp 13 khi gặp boss, boss chết sau khoảng 73 giây.
+**Đã kiểm tra:** 23 test luật chơi đều đạt. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Bot chọn thẻ ngẫu nhiên chơi 12 ván: cấp 5 ở khoảng giây 32, cấp 13 khi gặp boss, 11 ván hạ được boss sau 23–156 giây (thường khoảng 1 phút), 1 ván không hạ kịp trong 3 phút. Khi nâng tối đa tốc độ tung chiêu và số dao, có cả hai thẻ độc nhất và khoảng 240 dao nằm trên sân, phần tính toán vẫn khoảng 1 ms mỗi khung hình.
 
-**Điểm cân bằng đã biết:** thêm dao và tốc độ tung chiêu là hai thẻ mạnh nhất. Chỉ dồn sát thương, chí mạng hoặc tốc độ dao mà ít dao thì dễ bị quái tràn ngập.
+**Điểm cân bằng đã biết:** thêm dao và tốc độ tung chiêu là hai thẻ mạnh nhất. Chỉ dồn sát thương, chí mạng hoặc tốc độ dao mà ít dao thì dễ bị quái tràn ngập. Dao bay xa nhất khoảng 560 đơn vị, tức sát mép màn hình ngang và quá mép màn hình điện thoại dọc. Nâng tốc độ dao thì còn xa hơn, nên dao nằm lại ở điểm xa nhất thường không nhìn thấy.
 
 **Chưa kiểm tra:**
 
@@ -189,6 +194,7 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 Mới nhất ở trên. Mỗi dòng ghi điều đã đổi và lý do.
 
+- **31/12/2026:** Nâng cấp thường giới hạn 20 lần, chia nhỏ mức tăng cho hợp. Thêm thẻ độc nhất Lingering Blades.
 - **31/12/2026:** Ring of Blades bỏ vòng sáng quanh người, chỉ còn đổi hướng bay của dao. Thêm thẻ chí mạng và tốc độ tung chiêu.
 - **31/12/2026:** Kinh nghiệm chuyển sang nhân vật, lên cấp thì chọn thẻ nâng cấp, thêm Ring of Blades. Giảm nhịp sinh quái vì số dao tăng chậm hơn trước. Thêm tiếng Anh, dịch hết bản tiếng Việt. Thêm `npm start` và hướng dẫn chạy từng bước.
 - **31/12/2026:** Thêm tài liệu thiết kế này theo yêu cầu của chủ dự án.

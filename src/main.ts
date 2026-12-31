@@ -7,6 +7,7 @@ import '@fontsource/grenze-gotisch/vietnamese-600.css';
 import './ui/style.css';
 
 import { Sfx } from './audio.ts';
+import { UPGRADES } from './config.ts';
 import { clamp01 } from './gfx/ease.ts';
 import { View } from './gfx/view.ts';
 import { Input } from './input.ts';
@@ -65,9 +66,10 @@ async function boot(): Promise<void> {
     level: () => (view.level(), sfx.level(), hud.levelUp()),
     upgrade(id) {
       view.upgrade(id);
-      sfx.pick(id === 'ring');
+      const unique = UPGRADES[id].unique === true;
+      sfx.pick(unique);
       hud.perks(game.upgrades, id);
-      if (id === 'ring') hud.banner(t.upgrades.ring.name, t.upgrades.ring.effect);
+      if (unique) hud.banner(t.upgrades[id].name, t.upgrades[id].effect);
     },
     hurt: () => (view.hurt(), sfx.hurt()),
     playerDead() {
@@ -150,6 +152,7 @@ async function boot(): Promise<void> {
     $('resumeBtn').hidden = kind === 'dead';
     $('resumeBtn').textContent = kind === 'win' ? t.endless : t.resume;
     $('testRing').hidden = game.upgrades.ring > 0;
+    $('testLinger').hidden = game.upgrades.linger > 0;
     $('restartBtn').classList.toggle('main', kind === 'dead');
     $('settings').hidden = kind !== 'pause';
     const rows: [string, string][] = [[t.time, clockText(game.time)], [t.kills, String(game.kills)], [t.levelWord, String(game.player.level)]];
@@ -181,6 +184,7 @@ async function boot(): Promise<void> {
   $('testLevel').onclick = () => (play(), game.levelUp());
   $('testBoss').onclick = () => (play(), game.spawnBoss());
   $('testRing').onclick = () => (play(), game.grant('ring'));
+  $('testLinger').onclick = () => (play(), game.grant('linger'));
   for (const el of document.querySelectorAll<HTMLElement>('[data-lang]'))
     el.onclick = () => {
       setLang(el.dataset.lang as Lang);

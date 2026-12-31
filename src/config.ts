@@ -29,25 +29,33 @@ export const SKILL = {
   knockback: 210,
 };
 
-export type UpgradeId = 'damage' | 'crit' | 'haste' | 'speed' | 'pierce' | 'knives' | 'ring';
+export type UpgradeId = 'damage' | 'crit' | 'haste' | 'speed' | 'pierce' | 'knives' | 'ring' | 'linger';
 
-/** Nâng cấp của Ethereal Knives: mỗi lần chọn cộng thêm `step`, chọn được tối đa `max` lần. */
-export const UPGRADES: Record<UpgradeId, { step: number; max: number }> = {
-  damage: { step: 0.25, max: Infinity },
-  /** Cộng thẳng vào tỉ lệ chí mạng, dừng khi chạm 100%. */
-  crit: { step: 0.08, max: 11 },
+/** Mỗi nâng cấp thường chọn được tối đa chừng này lần, đủ rồi thì thẻ đó không ra nữa. */
+export const MAX_PICKS = 20;
+
+/** Nâng cấp của Ethereal Knives: mỗi lần chọn cộng thêm `step`. Thẻ `unique` chỉ nhận được một lần. */
+export const UPGRADES: Record<UpgradeId, { step: number; max: number; unique?: true }> = {
+  damage: { step: 0.25, max: MAX_PICKS },
+  /** Tỉ lệ chí mạng. Mỗi lần chọn còn cộng `CRIT_POWER` vào mức nhân sát thương chí mạng. */
+  crit: { step: 0.04, max: MAX_PICKS },
   /** Tốc độ tung chiêu: số lượt mỗi giây. */
-  haste: { step: 0.15, max: 8 },
-  speed: { step: 0.2, max: 6 },
-  pierce: { step: 1, max: Infinity },
-  /** Bắt đầu 1 dao, tối đa 20 dao. */
-  knives: { step: 1, max: 19 },
-  /** Ring of Blades, độc nhất: chỉ đổi hướng bay từ hình nón sang hình tròn. */
-  ring: { step: 1, max: 1 },
+  haste: { step: 0.1, max: MAX_PICKS },
+  speed: { step: 0.1, max: MAX_PICKS },
+  pierce: { step: 1, max: MAX_PICKS },
+  knives: { step: 1, max: MAX_PICKS },
+  /** Ring of Blades: chỉ đổi hướng bay từ hình nón sang hình tròn. */
+  ring: { step: 1, max: 1, unique: true },
+  /** Lingering Blades: dao nằm lại nơi nó dừng. */
+  linger: { step: 1, max: 1, unique: true },
 };
+export const CRIT_POWER = 0.1;
 
-/** Số thẻ mỗi lần lên cấp và xác suất một thẻ là Ring of Blades. */
-export const DRAFT = { cards: 3, ringChance: 0.15 };
+/** Dao nằm lại của Lingering Blades: số giây tồn tại và số dao tối đa trên sân. */
+export const LINGER = { life: 3, max: 320 };
+
+/** Số thẻ mỗi lần lên cấp, và xác suất ra của từng thẻ độc nhất chưa nhận. */
+export const DRAFT = { cards: 3, uniqueChance: 0.15 };
 
 /** Kinh nghiệm nhân vật cần để từ cấp `level` lên cấp kế tiếp. Không có cấp tối đa. */
 export const xpToNext = (level: number) => Math.round(3 + 1.4 * level + 0.18 * level * level);

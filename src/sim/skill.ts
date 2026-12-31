@@ -1,15 +1,17 @@
-import { DRAFT, SKILL, UPGRADES, type UpgradeId } from '../config.ts';
+import { CRIT_POWER, DRAFT, SKILL, UPGRADES, type UpgradeId } from '../config.ts';
 
 /** Số lần đã chọn từng nâng cấp của Ethereal Knives. */
 export type Upgrades = Record<UpgradeId, number>;
 
-export const noUpgrades = (): Upgrades => ({ damage: 0, crit: 0, haste: 0, speed: 0, pierce: 0, knives: 0, ring: 0 });
+export const noUpgrades = (): Upgrades => ({ damage: 0, crit: 0, haste: 0, speed: 0, pierce: 0, knives: 0, ring: 0, linger: 0 });
 
 export interface KnifeStats {
   knives: number;
   /** Hệ số nhân sát thương. */
   damage: number;
   critChance: number;
+  /** Chí mạng gây gấp bao nhiêu lần sát thương. */
+  critMultiplier: number;
   /** Số giây giữa hai lượt tung chiêu. */
   interval: number;
   speed: number;
@@ -17,6 +19,8 @@ export interface KnifeStats {
   pierce: number;
   /** Ring of Blades: dao bay ra theo hình tròn thay vì hình nón. */
   ring: boolean;
+  /** Lingering Blades: dao nằm lại nơi nó trúng đích hoặc nơi xa nhất nó bay tới. */
+  linger: boolean;
 }
 
 export function knifeStats(u: Upgrades): KnifeStats {
@@ -24,10 +28,12 @@ export function knifeStats(u: Upgrades): KnifeStats {
     knives: 1 + u.knives * UPGRADES.knives.step,
     damage: 1 + u.damage * UPGRADES.damage.step,
     critChance: Math.min(1, SKILL.critChance + u.crit * UPGRADES.crit.step),
+    critMultiplier: SKILL.critMultiplier + u.crit * CRIT_POWER,
     interval: SKILL.interval / (1 + u.haste * UPGRADES.haste.step),
     speed: SKILL.speed * (1 + u.speed * UPGRADES.speed.step),
     pierce: u.pierce * UPGRADES.pierce.step,
     ring: u.ring > 0,
+    linger: u.linger > 0,
   };
 }
 
@@ -44,16 +50,28 @@ export function ringAngles(knives: number): number[] {
   return Array.from({ length: knives }, (_, i) => (i / knives) * Math.PI * 2);
 }
 
-/** Bốc các thẻ cho một lần lên cấp: không trùng nhau, bỏ nâng cấp đã đạt tối đa.
- *  Ring of Blades chỉ thỉnh thoảng xuất hiện, và không bao giờ ra lại sau khi đã nhận. */
-export function draftCards(u: Upgrades, rand: () => number): UpgradeId[] {
-  const open = (id: UpgradeId) => u[id] < UPGRADES[id].max;
-  const pool = (['damage', 'crit', 'haste', 'speed', 'pierce', 'knives'] as UpgradeId[]).filter(open);
-  for (let i = pool.length - 1; i > 0; i--) {
+const IDS = Object.keys(UPGRADES) as UpgradeId[];
+const isOpen = (u: Upgrades, id: UpgradeId) => u[id] < UPGRADES[id].max;
+
+/** Còn chọn được bao nhiêu lần nữa, tính gộp mọi nâng cấp. */
+export const picksLeft = (u: Upgrades) => IDS.reduce((n, id) => n + UPGRADES[id].max - u[id], 0);
+
+function shuffle<T>(list: T[], rand: () => number): T[] {
+  for (let i = list.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
+    [list[i], list[j]] = [list[j], list[i]];
   }
-  const cards = pool.slice(0, DRAFT.cards);
-  if (open('ring') && rand() < DRAFT.ringChance) cards[Math.min(cards.length, DRAFT.cards - 1)] = 'ring';
+  return list;
+}
+
+/** Bốc các thẻ cho một lần lên cấp: không trùng nhau, bỏ nâng cấp đã đạt tối đa.
+ *  Mỗi lần có nhiều nhất một thẻ độc nhất, và thẻ đã nhận thì không bao giờ ra lại. */
+export function draftCards(u: Upgrades, rand: () => number): UpgradeId[] {
+  const open = shuffle(IDS.filter((id) => isOpen(u, id)), rand);
+  const cards = open.filter((id) => !UPGRADES[id].unique).slice(0, DRAFT.cards);
+  const uniques = open.filter((id) => UPGRADES[id].unique);
+  if (cards.length === 0) return uniques;
+  const lucky = uniques.find(() => rand() < DRAFT.uniqueChance);
+  if (lucky) cards[Math.min(cards.length, DRAFT.cards - 1)] = lucky;
   return cards;
 }

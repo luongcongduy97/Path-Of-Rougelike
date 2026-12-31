@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DRAFT, SKILL, UPGRADES, xpToNext, type UpgradeId } from '../src/config.ts';
+import { DRAFT, LINGER, MAX_PICKS, SKILL, UPGRADES, xpToNext, type UpgradeId } from '../src/config.ts';
 import { Game, mulberry32, type Enemy, type Listener } from '../src/sim/game.ts';
-import { draftCards, fanAngles, knifeStats, noUpgrades, ringAngles } from '../src/sim/skill.ts';
+import { draftCards, fanAngles, knifeStats, noUpgrades, picksLeft, ringAngles } from '../src/sim/skill.ts';
 
 const quiet = (over: Partial<Listener> = {}): Listener =>
   ({
@@ -23,10 +23,9 @@ function arena(on: Partial<Listener> = {}, knives = 1): Game {
 
 const DT = 1 / 60;
 
-test('bắt đầu 1 dao, mỗi lần chọn thêm đúng 1 dao, tối đa 20', () => {
+test('bắt đầu 1 dao, mỗi lần chọn thêm đúng 1 dao', () => {
   assert.equal(knifeStats(noUpgrades()).knives, 1);
   assert.equal(knifeStats({ ...noUpgrades(), knives: 1 }).knives, 2);
-  assert.equal(knifeStats({ ...noUpgrades(), knives: UPGRADES.knives.max }).knives, 20);
   const g = arena({}, 20);
   g.spawn('boss', 200, 0);
   g.update(DT);
@@ -129,7 +128,7 @@ test('xuyên nhiều dao vẫn chỉ gây một lần sát thương mỗi mục 
 test('nâng sát thương và tốc độ dao', () => {
   const [d] = [...volley({ damage: 4 }, 1, 0).values()][0];
   assert.ok(d >= SKILL.damage[0] * 2 && d <= Math.ceil(SKILL.damage[1] * 2 * SKILL.critMultiplier), String(d));
-  assert.ok(Math.abs(knifeStats({ ...noUpgrades(), speed: 2 }).speed - SKILL.speed * 1.4) < 1e-6);
+  assert.ok(Math.abs(knifeStats({ ...noUpgrades(), speed: 2 }).speed - SKILL.speed * (1 + 2 * UPGRADES.speed.step)) < 1e-6);
 });
 
 test('Ring of Blades trải đều dao quanh người, vẫn có một dao nhắm mục tiêu', () => {
@@ -164,13 +163,13 @@ test('Ring of Blades không gây sát thương quanh người: chỉ dao trúng 
   assert.deepEqual([...hurt].sort(), ids.slice(0, 2));
 });
 
-test('nâng chí mạng: cộng vào tỉ lệ, đủ cấp thì luôn chí mạng', () => {
+test('nâng chí mạng: cộng cả tỉ lệ lẫn mức nhân sát thương', () => {
   assert.ok(Math.abs(knifeStats({ ...noUpgrades(), crit: 1 }).critChance - SKILL.critChance - UPGRADES.crit.step) < 1e-9);
-  assert.equal(knifeStats({ ...noUpgrades(), crit: UPGRADES.crit.max }).critChance, 1);
+  assert.ok(knifeStats({ ...noUpgrades(), crit: UPGRADES.crit.max }).critChance <= 1);
   let crits = 0;
   let hits = 0;
   const g = arena({ hit: (_e, _d, crit) => (hits++, crits += crit ? 1 : 0) });
-  g.upgrades.crit = UPGRADES.crit.max;
+  g.upgrades.crit = 50; // quá mức tối đa để chắc chắn chạm 100%
   g.spawn('walker', 80, 0);
   Object.assign(g.enemies[0], { hp: 1e9, speed: 0, mass: 1e9 });
   for (let i = 0; i < 300; i++) g.update(DT);
@@ -192,18 +191,99 @@ test('nâng tốc độ tung chiêu: ra đòn dày hơn đúng tỉ lệ', () =>
   assert.ok(Math.abs(ratio - (1 + 4 * UPGRADES.haste.step)) < 0.08, String(ratio));
 });
 
-test('bốc thẻ: không trùng, bỏ thẻ đã tối đa, Ring of Blades chỉ nhận một lần', () => {
+test('bốc thẻ: không trùng, nhiều nhất một thẻ độc nhất', () => {
   const rand = mulberry32(3);
-  let ring = 0;
-  for (let i = 0; i < 4000; i++) {
+  const seen = { ring: 0, linger: 0 };
+  for (let i = 0; i < 6000; i++) {
     const c = draftCards(noUpgrades(), rand);
     assert.equal(c.length, DRAFT.cards);
     assert.equal(new Set(c).size, c.length);
-    if (c.includes('ring')) ring++;
+    assert.ok(c.filter((id) => UPGRADES[id].unique).length <= 1);
+    if (c.includes('ring')) seen.ring++;
+    if (c.includes('linger')) seen.linger++;
   }
-  assert.ok(Math.abs(ring / 4000 - DRAFT.ringChance) < 0.03);
-  const late = { ...noUpgrades(), ring: 1, knives: UPGRADES.knives.max, speed: UPGRADES.speed.max, crit: UPGRADES.crit.max, haste: UPGRADES.haste.max };
-  for (let i = 0; i < 500; i++) assert.deepEqual(draftCards(late, rand).sort(), ['damage', 'pierce']);
+  assert.ok(Math.abs(seen.ring - seen.linger) < 200, JSON.stringify(seen));
+  assert.ok(seen.ring > 600 && seen.linger > 600);
+});
+
+const NORMAL = (Object.keys(UPGRADES) as UpgradeId[]).filter((id) => !UPGRADES[id].unique);
+
+test('nâng cấp thường tối đa 20 lần, đủ 20 thì thẻ đó không ra nữa', () => {
+  const rand = mulberry32(5);
+  for (const id of NORMAL) {
+    assert.equal(UPGRADES[id].max, MAX_PICKS);
+    const almost = { ...noUpgrades(), [id]: 19 };
+    assert.ok(Array.from({ length: 200 }, () => draftCards(almost, rand)).some((c) => c.includes(id)), `${id} lần thứ 20 vẫn ra`);
+    const full = { ...noUpgrades(), [id]: 20 };
+    for (let i = 0; i < 400; i++) assert.ok(!draftCards(full, rand).includes(id), `${id} đã đủ 20`);
+  }
+  assert.equal(MAX_PICKS, 20);
+});
+
+test('chơi tới khi nâng hết: không thẻ nào vượt mức, hết thẻ thì lên cấp không treo', () => {
+  const g = arena();
+  for (let i = 0; i < 400; i++) {
+    g.levelUp();
+    while (g.pending > 0) {
+      const cards = g.draft();
+      assert.ok(cards.length > 0);
+      g.choose(cards[0]);
+    }
+  }
+  for (const id of NORMAL) assert.equal(g.upgrades[id], 20);
+  assert.equal(g.upgrades.ring, 1);
+  assert.equal(g.upgrades.linger, 1);
+  assert.equal(picksLeft(g.upgrades), 0);
+  assert.equal(g.pending, 0);
+  assert.equal(g.player.level, 401);
+});
+
+/** Phóng một lượt với Lingering Blades vào mục tiêu ở x = `at`, rồi tua `seconds` giây. */
+function lingering(at: number, seconds: number, on: Partial<Listener> = {}): Game {
+  const g = arena(on);
+  g.upgrades.linger = 1;
+  g.spawn('walker', at, 0);
+  Object.assign(g.enemies[0], { hp: 1e9, speed: 0, mass: 1e9 });
+  g.update(DT);
+  g.player.cooldown = 99;
+  for (let i = 0; i < seconds * 60; i++) g.update(DT);
+  return g;
+}
+
+test('Lingering Blades: dao nằm lại ở chỗ trúng địch', () => {
+  const g = lingering(200, 0.6);
+  assert.equal(g.knives.length, 0);
+  assert.equal(g.blades.length, 1);
+  assert.ok(Math.abs(g.blades[0].x - 200) < 20 && Math.abs(g.blades[0].y) < 5, `${g.blades[0].x}`);
+});
+
+test('Lingering Blades: trượt thì dao nằm lại ở điểm xa nhất, hết giờ thì biến mất', () => {
+  const g = lingering(200, 0);
+  g.enemies.length = 0;
+  for (let i = 0; i < 45; i++) g.update(DT);
+  assert.equal(g.blades.length, 1);
+  assert.ok(Math.abs(g.blades[0].x - SKILL.speed * SKILL.life) < 40, `${g.blades[0].x}`);
+  for (let i = 0; i < LINGER.life * 60 + 5; i++) g.update(DT);
+  assert.equal(g.blades.length, 0);
+});
+
+test('Lingering Blades: quái giẫm lên dao nằm thì mất máu đúng một lần mỗi lượt phóng', () => {
+  const hits: number[] = [];
+  const g = lingering(200, 0.6, { hit: (e) => hits.push(e.id) });
+  const first = g.enemies[0].id;
+  g.spawn('walker', 200, 4);
+  const second = g.enemies[1];
+  Object.assign(second, { hp: 1e9, speed: 0, mass: 1e9 });
+  for (let i = 0; i < 60; i++) g.update(DT);
+  // Con đầu đã trúng dao bay nên dao nằm không đánh lại; con sau dính một lần
+  assert.deepEqual(hits, [first, second.id]);
+});
+
+test('không có Lingering Blades thì không dao nào nằm lại', () => {
+  const g = arena({}, 5);
+  g.spawn('walker', 200, 0);
+  for (let i = 0; i < 90; i++) g.update(DT);
+  assert.equal(g.blades.length, 0);
 });
 
 test('giết quái rơi kinh nghiệm và nhặt được', () => {

@@ -1,4 +1,4 @@
-import { SKILL, UPGRADES, type UpgradeId } from '../config.ts';
+import { CRIT_POWER, UPGRADES, type UpgradeId } from '../config.ts';
 import { knifeStats, type Upgrades } from '../sim/skill.ts';
 
 // Mọi chữ hiện ra trên màn hình nằm ở đây.
@@ -48,10 +48,12 @@ interface Strings {
   addLevel: string;
   callBoss: string;
   getRing: string;
+  getLinger: string;
   pauseLabel: string;
 }
 
 const percent = (x: number) => `+${Math.round(x * 100)}%`;
+const crit = (u: Upgrades) => `${Math.round(knifeStats(u).critChance * 100)}% ×${knifeStats(u).critMultiplier.toFixed(1)}`;
 
 const vi: Strings = {
   title: 'Con đường Rougelike',
@@ -69,12 +71,13 @@ const vi: Strings = {
   unique: 'Độc nhất',
   upgrades: {
     damage: { name: 'Sát thương', effect: `${percent(UPGRADES.damage.step)} sát thương mỗi dao`, value: (u) => percent(u.damage * UPGRADES.damage.step) },
-    crit: { name: 'Chí mạng', effect: `${percent(UPGRADES.crit.step)} tỉ lệ chí mạng, gây gấp ${String(SKILL.critMultiplier).replace('.', ',')} lần sát thương`, value: (u) => `${Math.round(knifeStats(u).critChance * 100)}%` },
+    crit: { name: 'Chí mạng', effect: `${percent(UPGRADES.crit.step)} tỉ lệ, ${percent(CRIT_POWER)} sát thương chí mạng`, value: (u) => crit(u).replace('.', ',') },
     haste: { name: 'Tốc độ tung chiêu', effect: `${percent(UPGRADES.haste.step)} số lượt phóng dao mỗi giây`, value: (u) => percent(u.haste * UPGRADES.haste.step) },
     speed: { name: 'Tốc độ dao', effect: `${percent(UPGRADES.speed.step)} tốc độ bay, dao bay xa hơn`, value: (u) => percent(u.speed * UPGRADES.speed.step) },
     pierce: { name: 'Xuyên thấu', effect: 'Dao xuyên qua thêm 1 kẻ địch', value: (u) => `xuyên ${knifeStats(u).pierce}` },
     knives: { name: 'Thêm dao', effect: 'Phóng thêm 1 dao mỗi lượt', value: (u) => `${knifeStats(u).knives} dao` },
     ring: { name: 'Vòng Lưỡi Đao', effect: 'Dao phóng ra theo hình tròn, thay cho hình nón', value: (u) => (u.ring ? 'hình tròn' : 'hình nón') },
+    linger: { name: 'Lưỡi Đao Lưu Lại', effect: 'Dao nằm lại nơi trúng địch hoặc nơi xa nhất nó bay tới', value: () => '' },
   },
   bossRise: 'Mặt đất rung chuyển',
   bossRage: 'Cốt Vương nổi giận',
@@ -96,6 +99,7 @@ const vi: Strings = {
   addLevel: 'Tăng 1 cấp',
   callBoss: 'Gọi trùm',
   getRing: 'Nhận Vòng Lưỡi Đao',
+  getLinger: 'Nhận Lưỡi Đao Lưu Lại',
   pauseLabel: 'Tạm dừng',
 };
 
@@ -115,12 +119,13 @@ const en: Strings = {
   unique: 'Unique',
   upgrades: {
     damage: { name: 'Damage', effect: `${percent(UPGRADES.damage.step)} damage per knife`, value: (u) => percent(u.damage * UPGRADES.damage.step) },
-    crit: { name: 'Critical Chance', effect: `${percent(UPGRADES.crit.step)} chance to deal ${SKILL.critMultiplier}x damage`, value: (u) => `${Math.round(knifeStats(u).critChance * 100)}%` },
+    crit: { name: 'Critical Strike', effect: `${percent(UPGRADES.crit.step)} chance, ${percent(CRIT_POWER)} critical damage`, value: crit },
     haste: { name: 'Cast Speed', effect: `${percent(UPGRADES.haste.step)} casts per second`, value: (u) => percent(u.haste * UPGRADES.haste.step) },
     speed: { name: 'Projectile Speed', effect: `${percent(UPGRADES.speed.step)} projectile speed, knives fly farther`, value: (u) => percent(u.speed * UPGRADES.speed.step) },
     pierce: { name: 'Pierce', effect: 'Projectiles pierce 1 additional enemy', value: (u) => `pierce ${knifeStats(u).pierce}` },
     knives: { name: 'Extra Projectile', effect: 'Throw 1 additional projectile', value: (u) => String(knifeStats(u).knives) },
     ring: { name: 'Ring of Blades', effect: 'Ethereal Knives fires projectiles in a circle instead of a cone', value: (u) => (u.ring ? 'circle' : 'cone') },
+    linger: { name: 'Lingering Blades', effect: 'Knives stay where they hit an enemy, or at the farthest point they reach', value: () => '' },
   },
   bossRise: 'The ground trembles',
   bossRage: 'The Bone King is enraged',
@@ -142,6 +147,7 @@ const en: Strings = {
   addLevel: 'Gain 1 level',
   callBoss: 'Summon boss',
   getRing: 'Get Ring of Blades',
+  getLinger: 'Get Lingering Blades',
   pauseLabel: 'Pause',
 };
 

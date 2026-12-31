@@ -1,4 +1,4 @@
-import type { UpgradeId } from '../config.ts';
+import { UPGRADES, type UpgradeId } from '../config.ts';
 import type { Upgrades } from '../sim/skill.ts';
 import { $ } from './hud.ts';
 import { ICONS } from './icons.ts';
@@ -50,12 +50,13 @@ export class Draft {
   private card(id: UpgradeId, i: number, have: Upgrades): HTMLElement {
     const text = t.upgrades[id];
     const el = document.createElement('button');
-    el.className = id === 'ring' ? 'pick unique' : 'pick';
+    const { unique, max } = UPGRADES[id];
+    el.className = unique ? 'pick unique' : 'pick';
     el.style.setProperty('--i', String(i));
-    el.innerHTML = `${ICONS[id]}<b></b><span></span><em></em><kbd>${i + 1}</kbd>`;
+    el.innerHTML = `${ICONS[id]}<b></b><span></span><em></em><kbd>${i + 1}</kbd>${unique ? '' : `<small>${have[id]}/${max}</small>`}`;
     el.querySelector('b')!.textContent = text.name;
     el.querySelector('span')!.textContent = text.effect;
-    el.querySelector('em')!.textContent = id === 'ring' ? t.unique : `${text.value(have)} → ${text.value({ ...have, [id]: have[id] + 1 })}`;
+    el.querySelector('em')!.textContent = unique ? t.unique : `${text.value(have)} → ${text.value({ ...have, [id]: have[id] + 1 })}`;
     el.onclick = () => this.pick(i);
     return el;
   }

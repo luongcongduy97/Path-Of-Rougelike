@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { SKILL, type UpgradeId } from '../config.ts';
+import { LINGER, SKILL, UPGRADES, type UpgradeId } from '../config.ts';
 import { SLAM } from '../sim/boss.ts';
-import type { Enemy, Game, Knife, Listener } from '../sim/game.ts';
+import type { Blade, Enemy, Game, Knife, Listener } from '../sim/game.ts';
 import type { KnifeStats } from '../sim/skill.ts';
 import { PROP_CELL, propsInCell, type Prop } from '../sim/world.ts';
 import { drawBoneArt } from './art-bones.ts';
@@ -22,7 +22,8 @@ type Item =
   | { y: number; kind: 0; ref: Enemy }
   | { y: number; kind: 1; ref: Prop }
   | { y: number; kind: 2; ref: Fx['debris'][number] }
-  | { y: number; kind: 3; ref: null };
+  | { y: number; kind: 3; ref: null }
+  | { y: number; kind: 4; ref: Blade };
 
 /** Mọi thứ nhìn thấy được. Nghe sự kiện từ luật chơi để bắn hiệu ứng, không can thiệp vào luật. */
 export class View implements Partial<Listener> {
@@ -163,10 +164,11 @@ export class View implements Partial<Listener> {
 
   upgrade(id: UpgradeId): void {
     const p = this.g.player;
-    const big = id === 'ring' ? 2 : 1;
+    const unique = UPGRADES[id].unique === true;
+    const big = unique ? 2 : 1;
     this.fx.shock(p.x, p.y, 4 * big, 0.45 * big, [0.45, 0.9, 1], 0.7);
     this.fx.flare(p.x, p.y - HERO_CHEST, 3 * big, 0.35 * big, [0.45, 0.9, 1]);
-    if (id === 'ring') this.shake(0.4);
+    if (unique) this.shake(0.4);
   }
 
   hurt(): void {
@@ -295,6 +297,7 @@ export class View implements Partial<Listener> {
     shadow(p.x, p.y, 17, 1);
     b.reset();
     items.push({ y: p.y, kind: 3, ref: null });
+    for (const d of g.blades) if (seen(d.x, d.y, 40)) items.push({ y: d.y, kind: 4, ref: d });
     for (const d of this.fx.debris) if (seen(d.x, d.y, 60)) items.push({ y: d.y, kind: 2, ref: d });
 
     // Ánh sáng hắt xuống đất
@@ -324,6 +327,7 @@ export class View implements Partial<Listener> {
         drawBoneGlow(b, art, e, g.bossMind, this.t);
       } else if (it.kind === 1) this.drawProp(b, it.ref);
       else if (it.kind === 2) this.fx.drawDebris(b, it.ref);
+      else if (it.kind === 4) this.drawBlade(b, it.ref);
       else {
         this.hero.draw(b, g);
         this.drawClawGlow(b);
@@ -365,6 +369,26 @@ export class View implements Partial<Listener> {
       b.reset();
     }
     this.fx.drawNumbers(b);
+  }
+
+  /** Dao rơi từ độ cao đang bay, xoay mũi xuống rồi cắm vào đất; hết giờ thì mờ dần. */
+  private drawBlade(b: Batch, o: Blade): void {
+    const drop = outCubic(clamp01(o.age / 0.16));
+    const fade = 1 - smoothstep(LINGER.life - 0.4, LINGER.life, o.age);
+    const stand = Math.PI / 2 - Math.cos(o.angle) * 0.5;
+    let turn = (stand - o.angle) % (Math.PI * 2);
+    if (turn > Math.PI) turn -= Math.PI * 2;
+    if (turn < -Math.PI) turn += Math.PI * 2;
+    // Cắm xong còn rung nhẹ một nhịp
+    const wobble = Math.sin(o.age * 42) * 0.16 * Math.exp(-o.age * 9) * drop;
+    b.glow = 1;
+    b.tint(0.2, 0.62, 0.8, 0.42 * fade * drop);
+    b.put(this.art.glow, o.x, o.y, 0, 0.5, 0.26);
+    b.glow = 0;
+    b.tint(1, 1, 1, fade);
+    b.clip = o.y + 2;
+    b.put(this.art.knife, o.x, o.y - lerp(FLY, 12, drop), o.angle + turn * drop + wobble, 0.86);
+    b.reset();
   }
 
   private drawClawGlow(b: Batch): void {

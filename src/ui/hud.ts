@@ -1,4 +1,4 @@
-import { PLAYER, SKILL, xpToNext, type UpgradeId } from '../config.ts';
+import { PLAYER, SKILL, UPGRADES, xpToNext, type UpgradeId } from '../config.ts';
 import { approach } from '../gfx/ease.ts';
 import type { Game } from '../sim/game.ts';
 import { knifeStats, type Upgrades } from '../sim/skill.ts';
@@ -98,8 +98,9 @@ export class Hud {
     if (u.speed) chips.push(['speed', plus(s.speed / SKILL.speed - 1)]);
     if (u.pierce) chips.push(['pierce', String(s.pierce)]);
     if (u.ring) chips.push(['ring', '']);
+    if (u.linger) chips.push(['linger', '']);
     $('perks').innerHTML = chips
-      .map(([id, v]) => `<span class="${id === 'ring' ? 'unique' : ''} ${id === fresh ? 'pulse' : ''}">${ICONS[id]}${v}</span>`)
+      .map(([id, v]) => `<span class="${UPGRADES[id].unique ? 'unique' : ''} ${id === fresh ? 'pulse' : ''}">${ICONS[id]}${v}</span>`)
       .join('');
   }
 

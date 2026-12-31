@@ -23,6 +23,12 @@ export const ICONS: Record<UpgradeId, string> = {
   speed: svg(`<path d="M5 17h15M3 25h13M8 33h12" stroke="#9cecff" stroke-width="3" stroke-linecap="round"/>${blade(29, 25, 90, 1)}`),
   pierce: svg(`${bone(17)}${bone(34)}<g>${blade(25, 26, 90, 1.2)}</g>`),
   knives: svg(blade(13, 27, -30, 0.95) + blade(35, 27, 30, 0.95) + blade(24, 24, 0, 1.15)),
+  linger: svg(
+    '<ellipse cx="24" cy="38" rx="21" ry="6.5" fill="#2c4a46" stroke="#e9b95a" stroke-width="2"/>' +
+      '<g fill="#0d181a"><ellipse cx="11" cy="37" rx="4" ry="1.6"/><ellipse cx="24" cy="40" rx="4.5" ry="1.8"/><ellipse cx="37" cy="37" rx="4" ry="1.6"/></g>' +
+      `<g clip-path="polygon(0 0,48px 0,48px 37px,0 37px)">${blade(12.5, 27, 192, 0.82)}${blade(35.5, 27, 168, 0.82)}</g>` +
+      `<g clip-path="polygon(0 0,48px 0,48px 40px,0 40px)">${blade(24, 26, 180, 1.05)}</g>`,
+  ),
   ring: svg(
     '<circle cx="24" cy="24" r="8" fill="none" stroke="#e9b95a" stroke-width="2.5"/>' +
       Array.from({ length: 8 }, (_, i) => {
