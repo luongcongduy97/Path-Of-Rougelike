@@ -1,4 +1,4 @@
-import { CRIT_POWER, UPGRADES, type UpgradeId } from '../config.ts';
+import { CRIT_POWER, PINPOINT, UPGRADES, type UpgradeId } from '../config.ts';
 import { knifeStats, type Upgrades } from '../sim/skill.ts';
 
 // Mọi chữ hiện ra trên màn hình nằm ở đây.
@@ -28,6 +28,8 @@ interface Strings {
   draftHint: string;
   unique: string;
   upgrades: Record<UpgradeId, UpgradeText>;
+  /** Ngọc Pinpoint: `short` hiện lúc nhặt, `rules` hiện trong bảng tạm dừng và bảng thắng. */
+  pinpoint: { name: string; short: string; rules: string[] };
   bossRise: string;
   bossRage: string;
   bossDown: string;
@@ -56,7 +58,8 @@ interface Strings {
   pauseLabel: string;
 }
 
-const percent = (x: number) => `+${Math.round(x * 100)}%`;
+const share = (x: number) => `${Math.round(x * 100)}%`;
+const percent = (x: number) => `+${share(x)}`;
 const crit = (u: Upgrades) => `${Math.round(knifeStats(u).critChance * 100)}% ×${knifeStats(u).critMultiplier.toFixed(1)}`;
 
 const vi: Strings = {
@@ -82,6 +85,15 @@ const vi: Strings = {
     knives: { name: 'Thêm dao', effect: 'Phóng thêm 1 dao mỗi lượt', value: (u) => `${knifeStats(u).knives} dao` },
     ring: { name: 'Vòng Lưỡi Đao', effect: 'Dao phóng ra theo hình tròn, thay cho hình nón', value: (u) => (u.ring ? 'hình tròn' : 'hình nón') },
     linger: { name: 'Lưỡi Đao Lưu Lại', effect: 'Dao nằm lại nơi trúng địch hoặc nơi xa nhất nó bay tới', value: () => '' },
+  },
+  pinpoint: {
+    name: 'Ngọc Nhất Điểm',
+    short: `Phóng thêm ${PINPOINT.knives} dao. Đứng yên để dồn sức vào ít dao hơn`,
+    rules: [
+      `Hỗ trợ Phi Đao Hư Ảo: thêm ${PINPOINT.knives} dao, mỗi dao giảm ${share(PINPOINT.less)} sát thương.`,
+      `Phóng dao khi đứng yên tích 1 tầng Cường độ, tối đa ${PINPOINT.stacks}. Mỗi tầng bớt 1 dao và tăng ${share(PINPOINT.more)} sát thương mỗi dao.`,
+      `Cứ di chuyển ${String(PINPOINT.decay).replace('.', ',')} giây thì mất 1 tầng.`,
+    ],
   },
   bossRise: 'Mặt đất rung chuyển',
   bossRage: 'Cốt Vương nổi giận',
@@ -134,6 +146,15 @@ const en: Strings = {
     knives: { name: 'Extra Projectile', effect: 'Throw 1 additional projectile', value: (u) => String(knifeStats(u).knives) },
     ring: { name: 'Ring of Blades', effect: 'Ethereal Knives fires projectiles in a circle instead of a cone', value: (u) => (u.ring ? 'circle' : 'cone') },
     linger: { name: 'Lingering Blades', effect: 'Knives stay where they hit an enemy, or at the farthest point they reach', value: () => '' },
+  },
+  pinpoint: {
+    name: 'Pinpoint',
+    short: `+${PINPOINT.knives} projectiles. Stand still to focus them into fewer, stronger knives`,
+    rules: [
+      `Supports Ethereal Knives: +${PINPOINT.knives} projectiles, each deals ${share(PINPOINT.less)} less damage.`,
+      `Casting while stationary grants 1 Intensity, up to ${PINPOINT.stacks}. Each Intensity: 1 fewer projectile, ${share(PINPOINT.more)} more damage per projectile.`,
+      `Lose 1 Intensity for every ${PINPOINT.decay} seconds of movement.`,
+    ],
   },
   bossRise: 'The ground trembles',
   bossRage: 'The Bone King is enraged',

@@ -28,6 +28,8 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 | 12 | Có tiếng Việt và tiếng Anh. Bản tiếng Việt dịch hết mọi từ tiếng Anh. Bản tiếng Anh giữ đúng tên tiếng Anh chủ dự án đưa | Xong |
 | 13 | Trong menu có nút chỉnh tất cả nâng cấp để thử nghiệm | Xong |
 | 14 | Giai đoạn này làm đơn giản để thử trước | Đang ở giai đoạn này |
+| 15 | Đánh boss rớt ra ngọc hỗ trợ Pinpoint (chi tiết bên dưới) | Xong |
+| 16 | Sau này sẽ thêm kỹ năng dịch chuyển | Chưa làm |
 
 **Ethereal Knives, theo lời chủ dự án:**
 
@@ -40,6 +42,14 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 - Mỗi nâng cấp thường chỉ được nâng tối đa 20 lần. Đủ 20 thì thẻ đó không xuất hiện nữa.
 - **Ring of Blades:** nâng cấp độc nhất, thỉnh thoảng mới ra và chỉ nhận được 1 lần. Thay vì phóng dao theo hình nón thì phóng theo hình tròn. **Chỉ vậy thôi:** không thêm hiệu ứng vòng tròn quanh người khi bắn, không gây sát thương quanh nhân vật. Sát thương vẫn chỉ đến từ những con dao trúng đích.
 - **Lingering Blades:** nâng cấp độc nhất. Dao phóng ra sẽ nằm lại ở vị trí trúng địch, hoặc ở vị trí xa nhất mà nó bay tới. Tầm bay của dao phải đủ ngắn để dao nằm lại luôn nằm trong màn hình.
+
+**Pinpoint, theo lời chủ dự án:** viên ngọc hỗ trợ, tăng số đạn bắn ra cho phép thuật được hỗ trợ nhưng giảm sát thương của đạn. Dùng phép khi đứng yên sẽ tích Cường độ (Intensity): bớt đạn, đổi lại đạn mạnh hơn.
+
+- Ban đầu Intensity = 0.
+- Thêm 3 đạn. Mỗi đạn giảm 10% sát thương.
+- Khi đứng yên, mỗi lần tung chiêu tích 1 tầng Intensity, tối đa 3 tầng.
+- Mỗi tầng: bắn ít đi 1 đạn, nhưng mỗi đạn tăng 20% sát thương.
+- Cứ mỗi 0,5 giây di chuyển mất 1 tầng. Dùng kỹ năng dịch chuyển thì mất sạch (khi nào có kỹ năng đó).
 
 Bản đầu tiên yêu cầu kỹ năng có 20 cấp, mỗi cấp tự thêm 1 dao. Yêu cầu 10 và 11 đã thay cho cách đó.
 
@@ -63,8 +73,12 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 - Lên cấp hồi 15 máu và đẩy lùi quái xung quanh. Máu tự hồi chậm.
 - Quái chia thành 4 loại. Boss tên Cốt Vương.
 - Hạ boss là thắng, sau đó có thể chơi vô tận.
-- Chưa có vật phẩm hay kỹ năng thứ hai.
-- Mặc định là tiếng Việt. Tên dịch: Con đường Rougelike, Phi Đao Hư Ảo (Ethereal Knives), Vòng Lưỡi Đao (Ring of Blades), Lưỡi Đao Lưu Lại (Lingering Blades). Tên boss bản tiếng Anh là Bone King.
+- Pinpoint tự gắn vào Ethereal Knives vì mới có một kỹ năng. Ngọc rơi ở chỗ boss chết, nằm trong cột sáng 0,9 giây rồi tự bay về nhân vật. Đã có ngọc thì boss sau không rơi nữa. Chơi lại từ đầu thì mất.
+- Sát thương của Pinpoint nhân sau thẻ nâng cấp: 0,9 × (1 + 0,2 × số tầng), tức 90%, 108%, 126%, 144% khi có 0, 1, 2, 3 tầng.
+- Lượt phóng dùng số tầng đang có rồi mới tích thêm. Đứng yên từ đầu thì các lượt lần lượt thêm 3, 2, 1, 0 dao.
+- Đứng yên là không bấm di chuyển. Đứng yên không làm mất tầng, kể cả khi không có mục tiêu. Các quãng di chuyển ngắn được cộng dồn cho đủ 0,5 giây; phóng một lượt khi đứng yên thì đếm lại từ đầu.
+- Chưa có kỹ năng thứ hai.
+- Mặc định là tiếng Việt. Tên dịch: Con đường Rougelike, Phi Đao Hư Ảo (Ethereal Knives), Vòng Lưỡi Đao (Ring of Blades), Lưỡi Đao Lưu Lại (Lingering Blades), Ngọc Nhất Điểm (Pinpoint), Cường độ (Intensity). Tên boss bản tiếng Anh là Bone King.
 
 ## 3. Vòng chơi
 
@@ -72,13 +86,13 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 2. Quái đông dần. Nhân vật tự phóng dao, người chơi né và nhặt kinh nghiệm.
 3. Lên cấp: thời gian chùng xuống rồi dừng hẳn, hiện 3 thẻ. Chọn xong thời gian trôi lại dần. Lên nhiều cấp một lúc thì chọn lần lượt.
 4. Phút 2:30 boss trồi lên. Trong lúc có boss, quái thường chỉ còn sinh 18% nhịp bình thường.
-5. Hạ boss: xoá hết đạn, hút toàn bộ kinh nghiệm về, hiện bảng thắng. Chọn **Chơi vô tận** hoặc **Chơi lại từ đầu**.
+5. Hạ boss: xoá hết đạn, hút toàn bộ kinh nghiệm về, ngọc Pinpoint rơi ra và bay về nhân vật, hiện bảng thắng kèm công dụng của ngọc. Chọn **Chơi vô tận** hoặc **Chơi lại từ đầu**.
 6. Chơi vô tận: boss quay lại sau 150 giây kể từ lúc chết, mỗi lần thêm 60% máu gốc.
 7. Hết máu là thua, chơi lại từ đầu. Không lưu tiến trình.
 
 **Điều khiển:** WASD hoặc phím mũi tên; giữ và kéo trên màn hình cảm ứng hoặc bằng chuột. Esc hoặc P để tạm dừng, chuyển tab cũng tự tạm dừng. Chọn thẻ bằng chuột, chạm, phím 1–3, hoặc phím mũi tên rồi Enter.
 
-**Công cụ thử nghiệm** nằm trong bảng tạm dừng: tăng 1 cấp, gọi boss, bất tử, và nút **Chỉnh nâng cấp** mở bảng kéo từng nâng cấp từ 0 tới 20, bật tắt thẻ độc nhất, đặt tối đa hoặc về 0 tất cả. Cùng bảng đó có ngôn ngữ, âm thanh, rung màn hình và hiện FPS.
+**Công cụ thử nghiệm** nằm trong bảng tạm dừng: tăng 1 cấp, gọi boss, bất tử, và nút **Chỉnh nâng cấp** mở bảng kéo từng nâng cấp từ 0 tới 20, bật tắt thẻ độc nhất và ngọc Pinpoint, đặt tối đa hoặc về 0 tất cả. Cùng bảng đó có ngôn ngữ, âm thanh, rung màn hình và hiện FPS.
 
 ## 4. Con số hiện tại
 
@@ -87,6 +101,15 @@ Tất cả nằm trong `src/config.ts`, trừ đòn của boss ở `src/sim/boss
 **Nhân vật:** 100 máu, tốc độ 188, hồi 0,6 máu mỗi giây, bất tử 0,55 giây sau khi trúng đòn, hút kinh nghiệm trong tầm 105. Vùng trúng đạn chỉ có bán kính 7, được vẽ thành chấm đỏ trên người khi có đạn.
 
 **Ethereal Knives khi chưa nâng cấp:** 1 dao, 0,6 giây một lượt, sát thương 20–28, chí mạng 12% (gấp 1,8), tầm bay và tầm nhắm 380, tốc độ dao 880.
+
+**Pinpoint so với khi chưa có ngọc:**
+
+| Tầng Cường độ | Số dao | Sát thương mỗi dao |
+| --- | --- | --- |
+| 0 | +3 | ×0,9 |
+| 1 | +2 | ×1,08 |
+| 2 | +1 | ×1,26 |
+| 3 | +0 | ×1,44 |
 
 **Kinh nghiệm từ cấp L lên L+1:** làm tròn của 3 + 1,4L + 0,18L².
 
@@ -123,7 +146,7 @@ Khi nổi giận, thời gian đi bộ còn 60% và đi nhanh hơn 35%.
 | Màu | Dành cho |
 | --- | --- |
 | Đỏ thẫm `#cf2440` | Tóc nhân vật |
-| Xanh băng `#9cecff` | Dao, vuốt và mọi đòn của người chơi |
+| Xanh băng `#9cecff` | Dao, vuốt, mọi đòn của người chơi, ngọc Pinpoint và Cường độ |
 | Cam, đỏ hồng | Đạn và cảnh báo của kẻ địch |
 | Xanh lá mạ `#a4e052` | Kinh nghiệm, lên cấp |
 | Trắng ngà `#efe4ca` | Xương |
@@ -132,6 +155,8 @@ Khi nổi giận, thời gian đi bộ còn 60% và đi nhanh hơn 35%.
 **Nhân vật:** nữ, tóc đỏ buộc đuôi ngựa dài, mắt xanh ngọc, giáp da tím than viền vàng, dải lụa xanh ngọc ở hông, mỗi tay một găng vuốt ba lưỡi. Luôn quay mặt về kẻ địch gần nhất; rút lui thì chân chạy lùi.
 
 **Cảm giác đánh:** quái loé trắng, giật người và bị đẩy lùi khi trúng dao. Khi chết thì vỡ thành từng mảnh xương nảy trên đất theo hướng dao. Có số sát thương, tia sáng, rung màn hình nhẹ, và chuyển động chậm khi hạ boss hoặc khi thua.
+
+**Cường độ:** ba tinh thể nhỏ xếp vòng cung dưới chân nhân vật, sáng lên khi tích được tầng. Đang di chuyển thì tinh thể trên cùng vơi dần rồi tắt. Càng nhiều tầng thì dao càng to. Dãy chỉ số dưới thanh máu cũng hiện số tầng, cùng số dao và sát thương thật lúc đó.
 
 **Phông chữ:** Grenze Gotisch cho tiêu đề, Be Vietnam Pro cho phần còn lại. Cả hai có tiếng Việt và được đóng gói sẵn.
 
@@ -159,7 +184,7 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 | `src/gfx/atlas.ts`, `batch.ts`, `ground.ts` | Gom texture, vẽ hàng loạt, nền đất |
 | `src/ui/text.ts` | Mọi chữ trên màn hình, tiếng Việt và tiếng Anh |
 | `src/ui/draft.ts`, `icons.ts` | Bảng chọn thẻ, hình trên thẻ |
-| `src/ui/tuner.ts` | Bảng chỉnh tay mọi nâng cấp |
+| `src/ui/tuner.ts` | Bảng chỉnh tay mọi nâng cấp và ngọc |
 | `src/ui/hud.ts`, `style.css`, `index.html` | Giao diện trong trận, bảng tạm dừng |
 
 **Nguyên tắc phải giữ:**
@@ -177,13 +202,19 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 **Thêm một nâng cấp:** khai báo ở `config.ts` (`UpgradeId`, `UPGRADES`), tính vào `knifeStats` và danh sách bốc thẻ trong `skill.ts`, thêm chữ ở `text.ts`, hình ở `icons.ts`, ô chỉ số ở `hud.ts`. Bảng chỉnh nâng cấp tự có thêm dòng mới.
 
-**Thêm kỹ năng thứ hai:** cấp nhân vật (`player.level`) đã tách khỏi nâng cấp kỹ năng (`game.upgrades`), nhưng code vẫn chỉ biết một kỹ năng. Cần gom `SKILL`, `upgrades`, hồi chiêu và danh sách thẻ theo từng kỹ năng trước.
+**Pinpoint nằm ở đâu:** con số ở `PINPOINT` trong `config.ts`, tính vào `knifeStats` trong `skill.ts`; rơi, nhặt, tích và mất tầng ở `game.ts` (`dropGems`, `updateGems`, `updateSkill`, `updateIntensity`). Lấy chỉ số đang dùng thật qua `game.stats`, đừng gọi `knifeStats(upgrades)` vì sẽ thiếu phần của ngọc.
+
+**Khi thêm kỹ năng dịch chuyển:** gọi `setIntensity(0)` và đặt `player.drain = 0` lúc dịch chuyển, để mất sạch Cường độ như yêu cầu.
+
+**Thêm kỹ năng thứ hai:** cấp nhân vật (`player.level`) đã tách khỏi nâng cấp kỹ năng (`game.upgrades`), nhưng code vẫn chỉ biết một kỹ năng. Cần gom `SKILL`, `upgrades`, ngọc hỗ trợ, hồi chiêu và danh sách thẻ theo từng kỹ năng trước.
 
 ## 7. Tình trạng
 
-**Đã kiểm tra:** 26 test luật chơi đều đạt. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Bot chọn thẻ ngẫu nhiên chơi 12 ván: cấp 5 ở khoảng giây 30, cấp 14 khi gặp boss, 11 ván hạ được boss sau 27–107 giây (thường khoảng 50 giây), 1 ván không hạ kịp trong 3 phút. Khi nâng tối đa tốc độ tung chiêu và số dao, có cả hai thẻ độc nhất và khoảng 240 dao nằm trên sân, phần tính toán vẫn khoảng 1 ms mỗi khung hình.
+**Đã kiểm tra:** 31 test luật chơi đều đạt. Pinpoint đã thử trong trình duyệt từ lúc rơi, nhặt, tích tầng tới mất tầng, và qua 8 ván bot chơi 8 phút: ván nào cũng nhận đúng một viên, boss thứ hai không rơi thêm. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Bot chọn thẻ ngẫu nhiên chơi 12 ván: cấp 5 ở khoảng giây 30, cấp 14 khi gặp boss, 11 ván hạ được boss sau 27–107 giây (thường khoảng 50 giây), 1 ván không hạ kịp trong 3 phút. Khi nâng tối đa tốc độ tung chiêu và số dao, có cả hai thẻ độc nhất và khoảng 240 dao nằm trên sân, phần tính toán vẫn khoảng 1 ms mỗi khung hình.
 
 **Điểm cân bằng đã biết:** thêm dao và tốc độ tung chiêu là hai thẻ mạnh nhất. Chỉ dồn sát thương, chí mạng hoặc tốc độ dao mà ít dao thì dễ bị quái tràn ngập. Vì tầm bay bị chặn ở mép màn hình, tốc độ dao chỉ tăng tầm được vài lần nâng đầu, sau đó chỉ còn giúp dao tới đích nhanh hơn. Trên điện thoại dọc, tầm bay theo chiều ngang ngắn hơn máy tính.
+
+**Pinpoint:** bot né liên tục nên hơn 90% thời gian ở 0 tầng, tức là gần như chỉ hưởng phần thêm 3 dao. Với một mục tiêu như boss thì 3 tầng luôn hơn, vì mỗi lượt mục tiêu chỉ dính một dao. Với đám đông, tổng sát thương của 0 tầng cao hơn khi chưa có ngọc mà dưới 5 dao, từ trên 5 dao thì 3 tầng cao hơn.
 
 **Chưa kiểm tra:**
 
@@ -197,6 +228,7 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 Mới nhất ở trên. Mỗi dòng ghi điều đã đổi và lý do.
 
+- **31/12/2026:** Boss rơi ngọc hỗ trợ Pinpoint, thêm cơ chế Cường độ. Bảng chỉnh nâng cấp có thêm nút bật tắt ngọc để thử ngay không cần hạ boss.
 - **31/12/2026:** Rút tầm bay của dao để dao nằm lại luôn trong màn hình. Thêm bảng chỉnh nâng cấp trong menu, thay hai nút nhận thẻ độc nhất.
 - **31/12/2026:** Nâng cấp thường giới hạn 20 lần, chia nhỏ mức tăng cho hợp. Thêm thẻ độc nhất Lingering Blades.
 - **31/12/2026:** Ring of Blades bỏ vòng sáng quanh người, chỉ còn đổi hướng bay của dao. Thêm thẻ chí mạng và tốc độ tung chiêu.

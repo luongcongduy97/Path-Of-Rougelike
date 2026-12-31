@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DRAFT, LINGER, MAX_PICKS, SKILL, UPGRADES, xpToNext, type UpgradeId } from '../src/config.ts';
+import { DRAFT, LINGER, MAX_PICKS, PINPOINT, SKILL, UPGRADES, xpToNext, type UpgradeId } from '../src/config.ts';
 import { Game, mulberry32, type Enemy, type Listener } from '../src/sim/game.ts';
 import { draftCards, fanAngles, knifeStats, noUpgrades, picksLeft, ringAngles } from '../src/sim/skill.ts';
 
 const quiet = (over: Partial<Listener> = {}): Listener =>
   ({
-    cast() {}, hit() {}, kill() {}, knifeGone() {}, gem() {}, level() {}, upgrade() {}, hurt() {}, playerDead() {},
+    cast() {}, hit() {}, kill() {}, knifeGone() {}, gem() {}, level() {}, upgrade() {}, pinpoint() {}, intensity() {}, hurt() {}, playerDead() {},
     shoot() {}, rise() {}, bossRoar() {}, bossSlam() {}, bossPhase() {}, ...over,
   });
 
@@ -343,4 +343,86 @@ test('boss cao lớn: dao trúng thân trên vẫn tính, và vẫn chỉ một 
   g.player.cooldown = 99;
   for (let i = 0; i < 60; i++) g.update(DT);
   assert.equal(hits, 1);
+});
+
+/** Gắn Pinpoint, đặt một mục tiêu bất tử, và ghi lại số dao cùng hệ số sát thương của từng lượt phóng. */
+function pinpointed(up: Partial<Record<UpgradeId, number>> = {}) {
+  const casts: [number, number][] = [];
+  const g = arena({ cast: (_a, s) => casts.push([s.knives, s.damage]) });
+  Object.assign(g.upgrades, up);
+  g.setPinpoint(true);
+  g.spawn('walker', 150, 0);
+  Object.assign(g.enemies[0], { hp: 1e9, speed: 0, mass: 1e9 });
+  const run = (seconds: number, x = 0) => {
+    g.move.x = x;
+    for (let i = 0; i < Math.round(seconds * 60); i++) g.update(DT);
+  };
+  return { g, casts, run };
+}
+
+const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} khác ${b}`);
+
+test('Pinpoint: thêm 3 dao và giảm 10% sát thương, đứng yên thì mỗi lượt tích 1 tầng, tối đa 3', () => {
+  const { g, casts, run } = pinpointed();
+  assert.equal(g.player.intensity, 0);
+  run(SKILL.interval * 5.5);
+  assert.deepEqual(casts.map(([n]) => n), [4, 3, 2, 1, 1, 1]);
+  [0.9, 0.9 * 1.2, 0.9 * 1.4, 0.9 * 1.6, 0.9 * 1.6].forEach((x, i) => near(casts[i][1], x));
+  assert.equal(g.player.intensity, 3);
+});
+
+test('Pinpoint nhân thêm vào thẻ nâng cấp, không thay thẻ', () => {
+  const { casts, run } = pinpointed({ knives: 5, damage: 4 });
+  run(SKILL.interval * 3.5);
+  assert.deepEqual(casts.map(([n]) => n), [9, 8, 7, 6]);
+  near(casts[0][1], 2 * 0.9);
+  near(casts[3][1], 2 * 0.9 * 1.6);
+});
+
+test('Pinpoint: vừa chạy vừa phóng thì không tích Cường độ', () => {
+  const { g, casts, run } = pinpointed();
+  run(1.5, 0.2);
+  assert.ok(casts.length >= 2);
+  assert.ok(casts.every(([n]) => n === 4));
+  assert.equal(g.player.intensity, 0);
+});
+
+test('Pinpoint: cứ 0,5 giây di chuyển mất 1 tầng, đứng yên thì không mất', () => {
+  const { g, run } = pinpointed();
+  run(SKILL.interval * 3.5);
+  g.enemies.length = 0; // hết mục tiêu nên không phóng thêm
+  run(5);
+  assert.equal(g.player.intensity, 3);
+  for (const left of [2, 1, 0]) {
+    run(PINPOINT.decay - 0.05, 1);
+    assert.equal(g.player.intensity, left + 1);
+    run(0.1, 1);
+    assert.equal(g.player.intensity, left);
+    g.player.drain = 0;
+  }
+  // Đi từng quãng ngắn vẫn cộng dồn đủ 0,5 giây
+  g.player.intensity = 2;
+  for (let i = 0; i < 6; i++) (run(0.1, 1), run(0.3));
+  assert.equal(g.player.intensity, 1);
+});
+
+test('boss rơi đúng một viên Pinpoint, ngọc tự bay về; có rồi thì boss sau không rơi nữa', () => {
+  let got = 0;
+  const g = arena({ pinpoint: () => got++ });
+  const slay = () => {
+    g.spawnBoss();
+    Object.assign(g.boss!, { rise: 0, hp: 1, x: g.player.x + 200, y: g.player.y });
+    for (let i = 0; i < 60 && g.boss; i++) g.update(DT);
+    assert.equal(g.boss, null);
+    return g.gems.filter((x) => x.pinpoint).length;
+  };
+  assert.equal(g.pinpoint, false);
+  assert.equal(slay(), 1);
+  assert.equal(g.pinpoint, false);
+  for (let i = 0; i < 180; i++) g.update(DT);
+  assert.equal(g.pinpoint, true);
+  assert.equal(got, 1);
+  assert.equal(slay(), 0);
+  for (let i = 0; i < 180; i++) g.update(DT);
+  assert.equal(got, 1);
 });

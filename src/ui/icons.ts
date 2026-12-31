@@ -16,6 +16,14 @@ const star = Array.from({ length: 16 }, (_, i) => {
   return `${(24 + Math.cos(a) * r).toFixed(1)},${(24 + Math.sin(a) * r).toFixed(1)}`;
 }).join(' ');
 
+/** Ngọc Pinpoint: tinh thể nằm giữa tâm ngắm. */
+export const PINPOINT_ICON = svg(
+  '<circle cx="24" cy="24" r="17.5" fill="#12303c" stroke="#e9b95a" stroke-width="2.5"/>' +
+    '<path d="M24 1v9M24 38v9M1 24h9M38 24h9" stroke="#e9b95a" stroke-width="3.5" stroke-linecap="round"/>' +
+    '<path d="M24 9l9 9.5-1.8 11L24 39l-7.2-9.5-1.8-11z" fill="#4fb4dc" stroke="#12445c" stroke-width="1.5" stroke-linejoin="round"/>' +
+    '<path d="M24 9l3.6 11h-7.2zM20.4 20h7.2L24 39z" fill="#d6fbff"/><path d="M15 18.5l5.4 1.5L24 39l-7.2-9.5z" fill="#9cecff"/>',
+);
+
 export const ICONS: Record<UpgradeId, string> = {
   damage: svg(`<polygon points="${star}" fill="#d2293f" stroke="#4d0d1b" stroke-width="1.5" stroke-linejoin="round"/>${blade(23, 26, 32, 1.05)}`),
   crit: svg(`<path d="M24 1l5 18 18 5-18 5-5 18-5-18-18-5 18-5z" fill="#ffcf4a" stroke="#6b4312" stroke-width="1.5" stroke-linejoin="round"/>${blade(17, 27, 42, 0.95)}${blade(31, 27, -42, 0.95)}`),

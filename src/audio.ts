@@ -129,6 +129,14 @@ export class Sfx {
     if (unique) this.hiss('bandpass', 900, 7000, 1.2, 0.8, 0.3);
   }
 
+  /** Cường độ của Pinpoint: tích thì cao dần, mất thì trầm xuống. */
+  intensity(stacks: number, gained: boolean): void {
+    if (!this.ready('intensity', 0.05)) return;
+    const f = 523 * 2 ** ((stacks * 5) / 12);
+    if (gained) this.tone('triangle', f, f * 1.02, 0.22, 0.11, 0.04);
+    else this.tone('sine', f, f * 0.7, 0.16, 0.08);
+  }
+
   hurt(): void {
     if (!this.ready('hurt', 0.1)) return;
     this.tone('sawtooth', 260, 70, 0.24, 0.2);

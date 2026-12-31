@@ -231,6 +231,15 @@ export class Fx {
     }
   }
 
+  /** Tia sáng xanh băng toả đều quanh một điểm. */
+  burst(x: number, y: number, n: number, speed: number): void {
+    for (let i = 0; i < n; i++) {
+      const a = rnd(0, TAU);
+      const v = rnd(0.35, 1) * speed;
+      this.add(this.art.spark, x, y, rnd(0.25, 0.6), { vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 5, rot: a, streak: 1, size0: rnd(0.5, 1), size1: 0, r: 0.6, g: 0.95, b: 1, glow: 1 });
+    }
+  }
+
   ember(x: number, y: number, color: [number, number, number]): void {
     this.add(this.art.disc, x, y, rnd(0.6, 1.3), {
       vx: rnd(-18, 18), vy: -rnd(24, 80), size0: rnd(0.12, 0.3), size1: 0, r: color[0], g: color[1], b: color[2], glow: 1,

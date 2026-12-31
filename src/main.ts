@@ -15,6 +15,7 @@ import { Pacer } from './pacer.ts';
 import { Game, type Listener } from './sim/game.ts';
 import { Draft } from './ui/draft.ts';
 import { $, clockText, Hud } from './ui/hud.ts';
+import { PINPOINT_ICON } from './ui/icons.ts';
 import { savedLang, setLang, t, type Lang } from './ui/text.ts';
 import { Tuner } from './ui/tuner.ts';
 
@@ -61,7 +62,8 @@ async function boot(): Promise<void> {
       sfx.bossDeath();
       slowDown(0.85, 1.9);
       hud.banner(t.bossDown);
-      finish(2.6, () => showPanel('win'));
+      // Có ngọc rơi thì chờ lâu hơn cho nó kịp bay về nhân vật
+      finish(game.gems.some((g) => g.pinpoint) ? 3.4 : 2.6, () => showPanel('win'));
     },
     knifeGone: (k) => view.knifeGone(k),
     gem: () => (view.gem(), sfx.gem()),
@@ -70,9 +72,18 @@ async function boot(): Promise<void> {
       view.upgrade(id);
       const unique = UPGRADES[id].unique === true;
       sfx.pick(unique);
-      hud.perks(game.upgrades, id);
+      hud.perks(game, id);
       if (unique) hud.banner(t.upgrades[id].name, t.upgrades[id].effect);
     },
+    pinpoint() {
+      view.pinpoint();
+      sfx.pick(true);
+      hud.perks(game, 'pinpoint');
+      hud.banner(t.pinpoint.name, t.pinpoint.short);
+      // Chờ đọc xong dòng thông báo rồi bảng thắng mới mở
+      overTimer = Math.max(overTimer, 1.7);
+    },
+    intensity: (n, up) => (view.intensity(n, up), sfx.intensity(n, up), hud.perks(game)),
     hurt: () => (view.hurt(), sfx.hurt()),
     playerDead() {
       sfx.lose();
@@ -109,7 +120,7 @@ async function boot(): Promise<void> {
     view.attach(game);
     slow = hold = overTimer = 0;
     onOver = null;
-    hud.perks(game.upgrades);
+    hud.perks(game);
     resize();
   }
 
@@ -155,6 +166,8 @@ async function boot(): Promise<void> {
     $('resumeBtn').textContent = kind === 'win' ? t.endless : t.resume;
     $('restartBtn').classList.toggle('main', kind === 'dead');
     $('settings').hidden = kind !== 'pause';
+    $('gemInfo').hidden = !game.pinpoint;
+    $('gemInfo').innerHTML = `${PINPOINT_ICON}<b>${t.pinpoint.name}</b><ul>${t.pinpoint.rules.map((s) => `<li>${s}</li>`).join('')}</ul>`;
     const rows: [string, string][] = [[t.time, clockText(game.time)], [t.kills, String(game.kills)], [t.levelWord, String(game.player.level)]];
     $('stats').replaceChildren(
       ...rows.map(([k, v]) => {
@@ -184,9 +197,9 @@ async function boot(): Promise<void> {
   $('testLevel').onclick = () => (play(), game.levelUp());
   $('testBoss').onclick = () => (play(), game.spawnBoss());
   $('tuneBtn').onclick = () =>
-    tuner.show(game.upgrades, (id, times) => {
-      game.setUpgrade(id, times);
-      hud.perks(game.upgrades);
+    tuner.show(game, () => {
+      hud.perks(game);
+      fillPanel();
     });
   for (const el of document.querySelectorAll<HTMLElement>('[data-lang]'))
     el.onclick = () => {

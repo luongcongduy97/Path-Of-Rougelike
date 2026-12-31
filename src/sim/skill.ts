@@ -1,4 +1,4 @@
-import { CRIT_POWER, DRAFT, SKILL, UPGRADES, type UpgradeId } from '../config.ts';
+import { CRIT_POWER, DRAFT, PINPOINT, SKILL, UPGRADES, type UpgradeId } from '../config.ts';
 
 /** Số lần đã chọn từng nâng cấp của Ethereal Knives. */
 export type Upgrades = Record<UpgradeId, number>;
@@ -9,6 +9,8 @@ export interface KnifeStats {
   knives: number;
   /** Hệ số nhân sát thương. */
   damage: number;
+  /** Số tầng Cường độ lúc phóng (ngọc Pinpoint). */
+  intensity: number;
   critChance: number;
   /** Chí mạng gây gấp bao nhiêu lần sát thương. */
   critMultiplier: number;
@@ -24,10 +26,12 @@ export interface KnifeStats {
   linger: boolean;
 }
 
-export function knifeStats(u: Upgrades): KnifeStats {
+/** `pinpoint`: đang gắn ngọc Pinpoint, với `intensity` tầng Cường độ. */
+export function knifeStats(u: Upgrades, pinpoint = false, intensity = 0): KnifeStats {
   return {
-    knives: 1 + u.knives * UPGRADES.knives.step,
-    damage: 1 + u.damage * UPGRADES.damage.step,
+    knives: Math.max(1, 1 + u.knives * UPGRADES.knives.step + (pinpoint ? PINPOINT.knives - intensity : 0)),
+    damage: (1 + u.damage * UPGRADES.damage.step) * (pinpoint ? (1 - PINPOINT.less) * (1 + intensity * PINPOINT.more) : 1),
+    intensity,
     critChance: Math.min(1, SKILL.critChance + u.crit * UPGRADES.crit.step),
     critMultiplier: SKILL.critMultiplier + u.crit * CRIT_POWER,
     interval: SKILL.interval / (1 + u.haste * UPGRADES.haste.step),

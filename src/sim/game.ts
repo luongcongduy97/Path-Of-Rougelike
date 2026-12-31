@@ -1,4 +1,4 @@
-import { BOSS, BULLET_DAMAGE, ENEMIES, LEVEL_UP_HEAL, LINGER, MAGE, PLAYER, SKILL, SPAWN, UPGRADES, xpToNext, type EnemyKind, type UpgradeId } from '../config.ts';
+import { BOSS, BULLET_DAMAGE, ENEMIES, LEVEL_UP_HEAL, LINGER, MAGE, PINPOINT, PLAYER, SKILL, SPAWN, UPGRADES, xpToNext, type EnemyKind, type UpgradeId } from '../config.ts';
 import { updateBoss, type BossMind, newBossMind } from './boss.ts';
 import { Grid } from './grid.ts';
 import { draftCards, fanAngles, knifeStats, noUpgrades, picksLeft, ringAngles, type KnifeStats } from './skill.ts';
@@ -93,6 +93,8 @@ export interface Gem {
   vy: number;
   age: number;
   value: number;
+  /** Đây là ngọc Pinpoint boss làm rơi, không phải kinh nghiệm. */
+  pinpoint: boolean;
   /** Đang bị hút về phía người chơi. */
   pulled: boolean;
   pull: number;
@@ -107,6 +109,10 @@ export interface Listener {
   gem(value: number): void;
   level(level: number): void;
   upgrade(id: UpgradeId): void;
+  /** Vừa nhặt được ngọc Pinpoint. */
+  pinpoint(): void;
+  /** Cường độ vừa tăng hoặc giảm, còn `stacks` tầng. */
+  intensity(stacks: number, gained: boolean): void;
   hurt(damage: number): void;
   playerDead(): void;
   shoot(x: number, y: number, boss: boolean): void;
@@ -158,11 +164,18 @@ export class Game {
     cooldown: 0.5,
     sinceCast: 99,
     casts: 0,
+    /** Đang bấm di chuyển. */
+    moving: false,
+    /** Số tầng Cường độ, và số giây đã di chuyển tính vào lần mất tầng kế tiếp. */
+    intensity: 0,
+    drain: 0,
   };
   move = { x: 0, y: 0 };
 
   /** Nâng cấp kỹ năng, tách khỏi cấp nhân vật. */
   upgrades = noUpgrades();
+  /** Ethereal Knives đang được ngọc Pinpoint hỗ trợ. */
+  pinpoint = false;
   /** Số lần lên cấp chưa chọn thẻ. */
   pending = 0;
 
@@ -194,6 +207,11 @@ export class Game {
     this.rand = mulberry32(seed);
   }
 
+  /** Chỉ số Ethereal Knives ngay lúc này, gồm cả thẻ nâng cấp lẫn Pinpoint. */
+  get stats(): KnifeStats {
+    return knifeStats(this.upgrades, this.pinpoint, this.player.intensity);
+  }
+
   range(a: number, b: number): number {
     return a + (b - a) * this.rand();
   }
@@ -204,6 +222,7 @@ export class Game {
     this.updatePlayer(dt);
     if (this.running && !p.dead) {
       this.updateSpawns(dt);
+      this.updateIntensity(dt);
       this.updateSkill(dt);
     }
     this.grid.build(this.enemies);
@@ -225,6 +244,7 @@ export class Game {
     let mx = p.dead ? 0 : this.move.x;
     let my = p.dead ? 0 : this.move.y;
     const m = Math.hypot(mx, my);
+    p.moving = m > 0;
     if (m > 1) {
       mx /= m;
       my /= m;
@@ -282,10 +302,27 @@ export class Game {
     return best;
   }
 
+  private setIntensity(stacks: number): void {
+    const before = this.player.intensity;
+    if (stacks === before) return;
+    this.player.intensity = stacks;
+    this.on.intensity(stacks, stacks > before);
+  }
+
+  /** Di chuyển thì Cường độ hao dần; đứng yên thì giữ nguyên. */
+  private updateIntensity(dt: number): void {
+    const p = this.player;
+    if (!p.moving || p.intensity === 0) return;
+    p.drain += dt;
+    if (p.drain < PINPOINT.decay) return;
+    p.drain = p.intensity > 1 ? p.drain - PINPOINT.decay : 0;
+    this.setIntensity(p.intensity - 1);
+  }
+
   private updateSkill(dt: number): void {
     const p = this.player;
     p.cooldown = Math.max(0, p.cooldown - dt);
-    const stats = knifeStats(this.upgrades);
+    const stats = this.stats;
     const target = this.nearestTarget(stats);
     p.hasTarget = target !== null;
     if (!target) return;
@@ -308,6 +345,10 @@ export class Game {
       });
     }
     this.on.cast(p.aim, stats);
+    // Lượt này đã bay ra với số tầng cũ; tầng mới có tác dụng từ lượt sau
+    if (!this.pinpoint || p.moving) return;
+    p.drain = 0;
+    this.setIntensity(Math.min(PINPOINT.stacks, p.intensity + 1));
   }
 
   private updateKnives(dt: number): void {
@@ -431,6 +472,7 @@ export class Game {
   private dropGems(e: Enemy, angle: number): void {
     const pieces = e.kind === 'boss' ? 30 : 1;
     const value = e.xp / pieces;
+    if (e.kind === 'boss' && !this.pinpoint) this.gems.push({ x: e.x, y: e.y, vx: 0, vy: 0, age: 0, value: 0, pinpoint: true, pulled: false, pull: 0 });
     if (this.gems.length + pieces > MAX_GEMS) {
       this.gems[Math.floor(this.rand() * this.gems.length)].value += e.xp;
       return;
@@ -438,7 +480,7 @@ export class Game {
     for (let i = 0; i < pieces; i++) {
       const a = pieces > 1 ? this.range(0, Math.PI * 2) : angle + this.range(-0.7, 0.7);
       const s = pieces > 1 ? this.range(80, 330) : this.range(50, 120);
-      this.gems.push({ x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, age: 0, value, pulled: false, pull: 0 });
+      this.gems.push({ x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, age: 0, value, pinpoint: false, pulled: false, pull: 0 });
     }
   }
 
@@ -450,8 +492,9 @@ export class Game {
       const dx = p.x - g.x;
       const dy = p.y - g.y;
       const d = Math.hypot(dx, dy) || 1;
-      if (!g.pulled && g.age > 0.35 && d < PLAYER.magnet && !p.dead) g.pulled = true;
-      if (g.pulled && g.age > 0.35) {
+      const ready = g.age > (g.pinpoint ? PINPOINT.rest : 0.35);
+      if (!g.pulled && ready && d < PLAYER.magnet && !p.dead) g.pulled = true;
+      if (g.pulled && ready) {
         // Lùi nhẹ một nhịp rồi lao vút về phía nhân vật.
         g.pull += dt;
         const speed = -120 + g.pull * 1500;
@@ -460,6 +503,11 @@ export class Game {
         if (d < 14 + Math.max(0, speed * dt)) {
           this.gems[i] = this.gems[this.gems.length - 1];
           this.gems.pop();
+          if (g.pinpoint) {
+            this.setPinpoint(true);
+            this.on.pinpoint();
+          }
+          if (g.value === 0) continue;
           this.on.gem(g.value);
           this.gainXp(g.value);
         }
@@ -515,6 +563,12 @@ export class Game {
   setUpgrade(id: UpgradeId, times: number): void {
     this.upgrades[id] = Math.max(0, Math.min(UPGRADES[id].max, Math.round(times)));
     this.pending = Math.min(this.pending, picksLeft(this.upgrades));
+  }
+
+  /** Gắn hoặc tháo ngọc Pinpoint. Gắn vào thì Cường độ bắt đầu từ 0. */
+  setPinpoint(on: boolean): void {
+    this.pinpoint = on;
+    this.player.intensity = this.player.drain = 0;
   }
 
   // --- Quái -----------------------------------------------------------------

@@ -1,31 +1,39 @@
 import { UPGRADES, type UpgradeId } from '../config.ts';
-import type { Upgrades } from '../sim/skill.ts';
+import type { Game } from '../sim/game.ts';
 import { $ } from './hud.ts';
-import { ICONS } from './icons.ts';
+import { ICONS, PINPOINT_ICON } from './icons.ts';
 import { t } from './text.ts';
 
 const IDS = Object.keys(UPGRADES) as UpgradeId[];
 
-/** Bảng chỉnh tay mọi nâng cấp, mở từ bảng tạm dừng để thử nghiệm. */
+/** Bảng chỉnh tay mọi nâng cấp và ngọc hỗ trợ, mở từ bảng tạm dừng để thử nghiệm. */
 export class Tuner {
   open = false;
-  private have!: Upgrades;
-  private set: (id: UpgradeId, times: number) => void = () => {};
+  private game!: Game;
+  private changed: () => void = () => {};
   private readonly refresh: (() => void)[] = [];
 
   constructor() {
     $('tuneDone').onclick = () => this.close();
-    $('tuneMax').onclick = () => this.all((id) => UPGRADES[id].max);
-    $('tuneZero').onclick = () => this.all(() => 0);
+    $('tuneMax').onclick = () => this.all(true);
+    $('tuneZero').onclick = () => this.all(false);
   }
 
-  /** `have` được đọc lại sau mỗi lần `set`, nên bảng luôn khớp với luật chơi. */
-  show(have: Upgrades, set: (id: UpgradeId, times: number) => void): void {
+  /** `changed` được gọi sau mỗi lần chỉnh. */
+  show(game: Game, changed: () => void): void {
     this.open = true;
-    this.have = have;
-    this.set = set;
+    this.game = game;
+    this.changed = changed;
     this.refresh.length = 0;
-    $('tunerRows').replaceChildren(...IDS.map((id) => (UPGRADES[id].unique ? this.toggle(id) : this.slider(id))));
+    const name = (id: UpgradeId) => t.upgrades[id].name;
+    $('tunerRows').replaceChildren(
+      ...IDS.map((id) =>
+        UPGRADES[id].unique
+          ? this.toggle(id, 'unique', ICONS[id], name(id), () => game.upgrades[id] > 0, (on) => game.setUpgrade(id, on ? 1 : 0))
+          : this.slider(id),
+      ),
+      this.toggle('pinpoint', 'support', PINPOINT_ICON, t.pinpoint.name, () => game.pinpoint, (on) => game.setPinpoint(on)),
+    );
     this.sync();
     $('menu').hidden = true;
     $('tuner').hidden = false;
@@ -43,21 +51,30 @@ export class Tuner {
     for (const f of this.refresh) f();
   }
 
-  private all(times: (id: UpgradeId) => number): void {
-    for (const id of IDS) this.set(id, times(id));
+  /** Áp một thay đổi rồi đọc lại từ luật chơi, nên bảng luôn khớp với giá trị thật. */
+  private apply(change: () => void): void {
+    change();
+    this.changed();
     this.sync();
   }
 
-  private row(tag: 'div' | 'label', id: UpgradeId): HTMLElement {
+  private all(max: boolean): void {
+    this.apply(() => {
+      for (const id of IDS) this.game.setUpgrade(id, max ? UPGRADES[id].max : 0);
+      this.game.setPinpoint(max);
+    });
+  }
+
+  private row(tag: 'div' | 'label', icon: string, name: string): HTMLElement {
     const el = document.createElement(tag);
     el.className = 'tune';
-    el.innerHTML = `${ICONS[id]}<b></b>`;
-    el.querySelector('b')!.textContent = t.upgrades[id].name;
+    el.innerHTML = `${icon}<b></b>`;
+    el.querySelector('b')!.textContent = name;
     return el;
   }
 
   private slider(id: UpgradeId): HTMLElement {
-    const el = this.row('div', id);
+    const el = this.row('div', ICONS[id], t.upgrades[id].name);
     const value = document.createElement('em');
     const bar = document.createElement('input');
     bar.type = 'range';
@@ -65,42 +82,36 @@ export class Tuner {
     bar.min = '0';
     bar.max = String(UPGRADES[id].max);
     bar.setAttribute('aria-label', t.upgrades[id].name);
-    const change = (times: number) => {
-      this.set(id, times);
-      this.sync();
-    };
+    const change = (times: number) => this.apply(() => this.game.setUpgrade(id, times));
     bar.oninput = () => change(Number(bar.value));
     const step = (sign: 1 | -1) => {
       const b = document.createElement('button');
       b.textContent = sign > 0 ? '+' : '−';
       b.setAttribute('aria-label', `${sign > 0 ? t.more : t.less}: ${t.upgrades[id].name}`);
-      b.onclick = () => change(this.have[id] + sign);
+      b.onclick = () => change(this.game.upgrades[id] + sign);
       return b;
     };
     const count = document.createElement('small');
     el.append(value, step(-1), bar, step(1), count);
     this.refresh.push(() => {
-      const n = this.have[id];
+      const n = this.game.upgrades[id];
       bar.value = String(n);
       bar.style.setProperty('--fill', `${(n / UPGRADES[id].max) * 100}%`);
-      value.textContent = t.upgrades[id].value(this.have);
+      value.textContent = t.upgrades[id].value(this.game.upgrades);
       count.textContent = `${n}/${UPGRADES[id].max}`;
     });
     return el;
   }
 
-  private toggle(id: UpgradeId): HTMLElement {
-    const el = this.row('label', id);
-    el.classList.add('unique');
+  private toggle(id: string, kind: 'unique' | 'support', icon: string, name: string, get: () => boolean, set: (on: boolean) => void): HTMLElement {
+    const el = this.row('label', icon, name);
+    el.classList.add('switch', kind);
     const box = document.createElement('input');
     box.type = 'checkbox';
     box.id = `tune-${id}`;
-    box.onchange = () => {
-      this.set(id, box.checked ? 1 : 0);
-      this.sync();
-    };
+    box.onchange = () => this.apply(() => set(box.checked));
     el.append(box);
-    this.refresh.push(() => (box.checked = this.have[id] > 0));
+    this.refresh.push(() => (box.checked = get()));
     return el;
   }
 }

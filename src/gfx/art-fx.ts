@@ -12,6 +12,7 @@ export interface FxArt {
   bossOrb: Sprite;
   dart: Sprite;
   gem: Sprite;
+  pinpoint: Sprite;
   puff: Sprite;
   chip: Sprite;
   clod: Sprite;
@@ -95,6 +96,16 @@ export function drawFxArt(at: Atlas): FxArt {
       fill(c, 'M0,0 L5.6,-1.6 L0,8Z', '#5fa62c');
       fill(c, 'M0,-8 L-5.6,-1.6 L0,0Z', '#f4ffd0');
     }, { outline: 1.1, outlineColor: '#1c3516' }),
+    // Ngọc Pinpoint: tinh thể xanh băng, dùng cho cả viên rơi ra lẫn các tầng Cường độ dưới chân
+    pinpoint: at.add([-9, -13, 9, 13], 5, (c) => {
+      fill(c, 'M0,-12 L7.6,-4 L6,4.6 L0,12 L-6,4.6 L-7.6,-4Z', '#4fb4dc');
+      fill(c, 'M0,-12 L7.6,-4 L2.8,-2.6 L0,-12Z', '#9cecff');
+      fill(c, 'M0,-12 L2.8,-2.6 L-2.8,-2.6Z', '#e6fcff');
+      fill(c, 'M0,-12 L-2.8,-2.6 L-7.6,-4Z', '#ffffff');
+      fill(c, 'M-2.8,-2.6 L2.8,-2.6 L0,12Z', '#9cecff');
+      fill(c, 'M-7.6,-4 L-2.8,-2.6 L0,12 L-6,4.6Z', '#c9f7ff');
+      fill(c, 'M7.6,-4 L6,4.6 L0,12 L2.8,-2.6Z', '#2f86b4');
+    }, { outline: 1.2, outlineColor: '#12445c' }),
     puff: at.add([-16, -16, 16, 16], 2.5, (c) => {
       for (const [x, y, r] of [[-4, 2, 10], [5, 3, 9], [0, -4, 10]])
         halo(c, x, y, r + 2, [0, 'rgba(255,255,255,.55)'], [0.6, 'rgba(255,255,255,.3)'], [1, 'rgba(255,255,255,0)']);

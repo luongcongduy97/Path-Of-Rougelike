@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { LINGER, SKILL, UPGRADES, type UpgradeId } from '../config.ts';
+import { LINGER, PINPOINT, SKILL, UPGRADES, type UpgradeId } from '../config.ts';
 import { SLAM } from '../sim/boss.ts';
-import type { Blade, Enemy, Game, Knife, Listener } from '../sim/game.ts';
+import type { Blade, Enemy, Game, Gem, Knife, Listener } from '../sim/game.ts';
 import type { KnifeStats } from '../sim/skill.ts';
 import { PROP_CELL, propsInCell, type Prop } from '../sim/world.ts';
 import { drawBoneArt } from './art-bones.ts';
@@ -55,6 +55,9 @@ export class View implements Partial<Listener> {
   private trauma = 0;
   private hurtGlow = 0;
   private dread = 0;
+  /** Độ đầy đã làm mượt của từng tầng Cường độ, và độ hiện của cả dãy. */
+  private readonly stacks = new Array<number>(PINPOINT.stacks).fill(0);
+  private stacksShown = 0;
   private scale = 1;
   private size = { w: 1, h: 1 };
 
@@ -90,7 +93,8 @@ export class View implements Partial<Listener> {
   attach(g: Game): void {
     this.g = g;
     this.fx.clear();
-    this.trauma = this.hurtGlow = 0;
+    this.trauma = this.hurtGlow = this.stacksShown = 0;
+    this.stacks.fill(0);
     this.cam.x = g.player.x;
     this.cam.y = g.player.y;
   }
@@ -169,6 +173,21 @@ export class View implements Partial<Listener> {
     this.fx.shock(p.x, p.y, 4 * big, 0.45 * big, [0.45, 0.9, 1], 0.7);
     this.fx.flare(p.x, p.y - HERO_CHEST, 3 * big, 0.35 * big, [0.45, 0.9, 1]);
     if (unique) this.shake(0.4);
+  }
+
+  pinpoint(): void {
+    const p = this.g.player;
+    this.fx.shock(p.x, p.y, 9, 0.8, [0.45, 0.9, 1], 0.7);
+    this.fx.flare(p.x, p.y - HERO_CHEST, 7, 0.7, [0.45, 0.9, 1]);
+    this.fx.burst(p.x, p.y - HERO_CHEST, 34, 520);
+    this.shake(0.4);
+  }
+
+  intensity(stacks: number, gained: boolean): void {
+    // Tầng vừa đầy, hoặc tầng vừa mất
+    const [x, y] = this.stackAt(gained ? stacks - 1 : stacks);
+    if (gained) this.fx.flare(x, y, 1.1 + stacks * 0.3, 0.3, [0.4, 0.88, 1]);
+    this.fx.burst(x, y, gained ? 5 : 3, gained ? 170 : 90);
   }
 
   hurt(): void {
@@ -346,17 +365,20 @@ export class View implements Partial<Listener> {
       const y = n.y - FLY;
       b.glow = 1;
       b.tint(0.3, 0.82, 1, 0.8 * fade);
-      b.put(art.trail, x, y, n.angle, Math.min(1.05, n.age * 5.5) * (0.6 + (0.4 * n.cast.stats.speed) / SKILL.speed), 0.95 * grow);
+      // Cường độ càng cao thì dao càng lớn
+      const size = (1 + n.cast.stats.intensity * 0.12) * grow;
+      b.put(art.trail, x, y, n.angle, Math.min(1.05, n.age * 5.5) * (0.6 + (0.4 * n.cast.stats.speed) / SKILL.speed), 0.95 * size);
       b.tint(0.35, 0.85, 1, 0.55 * fade);
-      b.put(art.glow, x, y, n.angle, 0.95 * grow, 0.6 * grow);
+      b.put(art.glow, x, y, n.angle, 0.95 * size, 0.6 * size);
       b.glow = 0;
       b.tint(1, 1, 1, fade);
-      b.put(art.knife, x, y, n.angle, 0.92 * grow);
+      b.put(art.knife, x, y, n.angle, 0.92 * size);
     }
     b.reset();
 
     this.fx.drawSlashes(b, p.x, p.y - HERO_CHEST);
     this.fx.drawParticles(b);
+    this.drawStacks(b, dt);
 
     // Đạn của quái luôn nằm trên cùng để dễ nhìn mà né
     for (const n of g.bullets) {
@@ -391,7 +413,7 @@ export class View implements Partial<Listener> {
     b.glow = 0;
     b.tint(1, 1, 1, fade);
     b.clip = o.y + 2;
-    b.put(this.art.knife, o.x, o.y - lerp(FLY, 12, drop), o.angle + turn * drop + wobble, 0.86);
+    b.put(this.art.knife, o.x, o.y - lerp(FLY, 12, drop), o.angle + turn * drop + wobble, 0.86 * (1 + o.cast.stats.intensity * 0.12));
     b.reset();
   }
 
@@ -402,6 +424,35 @@ export class View implements Partial<Listener> {
     for (const near of [true, false]) {
       const [x, y] = this.hero.clawTip(near);
       b.put(this.art.glow, x, y, 0, 0.3 + c * 0.3);
+    }
+    b.reset();
+  }
+
+  /** Vị trí của tầng Cường độ thứ `i`: xếp thành vòng cung trước chân nhân vật. */
+  private stackAt(i: number): [number, number] {
+    const p = this.g.player;
+    const a = Math.PI / 2 + ((PINPOINT.stacks - 1) / 2 - i) * 0.62;
+    return [p.x + Math.cos(a) * 34, p.y + 4 + Math.sin(a) * 16];
+  }
+
+  /** Các tầng Cường độ dưới chân. Đang di chuyển thì tầng trên cùng vơi dần rồi mất. */
+  private drawStacks(b: Batch, dt: number): void {
+    const { pinpoint, player: p } = this.g;
+    this.stacksShown += ((pinpoint && !p.dead ? 1 : 0) - this.stacksShown) * approach(9, dt);
+    if (this.stacksShown < 0.01) return;
+    for (let i = 0; i < PINPOINT.stacks; i++) {
+      const want = i >= p.intensity ? 0 : i === p.intensity - 1 ? 1 - p.drain / PINPOINT.decay : 1;
+      const full = (this.stacks[i] += (want - this.stacks[i]) * approach(18, dt));
+      const [x, y] = this.stackAt(i);
+      b.tint(0.1, 0.13, 0.17, 0.72 * this.stacksShown);
+      b.put(this.art.pinpoint, x, y, 0, 0.54 * this.stacksShown);
+      if (full < 0.02) continue;
+      b.glow = 1;
+      b.tint(0.25, 0.72, 0.95, 0.75 * full);
+      b.put(this.art.glow, x, y, 0, 0.56 + Math.sin(this.t * 5 + i) * 0.04);
+      b.glow = 0;
+      b.tint(1, 1, 1, this.stacksShown);
+      b.put(this.art.pinpoint, x, y, 0, 0.62 * full);
     }
     b.reset();
   }
@@ -421,7 +472,8 @@ export class View implements Partial<Listener> {
   private drawGems(b: Batch, seen: (x: number, y: number, m: number) => boolean): void {
     const { art, t } = this;
     for (const n of this.g.gems) {
-      if (!seen(n.x, n.y, 20)) continue;
+      if (n.pinpoint) this.drawPinpoint(b, n);
+      if (n.pinpoint || !seen(n.x, n.y, 20)) continue;
       const born = clamp01(n.age / 0.38);
       const hop = Math.sin(born * Math.PI) * 26;
       const bob = Math.sin(t * 3.4 + n.x) * 1.8 + 6;
@@ -436,6 +488,25 @@ export class View implements Partial<Listener> {
       const spin = Math.cos(t * 2.6 + n.y);
       b.put(art.gem, n.x, y, 0, big * lerp(0.62, 1, Math.abs(spin)) * born, big * born);
     }
+  }
+
+  /** Ngọc Pinpoint vọt lên khỏi xác boss, đứng lơ lửng trong cột sáng rồi bay về nhân vật. */
+  private drawPinpoint(b: Batch, n: Gem): void {
+    const { art, t } = this;
+    const born = clamp01(n.age / 0.55);
+    const rest = smoothstep(0.3, 0.6, n.age) * (1 - smoothstep(0, 0.22, n.pull));
+    const y = n.y - 20 - Math.sin(born * Math.PI) * 60 - Math.sin(t * 3.2) * 2.5;
+    b.alpha = 0.8;
+    b.put(art.shadow, n.x, n.y, 0, 0.8, 0.36);
+    b.glow = 1;
+    b.tint(0.3, 0.8, 1, 0.6 * rest);
+    b.put(art.beam, n.x, n.y, 0, 2.6, 1.9);
+    b.put(art.glow, n.x, n.y, 0, 1.7 * rest, 0.8 * rest);
+    b.tint(0.35, 0.85, 1, 0.85);
+    b.put(art.glow, n.x, y, 0, 1.5 + Math.sin(t * 6) * 0.12);
+    for (const turn of [0.5, -0.4]) b.put(art.spark, n.x, y, t * turn, 2.4 + Math.sin(t * 7) * 0.3, 0.8);
+    b.reset();
+    b.put(art.pinpoint, n.x, y, 0, 1.5 * outBack(clamp01(n.age / 0.3)));
   }
 
   private drawProp(b: Batch, o: Prop): void {

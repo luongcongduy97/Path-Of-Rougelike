@@ -1,8 +1,7 @@
-import { PLAYER, SKILL, UPGRADES, xpToNext, type UpgradeId } from '../config.ts';
+import { PINPOINT, PLAYER, SKILL, UPGRADES, xpToNext, type UpgradeId } from '../config.ts';
 import { approach } from '../gfx/ease.ts';
 import type { Game } from '../sim/game.ts';
-import { knifeStats, type Upgrades } from '../sim/skill.ts';
-import { ICONS } from './icons.ts';
+import { ICONS, PINPOINT_ICON } from './icons.ts';
 import { t } from './text.ts';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -87,21 +86,24 @@ export class Hud {
     restart($('rank'), 'pulse');
   }
 
-  /** Dãy chỉ số kỹ năng dưới thanh máu. `fresh` là nâng cấp vừa nhận. */
-  perks(u: Upgrades, fresh?: UpgradeId): void {
-    const s = knifeStats(u);
-    const plus = (x: number) => `+${Math.round(x * 100)}%`;
+  /** Dãy chỉ số kỹ năng dưới thanh máu, tính cả Pinpoint. `fresh` là thứ vừa nhận. */
+  perks({ upgrades: u, stats: s, pinpoint, player }: Game, fresh?: UpgradeId | 'pinpoint'): void {
+    const plus = (x: number) => `${x < 0 ? '−' : '+'}${Math.round(Math.abs(x) * 100)}%`;
     const chips: [UpgradeId, string][] = [['knives', String(s.knives)]];
-    if (u.damage) chips.push(['damage', plus(s.damage - 1)]);
+    if (u.damage || pinpoint) chips.push(['damage', plus(s.damage - 1)]);
     if (u.crit) chips.push(['crit', `${Math.round(s.critChance * 100)}%`]);
     if (u.haste) chips.push(['haste', plus(SKILL.interval / s.interval - 1)]);
     if (u.speed) chips.push(['speed', plus(s.speed / SKILL.speed - 1)]);
     if (u.pierce) chips.push(['pierce', String(s.pierce)]);
     if (u.ring) chips.push(['ring', '']);
     if (u.linger) chips.push(['linger', '']);
-    $('perks').innerHTML = chips
-      .map(([id, v]) => `<span class="${UPGRADES[id].unique ? 'unique' : ''} ${id === fresh ? 'pulse' : ''}">${ICONS[id]}${v}</span>`)
-      .join('');
+    const pulse = (id: string) => (id === fresh ? 'pulse' : '');
+    const html = chips.map(([id, v]) => `<span class="${UPGRADES[id].unique ? 'unique' : ''} ${pulse(id)}">${ICONS[id]}${v}</span>`);
+    if (pinpoint) {
+      const stacks = Array.from({ length: PINPOINT.stacks }, (_, i) => `<i class="${i < player.intensity ? 'on' : ''}"></i>`);
+      html.push(`<span class="support ${pulse('pinpoint')}">${PINPOINT_ICON}${stacks.join('')}</span>`);
+    }
+    $('perks').innerHTML = html.join('');
   }
 
   banner(title: string, note = ''): void {

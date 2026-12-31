@@ -56,6 +56,22 @@ export const CRIT_POWER = 0.1;
 /** Dao nằm lại của Lingering Blades: số giây tồn tại và số dao tối đa trên sân. */
 export const LINGER = { life: 3, max: 320 };
 
+/** Pinpoint: ngọc hỗ trợ rơi ra từ boss, gắn vào Ethereal Knives. Thêm dao nhưng mỗi dao yếu đi.
+ *  Phóng dao lúc đứng yên thì tích Cường độ: mỗi tầng bớt 1 dao, đổi lại mỗi dao mạnh lên. */
+export const PINPOINT = {
+  knives: 3,
+  /** Sát thương mỗi dao giảm chừng này, nhân sau mọi thẻ nâng cấp. */
+  less: 0.1,
+  /** Số tầng Cường độ tối đa. */
+  stacks: 3,
+  /** Mỗi tầng tăng sát thương mỗi dao chừng này. */
+  more: 0.2,
+  /** Cứ di chuyển đủ chừng này giây thì mất một tầng. */
+  decay: 0.5,
+  /** Ngọc nằm trên đất chừng này giây rồi mới bay về nhân vật. */
+  rest: 0.9,
+};
+
 /** Số thẻ mỗi lần lên cấp, và xác suất ra của từng thẻ độc nhất chưa nhận. */
 export const DRAFT = { cards: 3, uniqueChance: 0.15 };
 
