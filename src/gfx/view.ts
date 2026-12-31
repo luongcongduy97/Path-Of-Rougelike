@@ -1,0 +1,431 @@
+import * as THREE from 'three';
+import { SKILL } from '../config.ts';
+import { SLAM } from '../sim/boss.ts';
+import type { Enemy, Game, Knife, Listener } from '../sim/game.ts';
+import { PROP_CELL, propsInCell, type Prop } from '../sim/world.ts';
+import { drawBoneArt } from './art-bones.ts';
+import { drawFxArt, drawPropArt, type FxArt, type PropArt } from './art-fx.ts';
+import { drawHeroArt } from './art-hero.ts';
+import { Atlas, type Sprite } from './atlas.ts';
+import { Batch, xf } from './batch.ts';
+import { approach, clamp01, lerp, outBack, outCubic, smoothstep } from './ease.ts';
+import { Fx } from './fx.ts';
+import { Ground, Vignette } from './ground.ts';
+import { drawBoneGlow, drawBones, type EnemyArt } from './rig-bones.ts';
+import { HERO_CHEST, HeroRig } from './rig-hero.ts';
+
+/** Độ cao đường bay của dao và đạn so với mặt đất. */
+const FLY = 24;
+
+type Item =
+  | { y: number; kind: 0; ref: Enemy }
+  | { y: number; kind: 1; ref: Prop }
+  | { y: number; kind: 2; ref: Fx['debris'][number] }
+  | { y: number; kind: 3; ref: null };
+
+/** Mọi thứ nhìn thấy được. Nghe sự kiện từ luật chơi để bắn hiệu ứng, không can thiệp vào luật. */
+export class View implements Partial<Listener> {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly fx: Fx;
+  shakeOn = true;
+  /** Mức phóng đang hướng tới; camera trượt mềm về đó. */
+  zoomTarget = 1;
+  /** Dịch tâm nhìn (đơn vị thế giới), dùng cho màn hình tiêu đề. */
+  shift = { x: 0, y: 0 };
+  pixelRatio = 1;
+
+  private readonly scene = new THREE.Scene();
+  private readonly camera = new THREE.OrthographicCamera();
+  private readonly batch: Batch;
+  private readonly ground: Ground;
+  private readonly vignette = new Vignette();
+  private readonly art: FxArt;
+  private readonly props: PropArt;
+  private readonly bones: EnemyArt;
+  private readonly hero: HeroRig;
+  private readonly items: Item[] = [];
+  private readonly m = xf();
+
+  private g!: Game;
+  private t = 0;
+  private cam = { x: 0, y: 0, lookX: 0, lookY: 0, sx: 0, sy: 0 };
+  private zoom = 1;
+  private trauma = 0;
+  private hurtGlow = 0;
+  private dread = 0;
+  private scale = 1;
+  private size = { w: 1, h: 1 };
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false });
+    this.renderer.setClearColor(0x0c1719);
+    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+
+    const atlas = new Atlas();
+    const hero = drawHeroArt(atlas);
+    this.bones = drawBoneArt(atlas);
+    this.art = drawFxArt(atlas);
+    this.props = drawPropArt(atlas);
+    atlas.pack();
+    const aniso = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+    const tex = new THREE.CanvasTexture(atlas.canvas);
+    tex.flipY = false;
+    tex.premultiplyAlpha = true;
+    tex.colorSpace = THREE.NoColorSpace;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.anisotropy = aniso;
+
+    this.batch = new Batch(tex);
+    this.ground = new Ground(this.batch.view, aniso);
+    this.fx = new Fx(this.art);
+    this.hero = new HeroRig(hero, this.art);
+    this.ground.mesh.renderOrder = 0;
+    this.batch.mesh.renderOrder = 1;
+    this.vignette.mesh.renderOrder = 2;
+    this.scene.add(this.ground.mesh, this.batch.mesh, this.vignette.mesh);
+  }
+
+  attach(g: Game): void {
+    this.g = g;
+    this.fx.clear();
+    this.trauma = this.hurtGlow = 0;
+    this.cam.x = g.player.x;
+    this.cam.y = g.player.y;
+  }
+
+  snapZoom(z: number): void {
+    this.zoom = this.zoomTarget = z;
+  }
+
+  resize(w: number, h: number): void {
+    this.size = { w, h };
+    this.renderer.setPixelRatio(this.pixelRatio);
+    this.renderer.setSize(w, h, false);
+    // Giữ diện tích nhìn thấy gần như nhau giữa màn hình ngang và dọc
+    this.scale = Math.max(0.74, Math.sqrt(w * h) / 830);
+    if (this.g) this.g.view = { w: w / this.scale / 2, h: h / this.scale / 2 };
+  }
+
+  /** Số pixel CSS mỗi đơn vị thế giới ở mức phóng 1. */
+  get baseScale(): number {
+    return this.scale;
+  }
+
+  shake(amount: number): void {
+    this.trauma = Math.min(1, this.trauma + amount);
+  }
+
+  // --- Phản ứng với sự kiện ---------------------------------------------------
+
+  cast(angle: number, knives: number): void {
+    const flip = this.g.player.casts % 2 ? 1 : -1;
+    this.fx.slash(angle, flip, 0.95 + knives * 0.012);
+    this.fx.slash(angle, -flip, 0.72 + knives * 0.01);
+    const p = this.g.player;
+    this.fx.flare(p.x + Math.cos(angle) * 16, p.y - HERO_CHEST + Math.sin(angle) * 16, 1.5, 0.16, [0.4, 0.85, 1]);
+  }
+
+  hit(e: Enemy, damage: number, crit: boolean, x: number, y: number, angle: number): void {
+    const boss = e.kind === 'boss';
+    this.fx.impact(x, y - FLY, angle, crit);
+    this.fx.number(damage, boss ? x : e.x, (boss ? y - 46 : e.y - 62 * e.scale) + 4, crit);
+    if (crit) this.shake(0.06);
+  }
+
+  kill(e: Enemy, angle: number): void {
+    const boss = e.kind === 'boss';
+    const collect = (sink: Parameters<typeof drawBones>[0]) => drawBones(sink, this.bones, e, this.g.bossMind, this.t, 200);
+    this.fx.shatter(collect, e.y, angle, boss ? 260 : 190, boss ? 4.5 : 1.35);
+    this.fx.killBurst(e.x, e.y, 30 * e.scale, angle, boss ? 3 : 1);
+    if (!boss) return this.shake(0.035);
+    this.shake(1);
+    for (let i = 0; i < 4; i++) this.fx.shock(e.x, e.y - 70, 7 + i * 5, 0.7 + i * 0.28, i % 2 ? [1, 0.9, 0.6] : [1, 0.4, 0.3]);
+    this.fx.flare(e.x, e.y - 70, 14, 1.1, [1, 0.6, 0.35]);
+    this.fx.dust(e.x, e.y, 26, 340, 3, [0.92, 0.86, 0.72]);
+  }
+
+  knifeGone(k: Knife): void {
+    this.fx.knifeFade(k.x, k.y - FLY, k.angle);
+  }
+
+  gem(): void {
+    const p = this.g.player;
+    this.fx.gemPop(p.x + (Math.random() - 0.5) * 14, p.y - 18 - Math.random() * 14);
+  }
+
+  level(): void {
+    const p = this.g.player;
+    this.fx.levelUp(p.x, p.y);
+    this.shake(0.16);
+  }
+
+  hurt(): void {
+    this.hurtGlow = 1;
+    this.shake(0.42);
+  }
+
+  shoot(x: number, y: number, boss: boolean): void {
+    this.fx.flare(x, y - FLY, boss ? 3.4 : 1.6, 0.25, boss ? [1, 0.25, 0.35] : [1, 0.5, 0.2]);
+  }
+
+  rise(e: Enemy): void {
+    const boss = e.kind === 'boss';
+    this.fx.clods(e.x, e.y, boss ? 40 : 7, boss ? 1.8 : 0.8);
+    this.fx.dust(e.x, e.y, boss ? 14 : 2, boss ? 130 : 40, boss ? 2.2 : 0.8, [0.42, 0.5, 0.44]);
+  }
+
+  bossRoar(e: Enemy): void {
+    this.shake(0.8);
+    for (let i = 0; i < 3; i++) this.fx.shock(e.x, e.y - 130, 8 + i * 5, 0.6 + i * 0.22, [1, 0.45, 0.25]);
+  }
+
+  bossPhase(e: Enemy): void {
+    this.bossRoar(e);
+    this.fx.flare(e.x, e.y - 110, 9, 0.7, [1, 0.15, 0.3]);
+  }
+
+  bossSlam(x: number, y: number, radius: number): void {
+    this.shake(0.75);
+    this.fx.shock(x, y, radius / 22, 0.5, [1, 0.7, 0.4], 1 / 1.35);
+    this.fx.flare(x, y, 5, 0.35, [1, 0.5, 0.25]);
+    this.fx.dust(x, y, 18, 300, 2, [0.62, 0.64, 0.54]);
+    this.fx.clods(x, y, 26, 1.7);
+  }
+
+  // --- Mỗi khung hình ---------------------------------------------------------
+
+  /** `dt` là thời gian đã qua slow-motion, `real` là thời gian thật. */
+  render(dt: number, real: number): void {
+    const g = this.g;
+    const p = g.player;
+    this.t += dt;
+    this.hero.update(g, dt);
+    this.fx.update(dt);
+
+    // Camera
+    const c = this.cam;
+    const k = approach(3.2, real);
+    c.lookX += (p.vx * 0.2 - c.lookX) * k;
+    c.lookY += (p.vy * 0.2 - c.lookY) * k;
+    const f = approach(9, real);
+    c.x += (p.x + c.lookX - c.x) * f;
+    c.y += (p.y - 22 + c.lookY - c.y) * f;
+    this.zoom += (this.zoomTarget - this.zoom) * approach(2.6, real);
+    c.sx += (this.shift.x - c.sx) * approach(2.6, real);
+    c.sy += (this.shift.y - c.sy) * approach(2.6, real);
+    this.trauma = Math.max(0, this.trauma - real * 1.7);
+    const q = this.shakeOn ? this.trauma ** 2 * 15 : 0;
+    const w = this.t * 1;
+    const shx = q * (Math.sin(w * 53) * 0.6 + Math.sin(w * 31 + 2) * 0.4);
+    const shy = q * (Math.sin(w * 47 + 1) * 0.6 + Math.sin(w * 37 + 4) * 0.4);
+    const s = this.scale * this.zoom;
+    this.batch.view.set(c.x + c.sx + shx, c.y + c.sy + shy, (2 * s) / this.size.w, (-2 * s) / this.size.h);
+
+    this.hurtGlow = Math.max(0, this.hurtGlow - real * 2.2);
+    const low = g.running && !p.dead ? smoothstep(35, 10, p.hp) * (0.55 + Math.sin(this.t * 5) * 0.12) : 0;
+    this.vignette.uniforms.uHurt.value = Math.max(this.hurtGlow * 0.5, low * 0.8);
+    this.dread += ((g.boss ? 1 : 0) - this.dread) * approach(1.4, real);
+    this.ground.uniforms.uDread.value = this.dread * 0.75;
+    this.ground.uniforms.uLight.value.set(p.x, p.y);
+
+    const b = this.batch;
+    b.begin();
+    const hw = this.size.w / s / 2;
+    const hh = this.size.h / s / 2;
+    this.drawWorld(b, c.x + c.sx, c.y + c.sy, hw, hh, dt);
+    b.end();
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  private drawWorld(b: Batch, cx: number, cy: number, hw: number, hh: number, dt: number): void {
+    const g = this.g;
+    const p = g.player;
+    const { art, items, t } = this;
+    const seen = (x: number, y: number, m: number) => Math.abs(x - cx) < hw + m && Math.abs(y - cy) < hh + m;
+    items.length = 0;
+
+    // Bóng đổ và vật nằm sát đất
+    const shadow = (x: number, y: number, r: number, a = 1) => {
+      b.alpha = a;
+      b.put(art.shadow, x, y, 0, r / 15, r / 34);
+    };
+    const x0 = Math.floor((cx - hw - 60) / PROP_CELL);
+    const x1 = Math.floor((cx + hw + 60) / PROP_CELL);
+    const y0 = Math.floor((cy - hh - 20) / PROP_CELL);
+    const y1 = Math.floor((cy + hh + 120) / PROP_CELL);
+    for (let j = y0; j <= y1; j++)
+      for (let i = x0; i <= x1; i++)
+        for (const o of propsInCell(i, j)) {
+          if (o.kind === 'crack' || o.kind === 'bones') {
+            b.alpha = 0.85;
+            b.put(this.props[o.kind], o.x, o.y, o.seed * 6.28, o.scale * o.flip, o.scale);
+            b.alpha = 1;
+          } else {
+            if (o.r) shadow(o.x + 3, o.y + 1, o.r * 2.3 * o.scale, 0.9);
+            items.push({ y: o.y, kind: 1, ref: o });
+          }
+        }
+    if (g.boss && g.bossMind.attack === 'slam' && g.bossMind.t < SLAM.windup) this.drawSlamWarning(b);
+
+    for (const e of g.enemies)
+      if (seen(e.x, e.y, 80)) {
+        shadow(e.x, e.y, 19 * e.scale * (1 - e.rise / (e.riseTotal || 1)), 0.95);
+        items.push({ y: e.y, kind: 0, ref: e });
+      }
+    if (g.boss) {
+      const e = g.boss;
+      shadow(e.x, e.y + 2, 64 * (1 - e.rise / e.riseTotal), 1);
+      items.push({ y: e.y, kind: 0, ref: e });
+      if (e.rise > 0 && Math.random() < dt * 40) {
+        this.fx.clods(e.x + (Math.random() - 0.5) * 70, e.y, 2, 1.3);
+        this.shake(0.05);
+      }
+      if (Math.random() < dt * 14) this.fx.ember(e.x + (Math.random() - 0.5) * 80, e.y - Math.random() * 150, g.bossMind.enraged ? [1, 0.2, 0.35] : [1, 0.5, 0.2]);
+    }
+    shadow(p.x, p.y, 17, 1);
+    b.reset();
+    items.push({ y: p.y, kind: 3, ref: null });
+    for (const d of this.fx.debris) if (seen(d.x, d.y, 60)) items.push({ y: d.y, kind: 2, ref: d });
+
+    // Ánh sáng hắt xuống đất
+    b.glow = 1;
+    for (const n of g.knives) {
+      b.tint(0.12, 0.42, 0.55, 0.55);
+      b.put(art.glow, n.x, n.y, 0, 1.15, 0.6);
+    }
+    for (const n of g.bullets) {
+      if (!seen(n.x, n.y, 20)) continue;
+      b.tint(0.6, n.boss ? 0.1 : 0.2, n.boss ? 0.2 : 0.06, 0.4);
+      b.put(art.glow, n.x, n.y, 0, 0.8, 0.42);
+    }
+    b.reset();
+
+    this.drawGems(b, seen);
+
+    items.sort((u, v) => u.y - v.y);
+    for (const it of items) {
+      if (it.kind === 0) {
+        const e = it.ref;
+        const boss = e.kind === 'boss';
+        b.flash = (1 - smoothstep(0, boss ? 0.09 : 0.14, e.sinceHit)) * (boss ? 0.55 : 0.95);
+        if (e.rise > 0) b.clip = e.y + 3;
+        drawBones(b, this.bones, e, g.bossMind, this.t, Math.hypot(e.x - p.x, e.y - p.y));
+        b.flash = 0;
+        drawBoneGlow(b, art, e, g.bossMind, this.t);
+      } else if (it.kind === 1) this.drawProp(b, it.ref);
+      else if (it.kind === 2) this.fx.drawDebris(b, it.ref);
+      else {
+        this.hero.draw(b, g);
+        this.drawClawGlow(b);
+      }
+    }
+
+    // Dao bay
+    for (const n of g.knives) {
+      const grow = outBack(clamp01(n.age / 0.11));
+      const fade = 1 - smoothstep(SKILL.life - 0.13, SKILL.life, n.age);
+      const x = n.x;
+      const y = n.y - FLY;
+      b.glow = 1;
+      b.tint(0.3, 0.82, 1, 0.8 * fade);
+      b.put(art.trail, x, y, n.angle, Math.min(1.05, n.age * 5.5), 0.95 * grow);
+      b.tint(0.35, 0.85, 1, 0.55 * fade);
+      b.put(art.glow, x, y, n.angle, 0.95 * grow, 0.6 * grow);
+      b.glow = 0;
+      b.tint(1, 1, 1, fade);
+      b.put(art.knife, x, y, n.angle, 0.92 * grow);
+    }
+    b.reset();
+
+    this.fx.drawSlashes(b, p.x, p.y - HERO_CHEST);
+    this.fx.drawParticles(b);
+
+    // Đạn của quái luôn nằm trên cùng để dễ nhìn mà né
+    for (const n of g.bullets) {
+      if (!seen(n.x, n.y, 30)) continue;
+      const grow = outBack(clamp01(n.age / 0.18)) * (1 - smoothstep(n.life - 0.3, n.life, n.age));
+      if (n.kind === 'dart') b.put(art.dart, n.x, n.y - FLY, Math.atan2(n.vy, n.vx), 1.02 * grow);
+      else b.put(n.boss ? art.bossOrb : art.orb, n.x, n.y - FLY, 0, grow * (n.boss ? 0.95 : 0.86) * (1 + Math.sin(t * 11 + n.x * 0.05) * 0.06));
+    }
+    if (g.bullets.length && !p.dead) {
+      // Lõi trúng đạn: đúng điểm này chạm đạn mới mất máu
+      b.put(art.disc, p.x, p.y - FLY, 0, 0.46);
+      b.tint(1, 0.25, 0.4);
+      b.put(art.disc, p.x, p.y - FLY, 0, 0.3);
+      b.reset();
+    }
+    this.fx.drawNumbers(b);
+  }
+
+  private drawClawGlow(b: Batch): void {
+    const c = this.hero.charge(this.g);
+    b.glow = 1;
+    b.tint(0.3, 0.85, 1, 0.18 + c * 0.4);
+    for (const near of [true, false]) {
+      const [x, y] = this.hero.clawTip(near);
+      b.put(this.art.glow, x, y, 0, 0.3 + c * 0.3);
+    }
+    b.reset();
+  }
+
+  private drawSlamWarning(b: Batch): void {
+    const m = this.g.bossMind;
+    const s = m.slam;
+    const k = clamp01(m.t / SLAM.windup);
+    const r = s.r / 47;
+    b.tint(1, 0.2, 0.18, 0.35 + 0.45 * outCubic(clamp01(k * 3)));
+    b.put(this.art.warn, s.x, s.y, 0, r, r / 1.35);
+    b.tint(1, 0.36, 0.2, 0.75);
+    b.put(this.art.warn, s.x, s.y, 0, r * k, (r * k) / 1.35);
+    b.reset();
+  }
+
+  private drawGems(b: Batch, seen: (x: number, y: number, m: number) => boolean): void {
+    const { art, t } = this;
+    for (const n of this.g.gems) {
+      if (!seen(n.x, n.y, 20)) continue;
+      const born = clamp01(n.age / 0.38);
+      const hop = Math.sin(born * Math.PI) * 26;
+      const bob = Math.sin(t * 3.4 + n.x) * 1.8 + 6;
+      const big = Math.min(1.25, 0.62 + n.value * 0.1);
+      const y = n.y - hop - (n.pulled ? 14 : bob);
+      b.alpha = 0.7;
+      b.put(art.shadow, n.x, n.y, 0, 0.36, 0.17);
+      b.glow = 1;
+      b.tint(0.45, 0.85, 0.2, 0.5);
+      b.put(art.glow, n.x, y, 0, 0.42 * big + 0.12);
+      b.reset();
+      const spin = Math.cos(t * 2.6 + n.y);
+      b.put(art.gem, n.x, y, 0, big * lerp(0.62, 1, Math.abs(spin)) * born, big * born);
+    }
+  }
+
+  private drawProp(b: Batch, o: Prop): void {
+    const p = this.g.player;
+    const m = this.m;
+    let sprite: Sprite;
+    let shear = 0;
+    if (o.kind === 'grass') {
+      sprite = this.props.grass[Math.floor(o.seed * 3)];
+      shear = Math.sin(this.t * 1.7 + o.x * 0.02 + o.y * 0.013) * 0.16 + Math.sin(this.t * 3.1 + o.seed * 9) * 0.05;
+      // Cỏ rạp sang bên khi có người đi qua
+      const dx = o.x - p.x;
+      const near = 1 - smoothstep(8, 34, Math.hypot(dx, (o.y - p.y) * 1.5));
+      shear -= near * Math.sign(dx || 1) * 0.7;
+    } else {
+      sprite = this.props[o.kind as Exclude<Prop['kind'], 'grass'>];
+      if (o.kind === 'tree') shear = Math.sin(this.t * 0.9 + o.seed * 9) * 0.018;
+      // Mờ đi khi che mất nhân vật
+      const behind = smoothstep(o.y - sprite.h * o.scale, o.y - sprite.h * o.scale + 30, p.y) * (p.y < o.y ? 1 : 0);
+      b.alpha = 1 - 0.55 * behind * (1 - smoothstep(16, 40, Math.abs(p.x - o.x)));
+    }
+    m.a = o.scale * o.flip;
+    m.b = 0;
+    m.c = shear * o.scale;
+    m.d = o.scale;
+    m.x = o.x;
+    m.y = o.y;
+    b.draw(sprite, m);
+    b.alpha = 1;
+  }
+}

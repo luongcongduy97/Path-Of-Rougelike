@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Path of Rougelike</title>
+<meta name="claude:search" content="Game roguelike bullet hell 2D góc nhìn từ trên xuống, chạy bằng three.js. Nữ sát thủ cầm móng vuốt tự phóng dao vào kẻ địch gần nhất, người chơi chỉ di chuyển để né bộ xương và đạn, nhặt kinh nghiệm để có thêm dao, rồi đánh boss xương khổng lồ. Kiểu Vampire Survivors, survivor-like, auto-battler.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1719">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23162a2d'/><g fill='%239cecff'><path d='M16 3l3 13-3 5-3-5z'/><path d='M4 9l10 9-1 5-5-2z'/><path d='M28 9L18 18l1 5 5-2z'/></g><path d='M13 23h6l-1 6h-4z' fill='%23e9b95a'/></svg>">
+</head>
+<body class="title">
+<canvas id="stage" aria-label="Màn chơi"></canvas>
+
+<div id="hud" aria-hidden="true">
+  <div id="skill">
+    <svg viewBox="0 0 48 48"><g fill="#bff4ff" stroke="#12445c" stroke-width="1.2" stroke-linejoin="round"><path d="M24 5l3.4 17L24 29l-3.4-7z"/><path d="M9.6 10.4L23 22l.6 7.4-7-2.6z"/><path d="M38.4 10.4L25 22l-.6 7.4 7-2.6z"/></g><path d="M20 30h8l-1.4 11h-5.2z" fill="#e9b95a" stroke="#4a2f16" stroke-width="1.2"/></svg>
+    <b id="level">1</b>
+  </div>
+  <div id="vitals">
+    <div class="name"><span>Ethereal Knives</span><span id="knives">1 dao</span></div>
+    <div class="bar hp"><i id="hpLag"></i><i id="hp"></i><em id="hpText">100</em></div>
+  </div>
+  <div id="clock">0:00</div>
+  <div id="kills"><svg viewBox="0 0 24 24"><path d="M12 2C6.7 2 3 5.7 3 10.6c0 3 1.4 5.2 3.6 6.5V21h2.6v-2.2h1.6V21h2.4v-2.2h1.6V21h2.6v-3.9c2.2-1.3 3.6-3.5 3.6-6.5C21 5.7 17.3 2 12 2zM8.3 13.8a2.2 2.2 0 110-4.4 2.2 2.2 0 010 4.4zm7.4 0a2.2 2.2 0 110-4.4 2.2 2.2 0 010 4.4zM12 17l-1.3-2.4h2.6z" fill="currentColor"/></svg><span id="killCount">0</span></div>
+</div>
+<button id="pauseBtn" aria-label="Tạm dừng"><svg viewBox="0 0 24 24"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" fill="currentColor"/></svg></button>
+
+<div id="boss" aria-hidden="true"><span>Cốt Vương</span><div class="bar"><i id="bossLag"></i><i id="bossHp"></i></div></div>
+<div id="banner" role="status"></div>
+<div id="xp" aria-hidden="true"><i id="xpFill"></i><span id="xpText"></span></div>
+<div id="fps" aria-hidden="true"></div>
+<div id="stick" aria-hidden="true"><i></i></div>
+
+<section id="titleScreen">
+  <h1>Path of Rougelike</h1>
+  <div class="foot">
+    <p>Nhân vật tự đánh kẻ địch gần nhất. Bạn chỉ cần di chuyển.</p>
+    <button id="startBtn" class="main" disabled>Đang tải…</button>
+    <p class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> hoặc phím mũi tên. Trên điện thoại: giữ và kéo.</p>
+  </div>
+</section>
+
+<section id="panel" hidden>
+  <div class="card" role="dialog" aria-labelledby="panelTitle">
+    <h2 id="panelTitle"></h2>
+    <dl id="stats"></dl>
+    <div class="row">
+      <button id="resumeBtn" class="main">Chơi tiếp</button>
+      <button id="restartBtn">Chơi lại từ đầu</button>
+    </div>
+    <div id="settings">
+      <label><input type="checkbox" id="optSound" checked> Âm thanh</label>
+      <label><input type="checkbox" id="optShake" checked> Rung màn hình</label>
+      <label><input type="checkbox" id="optFps" checked> Hiện FPS</label>
+      <h3>Công cụ thử nghiệm</h3>
+      <label><input type="checkbox" id="optGod"> Bất tử</label>
+      <div class="row">
+        <button id="testLevel">Tăng 1 cấp</button>
+        <button id="testBoss">Gọi boss</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

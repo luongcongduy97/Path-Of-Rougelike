@@ -1,0 +1,617 @@
+import { BOSS, BULLET_DAMAGE, ENEMIES, LEVEL_UP_HEAL, MAGE, PLAYER, SKILL, SPAWN, xpToNext, type EnemyKind } from '../config.ts';
+import { updateBoss, type BossMind, newBossMind } from './boss.ts';
+import { Grid } from './grid.ts';
+import { pushOutOfProps } from './world.ts';
+
+export interface Enemy {
+  id: number;
+  kind: EnemyKind;
+  x: number;
+  y: number;
+  /** Vận tốc tự đi và vận tốc bị đánh bật. */
+  vx: number;
+  vy: number;
+  kx: number;
+  ky: number;
+  hp: number;
+  maxHp: number;
+  radius: number;
+  tall: number;
+  speed: number;
+  damage: number;
+  mass: number;
+  xp: number;
+  scale: number;
+  face: number;
+  /** `face` đã làm mượt, đi liên tục từ -1 tới 1 khi quay người. */
+  turn: number;
+  seed: number;
+  /** Còn đang trồi lên khỏi mặt đất khi rise > 0. */
+  rise: number;
+  riseTotal: number;
+  /** Thời gian từ lần trúng đòn gần nhất. */
+  sinceHit: number;
+  hitAngle: number;
+  /** Đếm ngược lần niệm kế tiếp (pháp sư). */
+  cooldown: number;
+  /** Thời gian đã niệm, -1 khi không niệm. */
+  casting: number;
+  /** Thời gian từ lần bắn gần nhất. */
+  sinceShot: number;
+  /** Quãng đường đã đi, để bước chân khớp với tốc độ thật. */
+  walked: number;
+  dead: boolean;
+}
+
+/** Một lần tung chiêu. Mọi dao cùng lượt dùng chung danh sách mục tiêu đã trúng. */
+export interface Cast {
+  hit: Set<number>;
+}
+
+export interface Knife {
+  x: number;
+  y: number;
+  angle: number;
+  age: number;
+  cast: Cast;
+}
+
+export type BulletKind = 'orb' | 'dart';
+
+export interface Bullet {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  age: number;
+  life: number;
+  r: number;
+  kind: BulletKind;
+  boss: boolean;
+}
+
+export interface Gem {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  age: number;
+  value: number;
+  /** Đang bị hút về phía người chơi. */
+  pulled: boolean;
+  pull: number;
+}
+
+/** Sự kiện để phần hình ảnh và âm thanh phản ứng; luật chơi không phụ thuộc vào chúng. */
+export interface Listener {
+  cast(angle: number, knives: number): void;
+  hit(e: Enemy, damage: number, crit: boolean, x: number, y: number, angle: number): void;
+  kill(e: Enemy, angle: number): void;
+  knifeGone(k: Knife): void;
+  gem(value: number): void;
+  level(level: number): void;
+  hurt(damage: number): void;
+  playerDead(): void;
+  shoot(x: number, y: number, boss: boolean): void;
+  rise(e: Enemy): void;
+  bossRoar(e: Enemy): void;
+  bossSlam(x: number, y: number, radius: number): void;
+  bossPhase(e: Enemy): void;
+}
+
+/** Góc của từng dao so với hướng ngắm, trải đều trong vòng cung cố định.
+ *  Luôn có một dao bay thẳng vào mục tiêu; số dao chẵn thì lệch nửa bước sang `side`. */
+export function fanAngles(knives: number, side: number): number[] {
+  const step = SKILL.arc / knives;
+  const first = -(SKILL.arc - step) / 2 + (knives % 2 === 0 ? (side * step) / 2 : 0);
+  return Array.from({ length: knives }, (_, i) => first + i * step);
+}
+
+/** Điểm trên thân quái gần độ cao `y` nhất. */
+const bodyY = (e: Enemy, y: number) => Math.min(e.y, Math.max(e.y - e.tall, y));
+
+export function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const MAX_BULLETS = 700;
+const MAX_GEMS = 380;
+
+export class Game {
+  readonly on: Listener;
+  readonly rand: () => number;
+
+  time = 0;
+  kills = 0;
+  /** Tắt để giữ màn hình tiêu đề yên tĩnh. */
+  running = false;
+  godMode = false;
+
+  player = {
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    hp: PLAYER.hp,
+    invulnerable: 0,
+    dead: false,
+    level: 1,
+    xp: 0,
+    /** Hướng ngắm: kẻ địch gần nhất. */
+    aim: 0,
+    hasTarget: false,
+    cooldown: 0.5,
+    sinceCast: 99,
+    casts: 0,
+  };
+  move = { x: 0, y: 0 };
+
+  enemies: Enemy[] = [];
+  boss: Enemy | null = null;
+  bossMind: BossMind = newBossMind();
+  bossesKilled = 0;
+  nextBossAt = BOSS.firstAt;
+
+  knives: Knife[] = [];
+  bullets: Bullet[] = [];
+  gems: Gem[] = [];
+
+  /** Nửa kích thước vùng nhìn thấy, để quái sinh ra ngay ngoài màn hình. */
+  view = { w: 560, h: 320 };
+
+  private readonly grid = new Grid(64);
+  private readonly near: number[] = [];
+  private nextId = 1;
+  private spawnDebt = 0;
+
+  constructor(on: Listener, seed = (Math.random() * 2 ** 32) >>> 0) {
+    this.on = on;
+    this.rand = mulberry32(seed);
+  }
+
+  range(a: number, b: number): number {
+    return a + (b - a) * this.rand();
+  }
+
+  update(dt: number): void {
+    const p = this.player;
+    if (this.running && !p.dead) this.time += dt;
+    this.updatePlayer(dt);
+    if (this.running && !p.dead) {
+      this.updateSpawns(dt);
+      this.updateSkill(dt);
+    }
+    this.grid.build(this.enemies);
+    this.updateEnemies(dt);
+    if (this.boss) updateBoss(this, this.boss, this.bossMind, dt);
+    this.updateKnives(dt);
+    this.updateBullets(dt);
+    this.updateGems(dt);
+    this.sweepDead();
+  }
+
+  // --- Người chơi -----------------------------------------------------------
+
+  private updatePlayer(dt: number): void {
+    const p = this.player;
+    p.sinceCast += dt;
+    p.invulnerable = Math.max(0, p.invulnerable - dt);
+    let mx = p.dead ? 0 : this.move.x;
+    let my = p.dead ? 0 : this.move.y;
+    const m = Math.hypot(mx, my);
+    if (m > 1) {
+      mx /= m;
+      my /= m;
+    }
+    const k = 1 - Math.exp(-dt * 16);
+    p.vx += (mx * PLAYER.speed - p.vx) * k;
+    p.vy += (my * PLAYER.speed - p.vy) * k;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    pushOutOfProps(p, 9);
+    if (!p.dead && this.running) p.hp = Math.min(PLAYER.hp, p.hp + PLAYER.regen * dt);
+  }
+
+  damagePlayer(amount: number): void {
+    const p = this.player;
+    if (p.dead || p.invulnerable > 0) return;
+    p.invulnerable = PLAYER.invulnerable;
+    if (!this.godMode) p.hp -= amount;
+    this.on.hurt(amount);
+    if (p.hp <= 0) {
+      p.hp = 0;
+      p.dead = true;
+      this.on.playerDead();
+    }
+  }
+
+  // --- Ethereal Knives ------------------------------------------------------
+
+  private nearestTarget(): Enemy | null {
+    const p = this.player;
+    let best: Enemy | null = null;
+    let bestD = SKILL.range;
+    const consider = (e: Enemy) => {
+      if (e.rise > 0 || e.dead) return;
+      const d = Math.hypot(e.x - p.x, bodyY(e, p.y) - p.y) - e.radius;
+      if (d < bestD) {
+        bestD = d;
+        best = e;
+      }
+    };
+    for (const e of this.enemies) consider(e);
+    if (this.boss) consider(this.boss);
+    return best;
+  }
+
+  private updateSkill(dt: number): void {
+    const p = this.player;
+    p.cooldown = Math.max(0, p.cooldown - dt);
+    const target = this.nearestTarget();
+    p.hasTarget = target !== null;
+    if (!target) return;
+    p.aim = Math.atan2(target.y - target.tall / 2 - p.y, target.x - p.x);
+    if (p.cooldown > 0) return;
+    p.cooldown = SKILL.interval;
+    p.sinceCast = 0;
+    p.casts++;
+    const n = SKILL.knives(p.level);
+    const cast: Cast = { hit: new Set() };
+    for (const off of fanAngles(n, p.casts % 2 ? 1 : -1)) {
+      const angle = p.aim + off;
+      this.knives.push({ x: p.x + Math.cos(angle) * 14, y: p.y + Math.sin(angle) * 14, angle, age: 0, cast });
+    }
+    this.on.cast(p.aim, n);
+  }
+
+  private updateKnives(dt: number): void {
+    const step = SKILL.speed * dt;
+    for (let i = this.knives.length - 1; i >= 0; i--) {
+      const k = this.knives[i];
+      k.age += dt;
+      const dx = Math.cos(k.angle);
+      const dy = Math.sin(k.angle);
+      const target = this.knifeTarget(k, dx, dy, step);
+      if (target) {
+        k.cast.hit.add(target.id);
+        this.strike(target, k);
+      } else {
+        k.x += dx * step;
+        k.y += dy * step;
+        if (k.age < SKILL.life) continue;
+        this.on.knifeGone(k);
+      }
+      this.knives[i] = this.knives[this.knives.length - 1];
+      this.knives.pop();
+    }
+  }
+
+  /** Quét cả đoạn đường bay trong khung hình này nên dao nhanh không xuyên qua quái.
+   *  Mục tiêu đã trúng dao cùng lượt thì dao sau bay xuyên qua. */
+  private knifeTarget(k: Knife, dx: number, dy: number, step: number): Enemy | null {
+    let best: Enemy | null = null;
+    let bestT = Infinity;
+    const test = (e: Enemy) => {
+      if (e.dead || e.rise > 0 || k.cast.hit.has(e.id)) return;
+      const ox = e.x - k.x;
+      const oy = bodyY(e, k.y) - k.y;
+      const t = Math.min(step, Math.max(0, ox * dx + oy * dy));
+      const cx = ox - dx * t;
+      const cy = oy - dy * t;
+      const r = e.radius + SKILL.radius;
+      if (cx * cx + cy * cy < r * r && t < bestT) {
+        bestT = t;
+        best = e;
+      }
+    };
+    const n = this.grid.near(k.x + (dx * step) / 2, k.y + (dy * step) / 2, this.near);
+    for (let j = 0; j < n; j++) test(this.enemies[this.near[j]]);
+    if (this.boss) test(this.boss);
+    return best;
+  }
+
+  private strike(e: Enemy, k: Knife): void {
+    const crit = this.rand() < SKILL.critChance;
+    const damage = Math.round(this.range(SKILL.damage[0], SKILL.damage[1]) * (crit ? SKILL.critMultiplier : 1));
+    e.hp -= damage;
+    e.sinceHit = 0;
+    e.hitAngle = k.angle;
+    const push = SKILL.knockback / e.mass;
+    e.kx += Math.cos(k.angle) * push;
+    e.ky += Math.sin(k.angle) * push;
+    this.on.hit(e, damage, crit, k.x, k.y, k.angle);
+    if (e.hp <= 0) this.kill(e, k.angle);
+  }
+
+  private kill(e: Enemy, angle: number): void {
+    if (e.dead) return;
+    e.dead = true;
+    this.kills++;
+    this.dropGems(e, angle);
+    this.on.kill(e, angle);
+    if (e !== this.boss) return;
+    this.boss = null;
+    this.bossesKilled++;
+    this.nextBossAt = this.time + BOSS.every;
+    this.bullets.length = 0;
+    for (const g of this.gems) g.pulled = true;
+  }
+
+  private sweepDead(): void {
+    for (let i = this.enemies.length - 1; i >= 0; i--) {
+      if (!this.enemies[i].dead) continue;
+      this.enemies[i] = this.enemies[this.enemies.length - 1];
+      this.enemies.pop();
+    }
+  }
+
+  // --- Kinh nghiệm ----------------------------------------------------------
+
+  private dropGems(e: Enemy, angle: number): void {
+    const pieces = e.kind === 'boss' ? 30 : 1;
+    const value = e.xp / pieces;
+    if (this.gems.length + pieces > MAX_GEMS) {
+      this.gems[Math.floor(this.rand() * this.gems.length)].value += e.xp;
+      return;
+    }
+    for (let i = 0; i < pieces; i++) {
+      const a = pieces > 1 ? this.range(0, Math.PI * 2) : angle + this.range(-0.7, 0.7);
+      const s = pieces > 1 ? this.range(80, 330) : this.range(50, 120);
+      this.gems.push({ x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, age: 0, value, pulled: false, pull: 0 });
+    }
+  }
+
+  private updateGems(dt: number): void {
+    const p = this.player;
+    for (let i = this.gems.length - 1; i >= 0; i--) {
+      const g = this.gems[i];
+      g.age += dt;
+      const dx = p.x - g.x;
+      const dy = p.y - g.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (!g.pulled && g.age > 0.35 && d < PLAYER.magnet && !p.dead) g.pulled = true;
+      if (g.pulled && g.age > 0.35) {
+        // Lùi nhẹ một nhịp rồi lao vút về phía nhân vật.
+        g.pull += dt;
+        const speed = -120 + g.pull * 1500;
+        g.x += (dx / d) * speed * dt;
+        g.y += (dy / d) * speed * dt;
+        if (d < 14 + Math.max(0, speed * dt)) {
+          this.gems[i] = this.gems[this.gems.length - 1];
+          this.gems.pop();
+          this.on.gem(g.value);
+          this.gainXp(g.value);
+        }
+      } else {
+        const f = Math.exp(-dt * 5);
+        g.x += g.vx * dt;
+        g.y += g.vy * dt;
+        g.vx *= f;
+        g.vy *= f;
+      }
+    }
+  }
+
+  gainXp(amount: number): void {
+    const p = this.player;
+    if (p.level >= SKILL.maxLevel) return;
+    p.xp += amount;
+    while (p.level < SKILL.maxLevel && p.xp >= xpToNext(p.level)) {
+      p.xp -= xpToNext(p.level);
+      this.levelUp();
+    }
+    if (p.level >= SKILL.maxLevel) p.xp = 0;
+  }
+
+  levelUp(): void {
+    const p = this.player;
+    if (p.level >= SKILL.maxLevel) return;
+    p.level++;
+    p.hp = Math.min(PLAYER.hp, p.hp + LEVEL_UP_HEAL);
+    for (const e of this.enemies) {
+      const dx = e.x - p.x;
+      const dy = e.y - p.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d > 190) continue;
+      const push = (460 * (1 - d / 240)) / e.mass;
+      e.kx += (dx / d) * push;
+      e.ky += (dy / d) * push;
+    }
+    this.on.level(p.level);
+  }
+
+  // --- Quái -----------------------------------------------------------------
+
+  makeEnemy(kind: EnemyKind, x: number, y: number, rise: number): Enemy {
+    const s = ENEMIES[kind];
+    return {
+      id: this.nextId++,
+      kind,
+      x,
+      y,
+      vx: 0,
+      vy: 0,
+      kx: 0,
+      ky: 0,
+      hp: s.hp,
+      maxHp: s.hp,
+      radius: s.radius,
+      tall: s.tall,
+      speed: s.speed * this.range(0.85, 1.18),
+      damage: s.damage,
+      mass: s.mass,
+      xp: s.xp,
+      scale: s.scale * (kind === 'boss' ? 1 : this.range(0.93, 1.08)),
+      face: this.player.x > x ? 1 : -1,
+      turn: this.player.x > x ? 1 : -1,
+      seed: this.rand(),
+      rise,
+      riseTotal: rise,
+      sinceHit: 99,
+      hitAngle: 0,
+      cooldown: this.range(1, MAGE.cooldown),
+      casting: -1,
+      sinceShot: 99,
+      walked: 0,
+      dead: false,
+    };
+  }
+
+  spawn(kind: EnemyKind, x: number, y: number, rise = 0): void {
+    const e = this.makeEnemy(kind, x, y, rise);
+    this.enemies.push(e);
+    if (rise > 0) this.on.rise(e);
+  }
+
+  spawnBoss(): void {
+    if (this.boss) return;
+    const p = this.player;
+    const side = this.rand() < 0.5 ? -1 : 1;
+    const e = this.makeEnemy('boss', p.x + side * Math.min(260, this.view.w * 0.6), p.y - 70, BOSS.riseTime);
+    e.speed = ENEMIES.boss.speed;
+    e.maxHp = e.hp = Math.round(e.hp * (1 + this.bossesKilled * BOSS.hpGrowth));
+    this.boss = e;
+    this.bossMind = newBossMind();
+    this.on.rise(e);
+  }
+
+  private pickKind(): EnemyKind {
+    const w = SPAWN.weights(this.time);
+    let r = this.rand() * (w.walker + w.runner + w.mage + w.guard);
+    if ((r -= w.runner) < 0) return 'runner';
+    if ((r -= w.mage) < 0) return 'mage';
+    if ((r -= w.guard) < 0) return 'guard';
+    return 'walker';
+  }
+
+  private updateSpawns(dt: number): void {
+    if (!this.boss && this.time >= this.nextBossAt) this.spawnBoss();
+    const rate = SPAWN.rate(this.time) * (this.boss ? BOSS.spawnRateWhileAlive : 1);
+    if (this.enemies.length >= SPAWN.cap(this.time)) return;
+    this.spawnDebt += rate * dt;
+    while (this.spawnDebt >= 1) {
+      this.spawnDebt--;
+      const p = this.player;
+      const a = this.range(0, Math.PI * 2);
+      if (this.rand() < (this.time < 12 ? 0.85 : 0.4)) {
+        const d = this.range(170, 330);
+        this.spawn(this.pickKind(), p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, SPAWN.riseTime);
+      } else {
+        this.spawn(this.pickKind(), p.x + Math.cos(a) * (this.view.w + 60), p.y + Math.sin(a) * (this.view.h + 90));
+      }
+    }
+  }
+
+  private updateEnemies(dt: number): void {
+    const p = this.player;
+    const far = Math.max(this.view.w, this.view.h) + 420;
+    const decay = Math.exp(-dt * 8);
+    const steer = 1 - Math.exp(-dt * 6);
+    for (let i = 0; i < this.enemies.length; i++) {
+      const e = this.enemies[i];
+      e.sinceHit += dt;
+      e.sinceShot += dt;
+      if (e.rise > 0) {
+        e.rise = Math.max(0, e.rise - dt);
+        continue;
+      }
+      let dx = p.x - e.x;
+      let dy = p.y - e.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d > far) {
+        // Bị bỏ lại quá xa: vòng ra phía trước mặt người chơi.
+        e.x = p.x + (dx / d) * (this.view.w + 60);
+        e.y = p.y + (dy / d) * (this.view.h + 90);
+        continue;
+      }
+      dx /= d;
+      dy /= d;
+      let want = p.dead || !this.running ? 0 : e.speed;
+      if (e.kind === 'mage' && this.running) want = this.updateMage(e, dx, dy, d, dt);
+
+      e.vx += (dx * want - e.vx) * steer;
+      e.vy += (dy * want - e.vy) * steer;
+      e.x += (e.vx + e.kx) * dt;
+      e.y += (e.vy + e.ky) * dt;
+      e.walked += Math.hypot(e.vx, e.vy) * dt;
+      e.kx *= decay;
+      e.ky *= decay;
+      if (Math.abs(p.x - e.x) > 12) e.face = p.x > e.x ? 1 : -1;
+      e.turn += (e.face - e.turn) * (1 - Math.exp(-dt * 12));
+
+      this.separate(e, i, dt);
+      pushOutOfProps(e, e.radius * 0.6);
+      if (d < e.radius + PLAYER.bodyRadius) this.damagePlayer(e.damage);
+    }
+  }
+
+  private separate(e: Enemy, index: number, dt: number): void {
+    const n = this.grid.near(e.x, e.y, this.near);
+    for (let j = 0; j < n; j++) {
+      const k = this.near[j];
+      if (k === index) continue;
+      const o = this.enemies[k];
+      if (o.rise > 0) continue;
+      const dx = e.x - o.x;
+      const dy = e.y - o.y;
+      const min = (e.radius + o.radius) * 1.05;
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= min * min || d2 === 0) continue;
+      const d = Math.sqrt(d2);
+      const push = Math.min(1, dt * 7) * (min - d) * (o.mass / (o.mass + e.mass));
+      e.x += (dx / d) * push;
+      e.y += (dy / d) * push;
+    }
+  }
+
+  /** Pháp sư giữ khoảng cách, giơ trượng niệm rồi bắn. Trả về tốc độ tiến (âm là lùi). */
+  private updateMage(e: Enemy, dx: number, dy: number, d: number, dt: number): number {
+    if (e.casting >= 0) {
+      e.casting += dt;
+      if (e.casting >= MAGE.windup) {
+        e.casting = -1;
+        e.sinceShot = 0;
+        e.cooldown = MAGE.cooldown * this.range(0.85, 1.25);
+        const aim = Math.atan2(dy, dx);
+        const shots = this.time > 100 ? 3 : 1;
+        for (let i = 0; i < shots; i++)
+          this.shoot(e.x + dx * 16, e.y + dy * 16, aim + (i - (shots - 1) / 2) * 0.26, MAGE.bulletSpeed, 'orb', false);
+        this.on.shoot(e.x, e.y, false);
+      }
+      return 0;
+    }
+    e.cooldown -= dt;
+    if (e.cooldown <= 0 && d < MAGE.range + 90 && !this.player.dead) e.casting = 0;
+    if (this.player.dead) return 0;
+    return d > MAGE.range ? e.speed : d < MAGE.range * 0.6 ? -e.speed * 0.8 : 0;
+  }
+
+  // --- Đạn của quái ---------------------------------------------------------
+
+  shoot(x: number, y: number, angle: number, speed: number, kind: BulletKind, boss: boolean): void {
+    if (this.bullets.length >= MAX_BULLETS) return;
+    const r = kind === 'orb' ? (boss ? 8 : 7) : 5;
+    this.bullets.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, age: 0, life: 6.5, r, kind, boss });
+  }
+
+  private updateBullets(dt: number): void {
+    const p = this.player;
+    for (let i = this.bullets.length - 1; i >= 0; i--) {
+      const b = this.bullets[i];
+      b.age += dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      const hit = Math.hypot(b.x - p.x, b.y - p.y) < b.r + PLAYER.bulletRadius;
+      if (hit && !p.dead) this.damagePlayer(BULLET_DAMAGE);
+      if (b.age < b.life && !(hit && !p.dead)) continue;
+      this.bullets[i] = this.bullets[this.bullets.length - 1];
+      this.bullets.pop();
+    }
+  }
+}
