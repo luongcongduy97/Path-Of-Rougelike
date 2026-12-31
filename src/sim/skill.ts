@@ -15,6 +15,7 @@ export interface KnifeStats {
   /** Số giây giữa hai lượt tung chiêu. */
   interval: number;
   speed: number;
+  reach: number;
   /** Số kẻ địch dao xuyên qua trước khi biến mất. */
   pierce: number;
   /** Ring of Blades: dao bay ra theo hình tròn thay vì hình nón. */
@@ -31,6 +32,7 @@ export function knifeStats(u: Upgrades): KnifeStats {
     critMultiplier: SKILL.critMultiplier + u.crit * CRIT_POWER,
     interval: SKILL.interval / (1 + u.haste * UPGRADES.haste.step),
     speed: SKILL.speed * (1 + u.speed * UPGRADES.speed.step),
+    reach: SKILL.reach * (1 + u.speed * UPGRADES.speed.step),
     pierce: u.pierce * UPGRADES.pierce.step,
     ring: u.ring > 0,
     linger: u.linger > 0,

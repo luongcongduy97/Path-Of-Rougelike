@@ -47,8 +47,12 @@ interface Strings {
   god: string;
   addLevel: string;
   callBoss: string;
-  getRing: string;
-  getLinger: string;
+  tune: string;
+  tuneMax: string;
+  tuneZero: string;
+  tuneDone: string;
+  less: string;
+  more: string;
   pauseLabel: string;
 }
 
@@ -98,8 +102,12 @@ const vi: Strings = {
   god: 'Bất tử',
   addLevel: 'Tăng 1 cấp',
   callBoss: 'Gọi trùm',
-  getRing: 'Nhận Vòng Lưỡi Đao',
-  getLinger: 'Nhận Lưỡi Đao Lưu Lại',
+  tune: 'Chỉnh nâng cấp',
+  tuneMax: 'Tối đa tất cả',
+  tuneZero: 'Về 0 tất cả',
+  tuneDone: 'Xong',
+  less: 'Giảm',
+  more: 'Tăng',
   pauseLabel: 'Tạm dừng',
 };
 
@@ -146,8 +154,12 @@ const en: Strings = {
   god: 'Invincible',
   addLevel: 'Gain 1 level',
   callBoss: 'Summon boss',
-  getRing: 'Get Ring of Blades',
-  getLinger: 'Get Lingering Blades',
+  tune: 'Edit upgrades',
+  tuneMax: 'Max all',
+  tuneZero: 'Clear all',
+  tuneDone: 'Done',
+  less: 'Less',
+  more: 'More',
   pauseLabel: 'Pause',
 };
 

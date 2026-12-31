@@ -16,6 +16,7 @@ import { Game, type Listener } from './sim/game.ts';
 import { Draft } from './ui/draft.ts';
 import { $, clockText, Hud } from './ui/hud.ts';
 import { savedLang, setLang, t, type Lang } from './ui/text.ts';
+import { Tuner } from './ui/tuner.ts';
 
 type Mode = 'title' | 'play' | 'choose' | 'pause' | 'over';
 type PanelKind = 'pause' | 'dead' | 'win';
@@ -34,6 +35,7 @@ async function boot(): Promise<void> {
   const sfx = new Sfx();
   const hud = new Hud();
   const draft = new Draft();
+  const tuner = new Tuner();
   const pacer = new Pacer();
   let mode: Mode = 'title';
   let game: Game;
@@ -151,8 +153,6 @@ async function boot(): Promise<void> {
     $('panelTitle').textContent = { pause: t.paused, dead: t.dead, win: t.win }[kind];
     $('resumeBtn').hidden = kind === 'dead';
     $('resumeBtn').textContent = kind === 'win' ? t.endless : t.resume;
-    $('testRing').hidden = game.upgrades.ring > 0;
-    $('testLinger').hidden = game.upgrades.linger > 0;
     $('restartBtn').classList.toggle('main', kind === 'dead');
     $('settings').hidden = kind !== 'pause';
     const rows: [string, string][] = [[t.time, clockText(game.time)], [t.kills, String(game.kills)], [t.levelWord, String(game.player.level)]];
@@ -183,8 +183,11 @@ async function boot(): Promise<void> {
   $('optGod').onchange = (e) => (game.godMode = (e.target as HTMLInputElement).checked);
   $('testLevel').onclick = () => (play(), game.levelUp());
   $('testBoss').onclick = () => (play(), game.spawnBoss());
-  $('testRing').onclick = () => (play(), game.grant('ring'));
-  $('testLinger').onclick = () => (play(), game.grant('linger'));
+  $('tuneBtn').onclick = () =>
+    tuner.show(game.upgrades, (id, times) => {
+      game.setUpgrade(id, times);
+      hud.perks(game.upgrades);
+    });
   for (const el of document.querySelectorAll<HTMLElement>('[data-lang]'))
     el.onclick = () => {
       setLang(el.dataset.lang as Lang);
@@ -194,7 +197,8 @@ async function boot(): Promise<void> {
   addEventListener('keydown', (e) => {
     if (e.repeat) return;
     if (e.code === 'Escape' || e.code === 'KeyP') {
-      if (mode === 'play') pause();
+      if (tuner.open) tuner.close();
+      else if (mode === 'play') pause();
       else if (mode === 'pause') play();
     }
     if (mode === 'title' && document.activeElement === document.body && (e.code === 'Enter' || e.code === 'Space') && !$<HTMLButtonElement>('startBtn').disabled) {

@@ -3,7 +3,7 @@
 Đọc file này là nắm được toàn bộ dự án mà không cần đọc từng dòng code. File ghi ba thứ: chủ dự án **yêu cầu** gì, game **hiện đang** thế nào, và code **nằm ở đâu**.
 
 - Cập nhật lần cuối: 31/12/2026
-- Giai đoạn: bản chơi thử thứ hai
+- Giai đoạn: đang chơi thử và thêm nâng cấp
 - Trang chơi thử (riêng tư, chỉ chủ dự án mở được): https://claude.ai/artifact/UtFkvYEJ4YqFchTUrZXoTp
 
 Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn với con số cân bằng thì `src/config.ts` đúng hơn các bảng trong file này.
@@ -26,7 +26,8 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 | 10 | Đánh quái rớt kinh nghiệm. Kinh nghiệm là của **nhân vật**, không phải của kỹ năng | Xong |
 | 11 | Mỗi lần nhân vật lên cấp được chọn một nâng cấp cho kỹ năng | Xong |
 | 12 | Có tiếng Việt và tiếng Anh. Bản tiếng Việt dịch hết mọi từ tiếng Anh. Bản tiếng Anh giữ đúng tên tiếng Anh chủ dự án đưa | Xong |
-| 13 | Giai đoạn này làm đơn giản để thử trước | Đang ở giai đoạn này |
+| 13 | Trong menu có nút chỉnh tất cả nâng cấp để thử nghiệm | Xong |
+| 14 | Giai đoạn này làm đơn giản để thử trước | Đang ở giai đoạn này |
 
 **Ethereal Knives, theo lời chủ dự án:**
 
@@ -38,7 +39,7 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 - Các nâng cấp để chọn khi lên cấp: sát thương, chí mạng, tốc độ tung chiêu, tốc độ dao, xuyên thêm 1 kẻ địch, và thêm số dao như cũ (mỗi lần 1 dao).
 - Mỗi nâng cấp thường chỉ được nâng tối đa 20 lần. Đủ 20 thì thẻ đó không xuất hiện nữa.
 - **Ring of Blades:** nâng cấp độc nhất, thỉnh thoảng mới ra và chỉ nhận được 1 lần. Thay vì phóng dao theo hình nón thì phóng theo hình tròn. **Chỉ vậy thôi:** không thêm hiệu ứng vòng tròn quanh người khi bắn, không gây sát thương quanh nhân vật. Sát thương vẫn chỉ đến từ những con dao trúng đích.
-- **Lingering Blades:** nâng cấp độc nhất. Dao phóng ra sẽ nằm lại ở vị trí trúng địch, hoặc ở vị trí xa nhất mà nó bay tới.
+- **Lingering Blades:** nâng cấp độc nhất. Dao phóng ra sẽ nằm lại ở vị trí trúng địch, hoặc ở vị trí xa nhất mà nó bay tới. Tầm bay của dao phải đủ ngắn để dao nằm lại luôn nằm trong màn hình.
 
 Bản đầu tiên yêu cầu kỹ năng có 20 cấp, mỗi cấp tự thêm 1 dao. Yêu cầu 10 và 11 đã thay cho cách đó.
 
@@ -53,7 +54,8 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 - Nâng hết mọi thẻ rồi thì lên cấp không hiện bảng chọn nữa.
 - Dao nằm lại (Lingering Blades) cắm dưới đất 3 giây, tối đa 320 con trên sân. Quái giẫm lên thì mất máu như trúng dao bay. Dao bay và dao nằm của cùng một lượt phóng tính chung: mỗi lượt, một mục tiêu vẫn chỉ dính một dao.
 - Dao xuyên thấu chỉ nằm lại ở chỗ nó dừng hẳn, không để lại dao ở từng mục tiêu đi qua.
-- Dao bay nhanh hơn thì cũng bay xa hơn.
+- Tầm bay gốc là 380 đơn vị. Dao còn luôn dừng cách mép màn hình ít nhất 34 đơn vị, tính theo cỡ màn hình đang chơi lúc phóng. Nâng tốc độ dao thì bay xa hơn, nhưng vẫn không vượt mép.
+- Kẻ địch ngoài tầm dao thì nhân vật không ngắm và không phóng.
 - Ring of Blades không tặng thêm dao. Một dao vẫn bay thẳng vào mục tiêu gần nhất.
 - Dao hết lượt xuyên thì biến mất khi trúng đích. Mục tiêu đã trúng dao cùng lượt thì dao sau bay qua và không tốn lượt xuyên.
 - Cấp nhân vật không có giới hạn.
@@ -76,7 +78,7 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 
 **Điều khiển:** WASD hoặc phím mũi tên; giữ và kéo trên màn hình cảm ứng hoặc bằng chuột. Esc hoặc P để tạm dừng, chuyển tab cũng tự tạm dừng. Chọn thẻ bằng chuột, chạm, phím 1–3, hoặc phím mũi tên rồi Enter.
 
-**Công cụ thử nghiệm** nằm trong bảng tạm dừng: tăng 1 cấp, gọi boss, nhận Ring of Blades, nhận Lingering Blades, bất tử. Cùng bảng đó có ngôn ngữ, âm thanh, rung màn hình và hiện FPS.
+**Công cụ thử nghiệm** nằm trong bảng tạm dừng: tăng 1 cấp, gọi boss, bất tử, và nút **Chỉnh nâng cấp** mở bảng kéo từng nâng cấp từ 0 tới 20, bật tắt thẻ độc nhất, đặt tối đa hoặc về 0 tất cả. Cùng bảng đó có ngôn ngữ, âm thanh, rung màn hình và hiện FPS.
 
 ## 4. Con số hiện tại
 
@@ -84,7 +86,7 @@ Tất cả nằm trong `src/config.ts`, trừ đòn của boss ở `src/sim/boss
 
 **Nhân vật:** 100 máu, tốc độ 188, hồi 0,6 máu mỗi giây, bất tử 0,55 giây sau khi trúng đòn, hút kinh nghiệm trong tầm 105. Vùng trúng đạn chỉ có bán kính 7, được vẽ thành chấm đỏ trên người khi có đạn.
 
-**Ethereal Knives khi chưa nâng cấp:** 1 dao, 0,6 giây một lượt, sát thương 20–28, chí mạng 12% (gấp 1,8), tầm nhắm 500, dao bay tốc độ 880 trong 0,64 giây.
+**Ethereal Knives khi chưa nâng cấp:** 1 dao, 0,6 giây một lượt, sát thương 20–28, chí mạng 12% (gấp 1,8), tầm bay và tầm nhắm 380, tốc độ dao 880.
 
 **Kinh nghiệm từ cấp L lên L+1:** làm tròn của 3 + 1,4L + 0,18L².
 
@@ -157,6 +159,7 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 | `src/gfx/atlas.ts`, `batch.ts`, `ground.ts` | Gom texture, vẽ hàng loạt, nền đất |
 | `src/ui/text.ts` | Mọi chữ trên màn hình, tiếng Việt và tiếng Anh |
 | `src/ui/draft.ts`, `icons.ts` | Bảng chọn thẻ, hình trên thẻ |
+| `src/ui/tuner.ts` | Bảng chỉnh tay mọi nâng cấp |
 | `src/ui/hud.ts`, `style.css`, `index.html` | Giao diện trong trận, bảng tạm dừng |
 
 **Nguyên tắc phải giữ:**
@@ -172,15 +175,15 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 **Thêm một loại quái:** khai báo ở `config.ts` (`EnemyKind`, `ENEMIES`, `SPAWN.weights`), thêm vào `pickKind` trong `game.ts`, vẽ trong `art-bones.ts`, thêm tư thế và màu mắt trong `rig-bones.ts`.
 
-**Thêm một nâng cấp:** khai báo ở `config.ts` (`UpgradeId`, `UPGRADES`), tính vào `knifeStats` và danh sách bốc thẻ trong `skill.ts`, thêm chữ ở `text.ts`, hình ở `icons.ts`, ô chỉ số ở `hud.ts`.
+**Thêm một nâng cấp:** khai báo ở `config.ts` (`UpgradeId`, `UPGRADES`), tính vào `knifeStats` và danh sách bốc thẻ trong `skill.ts`, thêm chữ ở `text.ts`, hình ở `icons.ts`, ô chỉ số ở `hud.ts`. Bảng chỉnh nâng cấp tự có thêm dòng mới.
 
 **Thêm kỹ năng thứ hai:** cấp nhân vật (`player.level`) đã tách khỏi nâng cấp kỹ năng (`game.upgrades`), nhưng code vẫn chỉ biết một kỹ năng. Cần gom `SKILL`, `upgrades`, hồi chiêu và danh sách thẻ theo từng kỹ năng trước.
 
 ## 7. Tình trạng
 
-**Đã kiểm tra:** 23 test luật chơi đều đạt. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Bot chọn thẻ ngẫu nhiên chơi 12 ván: cấp 5 ở khoảng giây 32, cấp 13 khi gặp boss, 11 ván hạ được boss sau 23–156 giây (thường khoảng 1 phút), 1 ván không hạ kịp trong 3 phút. Khi nâng tối đa tốc độ tung chiêu và số dao, có cả hai thẻ độc nhất và khoảng 240 dao nằm trên sân, phần tính toán vẫn khoảng 1 ms mỗi khung hình.
+**Đã kiểm tra:** 26 test luật chơi đều đạt. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Bot chọn thẻ ngẫu nhiên chơi 12 ván: cấp 5 ở khoảng giây 30, cấp 14 khi gặp boss, 11 ván hạ được boss sau 27–107 giây (thường khoảng 50 giây), 1 ván không hạ kịp trong 3 phút. Khi nâng tối đa tốc độ tung chiêu và số dao, có cả hai thẻ độc nhất và khoảng 240 dao nằm trên sân, phần tính toán vẫn khoảng 1 ms mỗi khung hình.
 
-**Điểm cân bằng đã biết:** thêm dao và tốc độ tung chiêu là hai thẻ mạnh nhất. Chỉ dồn sát thương, chí mạng hoặc tốc độ dao mà ít dao thì dễ bị quái tràn ngập. Dao bay xa nhất khoảng 560 đơn vị, tức sát mép màn hình ngang và quá mép màn hình điện thoại dọc. Nâng tốc độ dao thì còn xa hơn, nên dao nằm lại ở điểm xa nhất thường không nhìn thấy.
+**Điểm cân bằng đã biết:** thêm dao và tốc độ tung chiêu là hai thẻ mạnh nhất. Chỉ dồn sát thương, chí mạng hoặc tốc độ dao mà ít dao thì dễ bị quái tràn ngập. Vì tầm bay bị chặn ở mép màn hình, tốc độ dao chỉ tăng tầm được vài lần nâng đầu, sau đó chỉ còn giúp dao tới đích nhanh hơn. Trên điện thoại dọc, tầm bay theo chiều ngang ngắn hơn máy tính.
 
 **Chưa kiểm tra:**
 
@@ -194,6 +197,7 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 Mới nhất ở trên. Mỗi dòng ghi điều đã đổi và lý do.
 
+- **31/12/2026:** Rút tầm bay của dao để dao nằm lại luôn trong màn hình. Thêm bảng chỉnh nâng cấp trong menu, thay hai nút nhận thẻ độc nhất.
 - **31/12/2026:** Nâng cấp thường giới hạn 20 lần, chia nhỏ mức tăng cho hợp. Thêm thẻ độc nhất Lingering Blades.
 - **31/12/2026:** Ring of Blades bỏ vòng sáng quanh người, chỉ còn đổi hướng bay của dao. Thêm thẻ chí mạng và tốc độ tung chiêu.
 - **31/12/2026:** Kinh nghiệm chuyển sang nhân vật, lên cấp thì chọn thẻ nâng cấp, thêm Ring of Blades. Giảm nhịp sinh quái vì số dao tăng chậm hơn trước. Thêm tiếng Anh, dịch hết bản tiếng Việt. Thêm `npm start` và hướng dẫn chạy từng bước.

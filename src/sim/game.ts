@@ -1,4 +1,4 @@
-import { BOSS, BULLET_DAMAGE, ENEMIES, LEVEL_UP_HEAL, LINGER, MAGE, PLAYER, SKILL, SPAWN, xpToNext, type EnemyKind, type UpgradeId } from '../config.ts';
+import { BOSS, BULLET_DAMAGE, ENEMIES, LEVEL_UP_HEAL, LINGER, MAGE, PLAYER, SKILL, SPAWN, UPGRADES, xpToNext, type EnemyKind, type UpgradeId } from '../config.ts';
 import { updateBoss, type BossMind, newBossMind } from './boss.ts';
 import { Grid } from './grid.ts';
 import { draftCards, fanAngles, knifeStats, noUpgrades, picksLeft, ringAngles, type KnifeStats } from './skill.ts';
@@ -55,6 +55,8 @@ export interface Knife {
   y: number;
   angle: number;
   age: number;
+  /** Còn bay được bao xa nữa. */
+  left: number;
   /** Còn xuyên được bao nhiêu kẻ địch nữa. */
   pierce: number;
   cast: Cast;
@@ -176,8 +178,9 @@ export class Game {
   bullets: Bullet[] = [];
   gems: Gem[] = [];
 
-  /** Nửa kích thước vùng nhìn thấy, để quái sinh ra ngay ngoài màn hình. */
-  view = { w: 560, h: 320 };
+  /** Vùng nhìn thấy: nửa bề rộng, nửa bề cao, và tâm nhìn lệch bao nhiêu so với người chơi.
+   *  Quái sinh ra ngay bên ngoài, còn dao dừng lại bên trong. */
+  view = { w: 560, h: 320, dx: 0, dy: 0 };
 
   private readonly grid = new Grid(64);
   private readonly near: number[] = [];
@@ -250,14 +253,26 @@ export class Game {
 
   // --- Ethereal Knives ------------------------------------------------------
 
-  private nearestTarget(): Enemy | null {
+  /** Dao phóng theo hướng này bay được bao xa: hết tầm, hoặc gần chạm mép màn hình. */
+  private reach(angle: number, limit: number): number {
+    const { w, h, dx, dy } = this.view;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const toX = (dx + Math.sign(cos) * (w - SKILL.edge)) / cos;
+    const toY = (dy + Math.sign(sin) * (h - SKILL.edge)) / sin;
+    return Math.max(60, Math.min(limit, cos ? toX : Infinity, sin ? toY : Infinity));
+  }
+
+  private nearestTarget(stats: KnifeStats): Enemy | null {
     const p = this.player;
     let best: Enemy | null = null;
-    let bestD = SKILL.range;
+    let bestD = stats.reach;
     const consider = (e: Enemy) => {
       if (e.rise > 0 || e.dead) return;
-      const d = Math.hypot(e.x - p.x, bodyY(e, p.y) - p.y) - e.radius;
-      if (d < bestD) {
+      const dx = e.x - p.x;
+      const dy = bodyY(e, p.y) - p.y;
+      const d = Math.hypot(dx, dy) - e.radius;
+      if (d < bestD && d < this.reach(Math.atan2(dy, dx), stats.reach)) {
         bestD = d;
         best = e;
       }
@@ -270,19 +285,27 @@ export class Game {
   private updateSkill(dt: number): void {
     const p = this.player;
     p.cooldown = Math.max(0, p.cooldown - dt);
-    const target = this.nearestTarget();
+    const stats = knifeStats(this.upgrades);
+    const target = this.nearestTarget(stats);
     p.hasTarget = target !== null;
     if (!target) return;
     p.aim = Math.atan2(target.y - target.tall / 2 - p.y, target.x - p.x);
     if (p.cooldown > 0) return;
-    const stats = knifeStats(this.upgrades);
     p.cooldown = stats.interval;
     p.sinceCast = 0;
     p.casts++;
     const cast: Cast = { hit: new Set(), stats };
     for (const off of stats.ring ? ringAngles(stats.knives) : fanAngles(stats.knives, p.casts % 2 ? 1 : -1)) {
       const angle = p.aim + off;
-      this.knives.push({ x: p.x + Math.cos(angle) * 14, y: p.y + Math.sin(angle) * 14, angle, age: 0, pierce: stats.pierce, cast });
+      this.knives.push({
+        x: p.x + Math.cos(angle) * 14,
+        y: p.y + Math.sin(angle) * 14,
+        angle,
+        age: 0,
+        left: this.reach(angle, stats.reach) - 14,
+        pierce: stats.pierce,
+        cast,
+      });
     }
     this.on.cast(p.aim, stats);
   }
@@ -293,7 +316,7 @@ export class Game {
       k.age += dt;
       const dx = Math.cos(k.angle);
       const dy = Math.sin(k.angle);
-      const step = k.cast.stats.speed * dt;
+      const step = Math.min(k.left, k.cast.stats.speed * dt);
       // Xuyên thì xét tiếp mục tiêu kế trên cùng đoạn đường, đứng sát nhau cũng không bị sót
       let stuck = false;
       while (!stuck) {
@@ -309,7 +332,8 @@ export class Game {
       if (!stuck) {
         k.x += dx * step;
         k.y += dy * step;
-        if (k.age < SKILL.life) continue;
+        k.left -= step;
+        if (k.left > 0) continue;
         if (!k.cast.stats.linger) this.on.knifeGone(k);
       }
       if (k.cast.stats.linger) this.blades.push({ x: k.x, y: k.y, angle: k.angle, age: 0, cast: k.cast });
@@ -483,13 +507,14 @@ export class Game {
 
   choose(id: UpgradeId): void {
     this.pending--;
-    this.grant(id);
-  }
-
-  /** Nhận thẳng một nâng cấp, không tốn lượt chọn thẻ. */
-  grant(id: UpgradeId): void {
     this.upgrades[id]++;
     this.on.upgrade(id);
+  }
+
+  /** Đặt thẳng số lần nâng của một nâng cấp (công cụ thử nghiệm). */
+  setUpgrade(id: UpgradeId, times: number): void {
+    this.upgrades[id] = Math.max(0, Math.min(UPGRADES[id].max, Math.round(times)));
+    this.pending = Math.min(this.pending, picksLeft(this.upgrades));
   }
 
   // --- Quái -----------------------------------------------------------------

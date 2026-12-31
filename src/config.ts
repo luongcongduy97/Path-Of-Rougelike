@@ -22,10 +22,11 @@ export const SKILL = {
   critChance: 0.12,
   critMultiplier: 1.8,
   speed: 880,
-  life: 0.64,
+  /** Tầm bay. Dao còn luôn dừng cách mép màn hình ít nhất `edge`, nên không bay mất hút.
+   *  Kẻ địch ngoài tầm này thì không ngắm tới. */
+  reach: 380,
+  edge: 34,
   radius: 9,
-  /** Chỉ ra đòn khi có kẻ địch trong tầm này. */
-  range: 500,
   knockback: 210,
 };
 
@@ -41,6 +42,7 @@ export const UPGRADES: Record<UpgradeId, { step: number; max: number; unique?: t
   crit: { step: 0.04, max: MAX_PICKS },
   /** Tốc độ tung chiêu: số lượt mỗi giây. */
   haste: { step: 0.1, max: MAX_PICKS },
+  /** Tăng cả tốc độ lẫn tầm bay, nhưng không vượt mép màn hình. */
   speed: { step: 0.1, max: MAX_PICKS },
   pierce: { step: 1, max: MAX_PICKS },
   knives: { step: 1, max: MAX_PICKS },

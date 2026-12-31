@@ -40,7 +40,7 @@ Lệnh này tạo `dist/index.html`. Bấm đúp vào tệp đó là chơi đư�
 ## Cách chơi
 
 - **Di chuyển:** WASD hoặc phím mũi tên. Trên điện thoại (hoặc bằng chuột): giữ và kéo.
-- **Tạm dừng:** Esc hoặc P. Trong bảng tạm dừng có công cụ thử nghiệm: tăng cấp, gọi trùm, nhận từng thẻ độc nhất, bất tử.
+- **Tạm dừng:** Esc hoặc P. Trong bảng tạm dừng có công cụ thử nghiệm: tăng cấp, gọi trùm, bất tử, và **Chỉnh nâng cấp** để đặt tay từng nâng cấp.
 - **Lên cấp:** chọn một thẻ nâng cấp bằng chuột, ngón tay, phím 1, 2, 3 hoặc phím mũi tên rồi Enter.
 - **Ngôn ngữ:** chọn Tiếng Việt hoặc English ở màn hình đầu hoặc trong bảng tạm dừng.
 - Trùm Cốt Vương xuất hiện ở phút 2:30.

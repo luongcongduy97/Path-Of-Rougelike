@@ -262,9 +262,45 @@ test('Lingering Blades: trượt thì dao nằm lại ở điểm xa nhất, h�
   g.enemies.length = 0;
   for (let i = 0; i < 45; i++) g.update(DT);
   assert.equal(g.blades.length, 1);
-  assert.ok(Math.abs(g.blades[0].x - SKILL.speed * SKILL.life) < 40, `${g.blades[0].x}`);
+  assert.ok(Math.abs(g.blades[0].x - SKILL.reach) < 1, `${g.blades[0].x}`);
   for (let i = 0; i < LINGER.life * 60 + 5; i++) g.update(DT);
   assert.equal(g.blades.length, 0);
+});
+
+test('dao luôn dừng trong màn hình: mọi cỡ màn hình, mọi hướng, kể cả khi nâng tốc độ tối đa', () => {
+  for (const view of [{ w: 560, h: 320, dx: 0, dy: 0 }, { w: 263, h: 570, dx: -30, dy: 16 }, { w: 390, h: 180, dx: 38, dy: -60 }])
+    for (const speed of [0, UPGRADES.speed.max]) {
+      const g = arena({}, 20);
+      Object.assign(g.view, view);
+      Object.assign(g.upgrades, { ring: 1, linger: 1, speed });
+      g.spawn('walker', 60, 50);
+      g.update(DT);
+      g.player.cooldown = 99;
+      for (let i = 0; i < 60; i++) g.update(DT);
+      assert.equal(g.knives.length, 0);
+      assert.equal(g.blades.length, 20);
+      for (const b of g.blades) assert.ok(Math.abs(b.x - view.dx) < view.w && Math.abs(b.y - view.dy) < view.h, `${b.x.toFixed()},${b.y.toFixed()}`);
+    }
+});
+
+test('không ngắm kẻ địch ngoài tầm dao', () => {
+  let casts = 0;
+  const g = arena({ cast: () => casts++ });
+  g.spawn('walker', SKILL.reach + 60, 0);
+  g.enemies[0].speed = 0;
+  g.update(DT);
+  assert.equal(casts, 0);
+  g.enemies[0].x = SKILL.reach - 20;
+  g.update(DT);
+  assert.equal(casts, 1);
+});
+
+test('chỉnh nâng cấp bằng tay: giữ trong giới hạn 0 tới tối đa', () => {
+  const g = arena();
+  g.setUpgrade('damage', 99);
+  g.setUpgrade('ring', 5);
+  g.setUpgrade('knives', -3);
+  assert.deepEqual([g.upgrades.damage, g.upgrades.ring, g.upgrades.knives], [20, 1, 0]);
 });
 
 test('Lingering Blades: quái giẫm lên dao nằm thì mất máu đúng một lần mỗi lượt phóng', () => {

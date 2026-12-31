@@ -105,7 +105,7 @@ export class View implements Partial<Listener> {
     this.renderer.setSize(w, h, false);
     // Giữ diện tích nhìn thấy gần như nhau giữa màn hình ngang và dọc
     this.scale = Math.max(0.74, Math.sqrt(w * h) / 830);
-    if (this.g) this.g.view = { w: w / this.scale / 2, h: h / this.scale / 2 };
+    if (this.g) Object.assign(this.g.view, { w: w / this.scale / 2, h: h / this.scale / 2 });
   }
 
   /** Số pixel CSS mỗi đơn vị thế giới ở mức phóng 1. */
@@ -233,6 +233,9 @@ export class View implements Partial<Listener> {
     const s = this.scale * this.zoom;
     this.batch.view.set(c.x + c.sx + shx, c.y + c.sy + shy, (2 * s) / this.size.w, (-2 * s) / this.size.h);
 
+    g.view.dx = c.x + c.sx - p.x;
+    g.view.dy = c.y + c.sy - p.y;
+
     this.hurtGlow = Math.max(0, this.hurtGlow - real * 2.2);
     const low = g.running && !p.dead ? smoothstep(35, 10, p.hp) * (0.55 + Math.sin(this.t * 5) * 0.12) : 0;
     this.vignette.uniforms.uHurt.value = Math.max(this.hurtGlow * 0.5, low * 0.8);
@@ -337,7 +340,8 @@ export class View implements Partial<Listener> {
     // Dao bay
     for (const n of g.knives) {
       const grow = outBack(clamp01(n.age / 0.11));
-      const fade = 1 - smoothstep(SKILL.life - 0.13, SKILL.life, n.age);
+      // Dao sắp hết tầm thì mờ dần, trừ khi nó sẽ cắm lại xuống đất
+      const fade = n.cast.stats.linger ? 1 : smoothstep(0, 110, n.left);
       const x = n.x;
       const y = n.y - FLY;
       b.glow = 1;
