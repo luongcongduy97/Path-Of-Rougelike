@@ -84,9 +84,8 @@ export const OVERLOAD = {
   stacks: 3,
   /** Số giây tồn tại, tính lại từ đầu mỗi khi nhận thêm tầng. */
   life: 10,
-  /** Tỉ lệ chí mạng cộng thêm mỗi tầng, nhưng tổng không quá `critMax`. */
+  /** Tỉ lệ chí mạng cộng thêm mỗi tầng. */
   crit: 0.015,
-  critMax: 0.042,
   /** Cộng vào mức nhân sát thương chí mạng mỗi tầng. */
   power: 0.5,
 };

@@ -57,7 +57,7 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 - Chỉ rớt ra khi đã có ngọc liên quan đến Intensity.
 - Mỗi khi mất đủ 6 tầng Intensity do di chuyển hoặc dùng kỹ năng dịch chuyển thì nhận 1 tầng Overloaded Intensity. Tồn tại 10 giây, tối đa 3 tầng.
 - Mỗi tầng: +1,5% tỉ lệ chí mạng và +50% sát thương chí mạng.
-- Đạt tối đa 3 tầng thì được cộng tới +4,2% tỉ lệ chí mạng và +150% sát thương chí mạng.
+- Đạt tối đa 3 tầng thì được cộng tới +4,5% tỉ lệ chí mạng và +150% sát thương chí mạng.
 
 Bản đầu tiên yêu cầu kỹ năng có 20 cấp, mỗi cấp tự thêm 1 dao. Yêu cầu 10 và 11 đã thay cho cách đó.
 
@@ -85,7 +85,7 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 - Sát thương của Pinpoint nhân sau thẻ nâng cấp: 0,9 × (1 + 0,2 × số tầng), tức 90%, 108%, 126%, 144% khi có 0, 1, 2, 3 tầng.
 - Lượt phóng dùng số tầng đang có rồi mới tích thêm. Đứng yên từ đầu thì các lượt lần lượt thêm 3, 2, 1, 0 dao.
 - Đứng yên là không bấm di chuyển. Đứng yên không làm mất tầng, kể cả khi không có mục tiêu. Các quãng di chuyển ngắn được cộng dồn cho đủ 0,5 giây; phóng một lượt khi đứng yên thì đếm lại từ đầu.
-- Overloaded Intensity: 3 × 1,5% là 4,5% nhưng chủ dự án ghi tối đa 4,2%, nên 1, 2, 3 tầng được cộng 1,5%, 3%, 4,2%. "+50% sát thương chí mạng" là +0,5 vào mức nhân, cùng cách tính với thẻ chí mạng (1,8 lên 2,3 rồi 2,8 rồi 3,3).
+- Overloaded Intensity: "+50% sát thương chí mạng" là +0,5 vào mức nhân, cùng cách tính với thẻ chí mạng (1,8 lên 2,3 rồi 2,8 rồi 3,3).
 - 10 giây là đồng hồ chung cho mọi tầng Quá tải: nhận thêm tầng (kể cả khi đã đủ 3) thì tính lại từ đầu, hết giờ thì mất sạch. Nếu mỗi tầng tự đếm riêng thì ở tốc độ tung chiêu ban đầu không thể lên tới 3 tầng, vì tích rồi mất 6 tầng Cường độ tốn khoảng 7 giây.
 - Số tầng Cường độ đã mất được nhớ mãi, không hết hạn. Chỉ tính từ lúc có ngọc.
 - Tháo Pinpoint thì Overloaded Intensity cũng tháo theo, và gắn Overloaded Intensity thì tự gắn Pinpoint, vì viên sau vô dụng nếu thiếu viên trước. Chuyện này chỉ xảy ra trong bảng chỉnh nâng cấp.
@@ -129,7 +129,7 @@ Tất cả nằm trong `src/config.ts`, trừ đòn của boss ở `src/sim/boss
 | --- | --- | --- |
 | 1 | +1,5% | +0,5 |
 | 2 | +3% | +1 |
-| 3 | +4,2% | +1,5 |
+| 3 | +4,5% | +1,5 |
 
 **Kinh nghiệm từ cấp L lên L+1:** làm tròn của 3 + 1,4L + 0,18L².
 
@@ -240,7 +240,7 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 **Pinpoint:** bot né liên tục nên hơn 90% thời gian ở 0 tầng, tức là gần như chỉ hưởng phần thêm 3 dao. Với một mục tiêu như boss thì 3 tầng luôn hơn, vì mỗi lượt mục tiêu chỉ dính một dao. Với đám đông, tổng sát thương của 0 tầng cao hơn khi chưa có ngọc mà dưới 5 dao, từ trên 5 dao thì 3 tầng cao hơn.
 
-**Overloaded Intensity:** đủ 3 tầng thì sát thương trung bình tăng khoảng 25% khi chưa nâng chí mạng, và khoảng 44% khi thẻ chí mạng đã tối đa. Muốn giữ được phải luân phiên đứng yên khoảng 2 giây rồi chạy 1,5 giây, nên hợp với lối chơi dừng rồi né.
+**Overloaded Intensity:** đủ 3 tầng thì sát thương trung bình tăng khoảng 26% khi chưa nâng chí mạng, và khoảng 44% khi thẻ chí mạng đã tối đa. Muốn giữ được phải luân phiên đứng yên khoảng 2 giây rồi chạy 1,5 giây, nên hợp với lối chơi dừng rồi né.
 
 **Chưa kiểm tra:**
 
@@ -254,6 +254,7 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 Mới nhất ở trên. Mỗi dòng ghi điều đã đổi và lý do.
 
+- **31/12/2026:** Overloaded Intensity đủ 3 tầng cộng 4,5% tỉ lệ chí mạng thay vì 4,2%, theo chủ dự án chốt.
 - **31/12/2026:** Boss thứ hai rơi ngọc Overloaded Intensity. Phần công dụng của ngọc trong bảng tạm dừng chuyển thành mục bấm để mở cho đỡ dài. Thanh máu trùm tự nằm dưới dãy chỉ số trên màn hình hẹp.
 - **31/12/2026:** Boss rơi ngọc hỗ trợ Pinpoint, thêm cơ chế Cường độ. Bảng chỉnh nâng cấp có thêm nút bật tắt ngọc để thử ngay không cần hạ boss.
 - **31/12/2026:** Rút tầm bay của dao để dao nằm lại luôn trong màn hình. Thêm bảng chỉnh nâng cấp trong menu, thay hai nút nhận thẻ độc nhất.

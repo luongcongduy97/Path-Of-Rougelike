@@ -40,7 +40,7 @@ export function knifeStats(u: Upgrades, { pinpoint, intensity, overload } = BARE
     knives: Math.max(1, 1 + u.knives * UPGRADES.knives.step + (pinpoint ? PINPOINT.knives - intensity : 0)),
     damage: (1 + u.damage * UPGRADES.damage.step) * (pinpoint ? (1 - PINPOINT.less) * (1 + intensity * PINPOINT.more) : 1),
     intensity,
-    critChance: Math.min(1, SKILL.critChance + u.crit * UPGRADES.crit.step + Math.min(OVERLOAD.critMax, overload * OVERLOAD.crit)),
+    critChance: Math.min(1, SKILL.critChance + u.crit * UPGRADES.crit.step + overload * OVERLOAD.crit),
     critMultiplier: SKILL.critMultiplier + u.crit * CRIT_POWER + overload * OVERLOAD.power,
     interval: SKILL.interval / (1 + u.haste * UPGRADES.haste.step),
     speed: SKILL.speed * (1 + u.speed * UPGRADES.speed.step),

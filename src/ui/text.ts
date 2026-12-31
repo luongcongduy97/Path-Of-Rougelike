@@ -113,7 +113,7 @@ const vi: Strings = {
       short: 'Mất Cường độ khi di chuyển thì tăng chí mạng',
       rules: [
         `Cứ mất đủ ${OVERLOAD.every} tầng Cường độ do di chuyển thì nhận 1 tầng Quá tải, tối đa ${OVERLOAD.stacks}.`,
-        `Mỗi tầng: +${vi1(OVERLOAD.crit * 100)}% tỉ lệ chí mạng, ${percent(OVERLOAD.power)} sát thương chí mạng. Đủ ${OVERLOAD.stacks} tầng: +${vi1(OVERLOAD.critMax * 100)}% và ${percent(OVERLOAD.power * OVERLOAD.stacks)}.`,
+        `Mỗi tầng: +${vi1(OVERLOAD.crit * 100)}% tỉ lệ chí mạng, ${percent(OVERLOAD.power)} sát thương chí mạng. Đủ ${OVERLOAD.stacks} tầng: +${vi1(OVERLOAD.crit * OVERLOAD.stacks * 100)}% và ${percent(OVERLOAD.power * OVERLOAD.stacks)}.`,
         `Kéo dài ${OVERLOAD.life} giây, nhận thêm tầng thì tính lại từ đầu.`,
       ],
     },
@@ -186,7 +186,7 @@ const en: Strings = {
       short: 'Losing Intensity while moving boosts critical strikes',
       rules: [
         `Every ${OVERLOAD.every} Intensity lost by moving grants 1 Overloaded Intensity, up to ${OVERLOAD.stacks}.`,
-        `Each stack: +${en1(OVERLOAD.crit * 100)}% critical strike chance, ${percent(OVERLOAD.power)} critical damage. At ${OVERLOAD.stacks} stacks: +${en1(OVERLOAD.critMax * 100)}% and ${percent(OVERLOAD.power * OVERLOAD.stacks)}.`,
+        `Each stack: +${en1(OVERLOAD.crit * 100)}% critical strike chance, ${percent(OVERLOAD.power)} critical damage. At ${OVERLOAD.stacks} stacks: +${en1(OVERLOAD.crit * OVERLOAD.stacks * 100)}% and ${percent(OVERLOAD.power * OVERLOAD.stacks)}.`,
         `Lasts ${OVERLOAD.life} seconds. Gaining another stack restarts the timer.`,
       ],
     },

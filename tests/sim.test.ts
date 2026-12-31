@@ -449,9 +449,9 @@ test('Overloaded Intensity: mất đủ 6 tầng Cường độ mới nhận 1 t
   for (const [lost, stacks] of [[5, 0], [6, 1], [11, 1], [12, 2], [18, 3], [30, 3]]) assert.equal(overloaded(lost).g.player.overload, stacks, `mất ${lost} tầng`);
 });
 
-test('Overloaded Intensity: mỗi tầng +1,5% tỉ lệ và +50% sát thương chí mạng, đủ 3 tầng là +4,2% và +150%', () => {
+test('Overloaded Intensity: mỗi tầng +1,5% tỉ lệ và +50% sát thương chí mạng, đủ 3 tầng là +4,5% và +150%', () => {
   const g = arena();
-  const chance = [0, 0.015, 0.03, 0.042];
+  const chance = [0, 0.015, 0.03, 0.045];
   for (const crit of [0, 5])
     for (let n = 0; n <= OVERLOAD.stacks; n++) {
       g.upgrades.crit = crit;
