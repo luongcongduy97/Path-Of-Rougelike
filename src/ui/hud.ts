@@ -1,4 +1,4 @@
-import { OVERLOAD, PINPOINT, PLAYER, SKILL, UPGRADES, xpToNext, type SupportId, type UpgradeId } from '../config.ts';
+import { EMPOWER, OVERLOAD, PINPOINT, PLAYER, SKILL, UPGRADES, xpToNext, type SupportId, type UpgradeId } from '../config.ts';
 import { approach } from '../gfx/ease.ts';
 import type { Game } from '../sim/game.ts';
 import { ICONS, SUPPORT_ICONS } from './icons.ts';
@@ -92,7 +92,7 @@ export class Hud {
   }
 
   /** Dãy chỉ số kỹ năng dưới thanh máu, tính cả ngọc hỗ trợ. `fresh` là thứ vừa nhận. */
-  perks({ upgrades: u, stats: s, supports, player: p }: Game, fresh?: UpgradeId | SupportId): void {
+  perks({ levels: u, stats: s, supports, player: p }: Game, fresh?: UpgradeId | SupportId): void {
     const plus = (x: number) => `${x < 0 ? '−' : '+'}${Math.round(Math.abs(x) * 100)}%`;
     const chips: [UpgradeId, string][] = [['knives', String(s.knives)]];
     if (u.damage || supports.pinpoint) chips.push(['damage', plus(s.damage - 1)]);
@@ -111,6 +111,7 @@ export class Hud {
     if (supports.pinpoint) support('pinpoint', p.intensity, PINPOINT.stacks);
     // Vạch dưới đáy: đã mất bao nhiêu tầng Cường độ trên đường tới tầng Quá tải kế tiếp
     if (supports.overload) support('overload', p.overload, OVERLOAD.stacks, `<u style="width:${(p.spilled / OVERLOAD.every) * 100}%"></u>`);
+    if (supports.empower) support('empower', 0, 0, `+${EMPOWER.levels}`);
     $('perks').innerHTML = html.join('');
   }
 

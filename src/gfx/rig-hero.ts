@@ -1,6 +1,5 @@
 import { PLAYER, SKILL } from '../config.ts';
 import type { Game } from '../sim/game.ts';
-import { knifeStats } from '../sim/skill.ts';
 import type { FxArt } from './art-fx.ts';
 import type { HeroArt } from './art-hero.ts';
 import type { Sprite } from './atlas.ts';
@@ -165,7 +164,7 @@ export class HeroRig {
     const p = g.player;
     this.t += dt;
     const t = this.t;
-    this.interval = knifeStats(g.upgrades).interval;
+    this.interval = g.stats.interval;
     const speed = Math.hypot(p.vx, p.vy);
     const amount = clamp01(speed / PLAYER.speed);
     this.run += (amount - this.run) * approach(14, dt);

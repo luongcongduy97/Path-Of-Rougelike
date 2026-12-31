@@ -16,7 +16,8 @@ const star = Array.from({ length: 16 }, (_, i) => {
   return `${(24 + Math.cos(a) * r).toFixed(1)},${(24 + Math.sin(a) * r).toFixed(1)}`;
 }).join(' ');
 
-/** Ngọc hỗ trợ: Pinpoint là tinh thể giữa tâm ngắm, Overloaded Intensity là tinh thể vàng nứt vì tia sét. */
+/** Ngọc hỗ trợ: Pinpoint là tinh thể giữa tâm ngắm, Overloaded Intensity là tinh thể vàng nứt vì tia sét,
+ *  Empower là tinh thể tím có hai mũi tên đi lên. */
 export const SUPPORT_ICONS: Record<SupportId, string> = {
   pinpoint: svg(
     '<circle cx="24" cy="24" r="17.5" fill="#12303c" stroke="#e9b95a" stroke-width="2.5"/>' +
@@ -29,6 +30,12 @@ export const SUPPORT_ICONS: Record<SupportId, string> = {
       '<path d="M24 9l9 9.5-1.8 11L24 39l-7.2-9.5-1.8-11z" fill="#e0992e" stroke="#4a2408" stroke-width="1.5" stroke-linejoin="round"/>' +
       '<path d="M24 9l3.6 11h-7.2zM20.4 20h7.2L24 39z" fill="#fff3c4"/><path d="M15 18.5l5.4 1.5L24 39l-7.2-9.5z" fill="#ffcf4a"/>' +
       '<path d="M27 12.5l-7.6 12h4.2L21.4 35l8.4-13.4h-4.4z" fill="#5a2f10"/>',
+  ),
+  empower: svg(
+    '<path d="M24 2l16 9.5v25L24 46 8 36.5v-25z" fill="#261442" stroke="#e9b95a" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<path d="M24 8l9.5 10-2 12L24 40l-7.5-10-2-12z" fill="#8a5be0" stroke="#2c1458" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<path d="M24 8l3.8 11.5h-7.6zM20.2 19.5h7.6L24 40z" fill="#efe4ff"/><path d="M14.5 18l5.7 1.5L24 40l-7.5-10z" fill="#b58cff"/>' +
+      '<path d="M17.5 25l6.5-6.5 6.5 6.5M17.5 32.5l6.5-6.5 6.5 6.5" fill="none" stroke="#2c1458" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>',
   ),
 };
 

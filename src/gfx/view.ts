@@ -18,8 +18,8 @@ import { HERO_CHEST, HeroRig } from './rig-hero.ts';
 /** Độ cao đường bay của dao và đạn so với mặt đất. */
 const FLY = 24;
 
-/** Pinpoint và Cường độ màu xanh băng; Overloaded Intensity và Quá tải màu vàng chí mạng. */
-const GLOW: Record<SupportId, [number, number, number]> = { pinpoint: [0.4, 0.88, 1], overload: [1, 0.76, 0.28] };
+/** Pinpoint và Cường độ màu xanh băng; Overloaded Intensity và Quá tải màu vàng chí mạng; Empower màu tím. */
+const GLOW: Record<SupportId, [number, number, number]> = { pinpoint: [0.4, 0.88, 1], overload: [1, 0.76, 0.28], empower: [0.7, 0.48, 1] };
 
 type Item =
   | { y: number; kind: 0; ref: Enemy }

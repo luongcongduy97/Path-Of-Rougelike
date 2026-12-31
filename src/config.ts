@@ -32,8 +32,9 @@ export const SKILL = {
 
 export type UpgradeId = 'damage' | 'crit' | 'haste' | 'speed' | 'pierce' | 'knives' | 'ring' | 'linger';
 
-/** Mỗi nâng cấp thường chọn được tối đa chừng này lần, đủ rồi thì thẻ đó không ra nữa. */
-export const MAX_PICKS = 20;
+/** Mỗi nâng cấp thường chọn được tối đa chừng này lần, đủ rồi thì thẻ đó không ra nữa.
+ *  Ngọc Empower cộng thêm ở ngoài giới hạn này. */
+export const MAX_PICKS = 15;
 
 /** Nâng cấp của Ethereal Knives: mỗi lần chọn cộng thêm `step`. Thẻ `unique` chỉ nhận được một lần. */
 export const UPGRADES: Record<UpgradeId, { step: number; max: number; unique?: true }> = {
@@ -57,8 +58,8 @@ export const CRIT_POWER = 0.1;
 export const LINGER = { life: 3, max: 320 };
 
 /** Ngọc hỗ trợ rơi ra từ boss, xếp theo thứ tự rơi. */
-export type SupportId = 'pinpoint' | 'overload';
-export const SUPPORT_IDS: SupportId[] = ['pinpoint', 'overload'];
+export type SupportId = 'pinpoint' | 'overload' | 'empower';
+export const SUPPORT_IDS: SupportId[] = ['pinpoint', 'overload', 'empower'];
 
 /** Ngọc nằm trên đất chừng này giây rồi mới bay về nhân vật. */
 export const SUPPORT_REST = 0.9;
@@ -90,11 +91,14 @@ export const OVERLOAD = {
   power: 0.5,
 };
 
+/** Empower: mọi nâng cấp thường được cộng chừng này cấp, kể cả nâng cấp chưa chọn lần nào. */
+export const EMPOWER = { levels: 3 };
+
 /** Số thẻ mỗi lần lên cấp, và xác suất ra của từng thẻ độc nhất chưa nhận. */
 export const DRAFT = { cards: 3, uniqueChance: 0.15 };
 
 /** Kinh nghiệm nhân vật cần để từ cấp `level` lên cấp kế tiếp. Không có cấp tối đa. */
-export const xpToNext = (level: number) => Math.round(3 + 1.4 * level + 0.18 * level * level);
+export const xpToNext = (level: number) => Math.round(3 + 1.2 * level + 0.12 * level * level);
 export const LEVEL_UP_HEAL = 15;
 
 export type EnemyKind = 'walker' | 'runner' | 'guard' | 'mage' | 'boss';
@@ -112,11 +116,11 @@ export interface EnemyStats {
 }
 
 export const ENEMIES: Record<EnemyKind, EnemyStats> = {
-  walker: { hp: 20, speed: 62, radius: 15, tall: 0, damage: 9, xp: 1, mass: 1, scale: 0.78 },
-  runner: { hp: 14, speed: 112, radius: 13, tall: 0, damage: 7, xp: 1, mass: 0.8, scale: 0.7 },
-  guard: { hp: 66, speed: 50, radius: 17, tall: 0, damage: 14, xp: 3, mass: 2, scale: 0.9 },
-  mage: { hp: 32, speed: 52, radius: 15, tall: 0, damage: 8, xp: 2, mass: 1, scale: 0.8 },
-  boss: { hp: 1700, speed: 44, radius: 42, tall: 90, damage: 22, xp: 60, mass: 60, scale: 2.7 },
+  walker: { hp: 22, speed: 62, radius: 15, tall: 0, damage: 9, xp: 1, mass: 1, scale: 0.78 },
+  runner: { hp: 15, speed: 112, radius: 13, tall: 0, damage: 7, xp: 1, mass: 0.8, scale: 0.7 },
+  guard: { hp: 110, speed: 50, radius: 17, tall: 0, damage: 14, xp: 3, mass: 2, scale: 0.9 },
+  mage: { hp: 42, speed: 52, radius: 15, tall: 0, damage: 8, xp: 2, mass: 1, scale: 0.8 },
+  boss: { hp: 2000, speed: 44, radius: 42, tall: 90, damage: 22, xp: 60, mass: 60, scale: 2.7 },
 };
 
 export const MAGE = { range: 300, cooldown: 3.4, windup: 0.7, bulletSpeed: 128 };
@@ -124,9 +128,11 @@ export const BULLET_DAMAGE = 9;
 
 export const SPAWN = {
   /** Số quái sinh ra mỗi giây theo thời gian. */
-  rate: (t: number) => Math.min(8, 1.3 + t * 0.03),
+  rate: (t: number) => Math.min(6.5, 1.3 + t * 0.022),
   /** Số quái sống tối đa cùng lúc. */
-  cap: (t: number) => Math.min(170, 24 + t * 0.6),
+  cap: (t: number) => Math.min(135, 22 + t * 0.45),
+  /** Máu của quái thường sinh ra lúc `t` gấp mấy lần máu gốc. Boss không dùng, xem `BOSS.hpGrowth`. */
+  toughness: (t: number) => 1 + (t / 170) ** 1.5,
   /** Tỉ lệ từng loại; loại chưa tới giờ có trọng số 0. */
   weights: (t: number) => ({
     walker: 10,
@@ -142,6 +148,6 @@ export const BOSS = {
   every: 150,
   riseTime: 2.4,
   /** Máu tăng thêm cho mỗi lần boss quay lại ở chế độ vô tận. */
-  hpGrowth: 0.6,
-  spawnRateWhileAlive: 0.18,
+  hpGrowth: 1.3,
+  spawnRateWhileAlive: 0.12,
 };

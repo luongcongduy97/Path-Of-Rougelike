@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DRAFT, LINGER, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, UPGRADES, xpToNext, type UpgradeId } from '../src/config.ts';
+import { BOSS, DRAFT, EMPOWER, ENEMIES, LINGER, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPAWN, UPGRADES, xpToNext, type UpgradeId } from '../src/config.ts';
 import { Game, mulberry32, type Enemy, type Listener } from '../src/sim/game.ts';
 import { draftCards, fanAngles, knifeStats, noUpgrades, picksLeft, ringAngles } from '../src/sim/skill.ts';
 
@@ -208,16 +208,16 @@ test('bốc thẻ: không trùng, nhiều nhất một thẻ độc nhất', () 
 
 const NORMAL = (Object.keys(UPGRADES) as UpgradeId[]).filter((id) => !UPGRADES[id].unique);
 
-test('nâng cấp thường tối đa 20 lần, đủ 20 thì thẻ đó không ra nữa', () => {
+test('nâng cấp thường tối đa 15 lần, đủ 15 thì thẻ đó không ra nữa', () => {
   const rand = mulberry32(5);
   for (const id of NORMAL) {
     assert.equal(UPGRADES[id].max, MAX_PICKS);
-    const almost = { ...noUpgrades(), [id]: 19 };
-    assert.ok(Array.from({ length: 200 }, () => draftCards(almost, rand)).some((c) => c.includes(id)), `${id} lần thứ 20 vẫn ra`);
-    const full = { ...noUpgrades(), [id]: 20 };
-    for (let i = 0; i < 400; i++) assert.ok(!draftCards(full, rand).includes(id), `${id} đã đủ 20`);
+    const almost = { ...noUpgrades(), [id]: 14 };
+    assert.ok(Array.from({ length: 200 }, () => draftCards(almost, rand)).some((c) => c.includes(id)), `${id} lần thứ 15 vẫn ra`);
+    const full = { ...noUpgrades(), [id]: 15 };
+    for (let i = 0; i < 400; i++) assert.ok(!draftCards(full, rand).includes(id), `${id} đã đủ 15`);
   }
-  assert.equal(MAX_PICKS, 20);
+  assert.equal(MAX_PICKS, 15);
 });
 
 test('chơi tới khi nâng hết: không thẻ nào vượt mức, hết thẻ thì lên cấp không treo', () => {
@@ -230,7 +230,7 @@ test('chơi tới khi nâng hết: không thẻ nào vượt mức, hết thẻ 
       g.choose(cards[0]);
     }
   }
-  for (const id of NORMAL) assert.equal(g.upgrades[id], 20);
+  for (const id of NORMAL) assert.equal(g.upgrades[id], 15);
   assert.equal(g.upgrades.ring, 1);
   assert.equal(g.upgrades.linger, 1);
   assert.equal(picksLeft(g.upgrades), 0);
@@ -300,7 +300,7 @@ test('chỉnh nâng cấp bằng tay: giữ trong giới hạn 0 tới tối đa
   g.setUpgrade('damage', 99);
   g.setUpgrade('ring', 5);
   g.setUpgrade('knives', -3);
-  assert.deepEqual([g.upgrades.damage, g.upgrades.ring, g.upgrades.knives], [20, 1, 0]);
+  assert.deepEqual([g.upgrades.damage, g.upgrades.ring, g.upgrades.knives], [15, 1, 0]);
 });
 
 test('Lingering Blades: quái giẫm lên dao nằm thì mất máu đúng một lần mỗi lượt phóng', () => {
@@ -406,7 +406,7 @@ test('Pinpoint: cứ 0,5 giây di chuyển mất 1 tầng, đứng yên thì kh�
   assert.equal(g.player.intensity, 1);
 });
 
-test('boss rơi Pinpoint trước, có rồi mới rơi Overloaded Intensity, đủ hai viên thì thôi', () => {
+test('boss rơi Pinpoint trước, có rồi mới rơi Overloaded Intensity, rồi tới Empower, đủ cả thì thôi', () => {
   const got: string[] = [];
   const g = arena({ support: (id) => got.push(id) });
   const slay = () => {
@@ -419,11 +419,12 @@ test('boss rơi Pinpoint trước, có rồi mới rơi Overloaded Intensity, đ
     return dropped;
   };
   assert.deepEqual(slay(), ['pinpoint']);
-  assert.deepEqual(g.supports, { pinpoint: true, overload: false });
+  assert.deepEqual(g.supports, { pinpoint: true, overload: false, empower: false });
   assert.deepEqual(slay(), ['overload']);
-  assert.deepEqual(g.supports, { pinpoint: true, overload: true });
+  assert.deepEqual(slay(), ['empower']);
+  assert.deepEqual(g.supports, { pinpoint: true, overload: true, empower: true });
   assert.deepEqual(slay(), []);
-  assert.deepEqual(got, ['pinpoint', 'overload']);
+  assert.deepEqual(got, ['pinpoint', 'overload', 'empower']);
 });
 
 /** Gắn cả hai ngọc rồi làm mất `lost` tầng Cường độ bằng cách di chuyển thật, không phóng dao xen giữa. */
@@ -484,7 +485,7 @@ test('Overloaded Intensity: chỉ có Pinpoint thì mất Cường độ không 
   g.setSupport('overload', true);
   g.player.overload = 2;
   g.setSupport('pinpoint', false);
-  assert.deepEqual(g.supports, { pinpoint: false, overload: false });
+  assert.deepEqual(g.supports, { pinpoint: false, overload: false, empower: false });
   assert.equal(g.player.overload, 0);
 });
 
@@ -498,4 +499,52 @@ test('Overloaded Intensity: chơi thật với tốc độ ban đầu vẫn lên
     best = Math.max(best, g.player.overload);
   }
   assert.equal(best, 3);
+});
+
+test('Empower: mọi nâng cấp thường +3 cấp, đủ 15 thì thành 18, thẻ độc nhất không đổi', () => {
+  const g = arena();
+  g.upgrades.damage = 15;
+  g.upgrades.haste = 4;
+  g.setSupport('empower', true);
+  assert.equal(EMPOWER.levels, 3);
+  assert.deepEqual(g.levels, { damage: 18, crit: 3, haste: 7, speed: 3, pierce: 3, knives: 3, ring: 0, linger: 0 });
+  assert.deepEqual(g.stats, knifeStats({ damage: 18, crit: 3, haste: 7, speed: 3, pierce: 3, knives: 3, ring: 0, linger: 0 }));
+  g.setSupport('empower', false);
+  assert.equal(g.levels.damage, 15);
+});
+
+test('Empower có tác dụng thật khi phóng dao', () => {
+  const g = arena();
+  g.setSupport('empower', true);
+  g.spawn('walker', 200, 0);
+  g.update(DT);
+  assert.equal(g.knives.length, 4);
+  assert.equal(g.knives[0].pierce, 3);
+});
+
+test('Empower không ăn vào số lần chọn: vẫn nâng được đủ 15 lần, rồi thẻ mới hết', () => {
+  const g = arena();
+  g.setSupport('empower', true);
+  g.upgrades.damage = 14;
+  const has = () => Array.from({ length: 200 }, () => g.draft()).some((c) => c.includes('damage'));
+  assert.ok(has());
+  g.pending = 1;
+  g.choose('damage');
+  assert.equal(g.levels.damage, 18);
+  assert.ok(!has());
+});
+
+test('quái trâu dần theo thời gian, boss trâu dần theo số lần quay lại', () => {
+  const g = arena();
+  const hp = (t: number) => {
+    g.time = t;
+    return g.makeEnemy('walker', 0, 0, 0).hp;
+  };
+  assert.equal(hp(0), ENEMIES.walker.hp);
+  assert.ok(hp(150) > hp(60) && hp(60) > hp(0));
+  assert.equal(hp(300), Math.round(ENEMIES.walker.hp * SPAWN.toughness(300)));
+  assert.equal(g.makeEnemy('boss', 0, 0, 0).maxHp, ENEMIES.boss.hp);
+  g.bossesKilled = 2;
+  g.spawnBoss();
+  assert.equal(g.boss!.hp, Math.round(ENEMIES.boss.hp * (1 + 2 * BOSS.hpGrowth)));
 });

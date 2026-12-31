@@ -1,7 +1,7 @@
 import { BOSS, BULLET_DAMAGE, ENEMIES, LEVEL_UP_HEAL, LINGER, MAGE, OVERLOAD, PINPOINT, PLAYER, SKILL, SPAWN, SUPPORT_IDS, SUPPORT_REST, UPGRADES, xpToNext, type EnemyKind, type SupportId, type UpgradeId } from '../config.ts';
 import { updateBoss, type BossMind, newBossMind } from './boss.ts';
 import { Grid } from './grid.ts';
-import { draftCards, fanAngles, knifeStats, noUpgrades, picksLeft, ringAngles, type KnifeStats } from './skill.ts';
+import { draftCards, empowered, fanAngles, knifeStats, noUpgrades, picksLeft, ringAngles, type KnifeStats, type Upgrades } from './skill.ts';
 import { pushOutOfProps } from './world.ts';
 
 export interface Enemy {
@@ -178,10 +178,10 @@ export class Game {
   };
   move = { x: 0, y: 0 };
 
-  /** Nâng cấp kỹ năng, tách khỏi cấp nhân vật. */
+  /** Số lần đã chọn từng nâng cấp, tách khỏi cấp nhân vật. Cấp có tác dụng thật là `levels`. */
   upgrades = noUpgrades();
   /** Các ngọc đang hỗ trợ Ethereal Knives. */
-  supports: Record<SupportId, boolean> = { pinpoint: false, overload: false };
+  supports: Record<SupportId, boolean> = { pinpoint: false, overload: false, empower: false };
   /** Số lần lên cấp chưa chọn thẻ. */
   pending = 0;
 
@@ -213,10 +213,15 @@ export class Game {
     this.rand = mulberry32(seed);
   }
 
+  /** Cấp thật của từng nâng cấp, gồm cả phần ngọc Empower cộng thêm. */
+  get levels(): Upgrades {
+    return this.supports.empower ? empowered(this.upgrades) : this.upgrades;
+  }
+
   /** Chỉ số Ethereal Knives ngay lúc này, gồm cả thẻ nâng cấp lẫn ngọc hỗ trợ. */
   get stats(): KnifeStats {
     const { intensity, overload } = this.player;
-    return knifeStats(this.upgrades, { pinpoint: this.supports.pinpoint, intensity, overload });
+    return knifeStats(this.levels, { pinpoint: this.supports.pinpoint, intensity, overload });
   }
 
   range(a: number, b: number): number {
@@ -604,6 +609,7 @@ export class Game {
 
   makeEnemy(kind: EnemyKind, x: number, y: number, rise: number): Enemy {
     const s = ENEMIES[kind];
+    const hp = kind === 'boss' ? s.hp * (1 + this.bossesKilled * BOSS.hpGrowth) : s.hp * SPAWN.toughness(this.time);
     return {
       id: this.nextId++,
       kind,
@@ -613,8 +619,8 @@ export class Game {
       vy: 0,
       kx: 0,
       ky: 0,
-      hp: s.hp,
-      maxHp: s.hp,
+      hp: Math.round(hp),
+      maxHp: Math.round(hp),
       radius: s.radius,
       tall: s.tall,
       speed: s.speed * this.range(0.85, 1.18),
@@ -649,7 +655,6 @@ export class Game {
     const side = this.rand() < 0.5 ? -1 : 1;
     const e = this.makeEnemy('boss', p.x + side * Math.min(260, this.view.w * 0.6), p.y - 70, BOSS.riseTime);
     e.speed = ENEMIES.boss.speed;
-    e.maxHp = e.hp = Math.round(e.hp * (1 + this.bossesKilled * BOSS.hpGrowth));
     this.boss = e;
     this.bossMind = newBossMind();
     this.on.rise(e);

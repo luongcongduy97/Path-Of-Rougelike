@@ -14,6 +14,7 @@ export interface FxArt {
   gem: Sprite;
   pinpoint: Sprite;
   overload: Sprite;
+  empower: Sprite;
   /** Một tầng Quá tải. */
   bolt: Sprite;
   puff: Sprite;
@@ -115,6 +116,10 @@ export function drawFxArt(at: Atlas): FxArt {
       crystal(['#e0992e', '#ffcf4a', '#fff3c4', '#ffe28a', '#a8641c'])(c);
       fill(c, 'M2.4,-8.4 L-4.4,1.2 L-0.6,1.2 L-2.2,8.6 L4.8,-1.8 L0.9,-1.8Z', '#5a2f10');
     }, { outline: 1.2, outlineColor: '#4a2408' }),
+    empower: at.add([-9, -13, 9, 13], 5, (c) => {
+      crystal(['#8a5be0', '#b58cff', '#efe4ff', '#d3bbff', '#5a34a8'])(c);
+      line(c, 'M-3.8,-0.4 L0,-4.2 L3.8,-0.4 M-3.8,4.4 L0,0.6 L3.8,4.4', '#2c1458', 1.9);
+    }, { outline: 1.2, outlineColor: '#2c1458' }),
     bolt: at.add([-7, -11, 7, 11], 5, (c) => {
       fill(c, 'M2.6,-10 L-5.4,1.6 L-0.8,1.6 L-2.8,10 L5.6,-2.2 L1,-2.2Z', '#ffcf4a');
       line(c, 'M1.2,-7 L-3.2,0.2 L0.8,0.2 L-0.6,5.4', '#fff6d2', 1.2);

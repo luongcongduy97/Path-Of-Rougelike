@@ -1,9 +1,18 @@
-import { CRIT_POWER, DRAFT, OVERLOAD, PINPOINT, SKILL, UPGRADES, type UpgradeId } from '../config.ts';
+import { CRIT_POWER, DRAFT, EMPOWER, OVERLOAD, PINPOINT, SKILL, UPGRADES, type UpgradeId } from '../config.ts';
+
+const IDS = Object.keys(UPGRADES) as UpgradeId[];
 
 /** Số lần đã chọn từng nâng cấp của Ethereal Knives. */
 export type Upgrades = Record<UpgradeId, number>;
 
 export const noUpgrades = (): Upgrades => ({ damage: 0, crit: 0, haste: 0, speed: 0, pierce: 0, knives: 0, ring: 0, linger: 0 });
+
+/** Cấp thật của các nâng cấp khi có ngọc Empower. Thẻ độc nhất không được cộng. */
+export function empowered(u: Upgrades): Upgrades {
+  const levels = { ...u };
+  for (const id of IDS) if (!UPGRADES[id].unique) levels[id] += EMPOWER.levels;
+  return levels;
+}
 
 export interface KnifeStats {
   knives: number;
@@ -35,6 +44,7 @@ export interface Support {
 
 const BARE: Support = { pinpoint: false, intensity: 0, overload: 0 };
 
+/** `u` là cấp thật, đã tính ngọc Empower. */
 export function knifeStats(u: Upgrades, { pinpoint, intensity, overload } = BARE): KnifeStats {
   return {
     knives: Math.max(1, 1 + u.knives * UPGRADES.knives.step + (pinpoint ? PINPOINT.knives - intensity : 0)),
@@ -64,7 +74,6 @@ export function ringAngles(knives: number): number[] {
   return Array.from({ length: knives }, (_, i) => (i / knives) * Math.PI * 2);
 }
 
-const IDS = Object.keys(UPGRADES) as UpgradeId[];
 const isOpen = (u: Upgrades, id: UpgradeId) => u[id] < UPGRADES[id].max;
 
 /** Còn chọn được bao nhiêu lần nữa, tính gộp mọi nâng cấp. */

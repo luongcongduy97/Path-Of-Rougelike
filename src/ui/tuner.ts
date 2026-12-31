@@ -1,4 +1,4 @@
-import { SUPPORT_IDS, UPGRADES, type UpgradeId } from '../config.ts';
+import { EMPOWER, SUPPORT_IDS, UPGRADES, type UpgradeId } from '../config.ts';
 import type { Game } from '../sim/game.ts';
 import { $ } from './hud.ts';
 import { ICONS, SUPPORT_ICONS } from './icons.ts';
@@ -97,8 +97,8 @@ export class Tuner {
       const n = this.game.upgrades[id];
       bar.value = String(n);
       bar.style.setProperty('--fill', `${(n / UPGRADES[id].max) * 100}%`);
-      value.textContent = t.upgrades[id].value(this.game.upgrades);
-      count.textContent = `${n}/${UPGRADES[id].max}`;
+      value.textContent = t.upgrades[id].value(this.game.levels);
+      count.innerHTML = `${n}/${UPGRADES[id].max}${this.game.supports.empower ? `<i>+${EMPOWER.levels}</i>` : ''}`;
     });
     return el;
   }

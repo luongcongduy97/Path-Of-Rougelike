@@ -1,4 +1,4 @@
-import { CRIT_POWER, OVERLOAD, PINPOINT, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
+import { CRIT_POWER, EMPOWER, MAX_PICKS, OVERLOAD, PINPOINT, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
 import { knifeStats, type Upgrades } from '../sim/skill.ts';
 
 // Mọi chữ hiện ra trên màn hình nằm ở đây.
@@ -117,6 +117,14 @@ const vi: Strings = {
         `Kéo dài ${OVERLOAD.life} giây, nhận thêm tầng thì tính lại từ đầu.`,
       ],
     },
+    empower: {
+      name: 'Ngọc Cường Hoá',
+      short: `Mọi nâng cấp thường tăng thêm ${EMPOWER.levels} cấp`,
+      rules: [
+        `Mọi nâng cấp thường của Phi Đao Hư Ảo tăng thêm ${EMPOWER.levels} cấp, kể cả nâng cấp chưa chọn lần nào.`,
+        `Cộng ở ngoài giới hạn ${MAX_PICKS} lần chọn: nâng cấp đã đủ ${MAX_PICKS} sẽ thành cấp ${MAX_PICKS + EMPOWER.levels}.`,
+      ],
+    },
   },
   bossRise: 'Mặt đất rung chuyển',
   bossRage: 'Cốt Vương nổi giận',
@@ -188,6 +196,14 @@ const en: Strings = {
         `Every ${OVERLOAD.every} Intensity lost by moving grants 1 Overloaded Intensity, up to ${OVERLOAD.stacks}.`,
         `Each stack: +${en1(OVERLOAD.crit * 100)}% critical strike chance, ${percent(OVERLOAD.power)} critical damage. At ${OVERLOAD.stacks} stacks: +${en1(OVERLOAD.crit * OVERLOAD.stacks * 100)}% and ${percent(OVERLOAD.power * OVERLOAD.stacks)}.`,
         `Lasts ${OVERLOAD.life} seconds. Gaining another stack restarts the timer.`,
+      ],
+    },
+    empower: {
+      name: 'Empower',
+      short: `+${EMPOWER.levels} levels to every regular upgrade`,
+      rules: [
+        `+${EMPOWER.levels} levels to every regular Ethereal Knives upgrade, even ones you have never picked.`,
+        `Goes beyond the limit of ${MAX_PICKS} picks: an upgrade at ${MAX_PICKS} works as level ${MAX_PICKS + EMPOWER.levels}.`,
       ],
     },
   },

@@ -148,7 +148,7 @@ async function boot(): Promise<void> {
   function openDraft(): void {
     setMode('choose');
     // Lên nhiều cấp một lúc thì chọn lần lượt từng cấp
-    draft.show(game.player.level - game.pending + 1, game.draft(), game.upgrades, (id) => {
+    draft.show(game.player.level - game.pending + 1, game.draft(), game, (id) => {
       setMode('play');
       game.choose(id);
     });
