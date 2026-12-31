@@ -17,20 +17,6 @@ npm run dev
 - **Tạm dừng:** Esc hoặc P. Trong bảng tạm dừng có công cụ thử nghiệm: tăng cấp, gọi boss, bất tử.
 - Boss Cốt Vương xuất hiện ở phút 2:30.
 
-## Ethereal Knives
+## Tài liệu thiết kế
 
-- Phóng dao theo hình vòng cung về phía kẻ địch gần nhất. Góc vòng cung cố định 100°.
-- Cấp 1 có 1 dao, mỗi cấp thêm 1 dao, tối đa cấp 20.
-- Trong một lượt tung chiêu, mỗi mục tiêu chỉ trúng tối đa một dao. Dao sau bay xuyên qua mục tiêu đã trúng.
-- Dao biến mất khi trúng đích.
-
-## Cấu trúc
-
-| Thư mục | Nội dung |
-| --- | --- |
-| `src/config.ts` | Mọi con số cân bằng: sát thương, kinh nghiệm, nhịp sinh quái, boss |
-| `src/sim/` | Luật chơi thuần, không phụ thuộc đồ hoạ, test được bằng Node |
-| `src/gfx/` | Hình ảnh: nét vẽ vector (`art-*`), rig xương (`rig-*`), hiệu ứng, batch three.js |
-| `src/ui/` | Giao diện HTML/CSS |
-
-Không có sprite sheet nhiều khung. Mỗi nhân vật là một rig gồm nhiều mảnh, tư thế được tính lại ở từng khung hình nên animation mượt theo đúng tần số quét của màn hình.
+Yêu cầu, luật chơi, con số cân bằng, phong cách hình ảnh và cấu trúc code đều nằm trong [DESIGN.md](DESIGN.md).

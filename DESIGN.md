@@ -1,0 +1,173 @@
+# Path of Rougelike: tài liệu thiết kế
+
+Đọc file này là nắm được toàn bộ dự án mà không cần đọc từng dòng code. File ghi ba thứ: chủ dự án **yêu cầu** gì, game **hiện đang** thế nào, và code **nằm ở đâu**.
+
+- Cập nhật lần cuối: 31/12/2026
+- Giai đoạn: bản chơi thử đầu tiên
+- Trang chơi thử (riêng tư, chỉ chủ dự án mở được): https://claude.ai/artifact/UtFkvYEJ4YqFchTUrZXoTp
+
+Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn với con số cân bằng thì `src/config.ts` đúng hơn các bảng trong file này.
+
+## 1. Yêu cầu của chủ dự án
+
+Đây là phần gốc. Chỉ sửa khi chủ dự án nói thay đổi.
+
+| # | Yêu cầu | Trạng thái |
+| --- | --- | --- |
+| 1 | Game web dùng three.js, đồ hoạ 2D hoặc pixel đều được | Xong (2D) |
+| 2 | Thể loại roguelike bullet hell | Xong |
+| 3 | Nhân vật tự động đánh, người chơi chỉ bấm di chuyển | Xong |
+| 4 | Mọi animation mượt ở 60 khung hình mỗi giây, không dùng animation ít khung | Xong, chưa đo trên máy có GPU |
+| 5 | Đánh quái phải có cảm giác thoả mãn | Có, chờ chủ dự án chơi thử nhận xét |
+| 6 | Nhân vật chính là nữ, cầm 2 móng vuốt | Xong |
+| 7 | Ban đầu chỉ có 1 kỹ năng: Ethereal Knives (chi tiết bên dưới) | Xong |
+| 8 | Quái ban đầu là những bộ xương người | Xong |
+| 9 | Có 1 con boss là bộ xương lớn | Xong |
+| 10 | Đánh quái rớt kinh nghiệm, đủ kinh nghiệm thì kỹ năng lên cấp | Xong |
+| 11 | Giai đoạn này làm đơn giản để thử trước | Đang ở giai đoạn này |
+
+**Ethereal Knives, theo lời chủ dự án:**
+
+- Phóng ra nhiều con dao theo hình vòng cung về phía trước người thi triển, gây sát thương vật lý.
+- Một mục tiêu không thể trúng nhiều hơn một con dao.
+- Góc vòng cung cố định, không phụ thuộc vị trí con trỏ chuột. Nhắm vào kẻ địch gần nhất.
+- Có 20 cấp. Ban đầu có 1 dao, mỗi cấp thêm 1 dao.
+- Được tính là Projectile.
+
+## 2. Những điều Claude tự quyết
+
+Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải mái. Khi chủ dự án chốt điểm nào thì chuyển nó lên mục 1.
+
+- Lên cấp chỉ thêm dao, không tăng sát thương.
+- Dao biến mất khi trúng đích, không xuyên. Dao cùng lượt gặp mục tiêu đã trúng thì bay xuyên qua nó.
+- Vòng cung rộng 100°. Số dao chẵn thì cả chùm lệch nửa bước, luân phiên trái phải mỗi lượt, để luôn có một dao bay thẳng vào mục tiêu.
+- Có chí mạng.
+- Lên cấp hồi 15 máu và đẩy lùi quái xung quanh. Máu tự hồi chậm.
+- Quái chia thành 4 loại. Boss tên Cốt Vương.
+- Hạ boss là thắng, sau đó có thể chơi vô tận.
+- Không có màn hình chọn nâng cấp, vật phẩm hay nhiều kỹ năng.
+- Giao diện tiếng Việt, tên kỹ năng giữ tiếng Anh.
+
+## 3. Vòng chơi
+
+1. Màn hình tiêu đề: cận cảnh nhân vật, vài bộ xương rình sẵn. Bấm Bắt đầu thì camera lùi ra và chúng lao vào.
+2. Quái đông dần. Nhân vật tự phóng dao, người chơi né và nhặt kinh nghiệm.
+3. Phút 2:30 boss trồi lên. Trong lúc có boss, quái thường chỉ còn sinh 18% nhịp bình thường.
+4. Hạ boss: xoá hết đạn, hút toàn bộ kinh nghiệm về, hiện bảng thắng. Chọn **Chơi vô tận** hoặc **Chơi lại từ đầu**.
+5. Chơi vô tận: boss quay lại sau 150 giây kể từ lúc chết, mỗi lần thêm 60% máu gốc.
+6. Hết máu là thua, chơi lại từ đầu. Không lưu tiến trình.
+
+**Điều khiển:** WASD hoặc phím mũi tên; giữ và kéo trên màn hình cảm ứng hoặc bằng chuột. Esc hoặc P để tạm dừng, chuyển tab cũng tự tạm dừng.
+
+**Công cụ thử nghiệm** nằm trong bảng tạm dừng: tăng 1 cấp, gọi boss, bất tử, bật tắt FPS, rung màn hình, âm thanh.
+
+## 4. Con số hiện tại
+
+Tất cả nằm trong `src/config.ts`, trừ đòn của boss ở `src/sim/boss.ts`. Khoảng cách tính bằng đơn vị thế giới; nhân vật cao khoảng 65 đơn vị.
+
+**Nhân vật:** 100 máu, tốc độ 188, hồi 0,6 máu mỗi giây, bất tử 0,55 giây sau khi trúng đòn, hút kinh nghiệm trong tầm 105. Vùng trúng đạn chỉ có bán kính 7, được vẽ thành chấm đỏ trên người khi có đạn.
+
+**Ethereal Knives:** 0,6 giây một lượt, sát thương 20–28, chí mạng 12% (gấp 1,8), tầm nhắm 500, dao bay tốc độ 880 trong 0,64 giây.
+
+**Kinh nghiệm từ cấp L lên L+1:** làm tròn của 2 + 1,9L + 0,27L².
+
+| Quái | Máu | Tốc độ | Sát thương chạm | Kinh nghiệm | Xuất hiện sau | Đặc điểm |
+| --- | --- | --- | --- | --- | --- | --- |
+| walker | 20 | 62 | 9 | 1 | 0 giây | Xương cầm kiếm |
+| runner | 14 | 112 | 7 | 1 | 25 giây | Chạy nhanh, khố đỏ |
+| mage | 32 | 52 | 8 | 2 | 45 giây | Trùm đầu đỏ, giữ khoảng cách, bắn 1 viên (3 viên sau 100 giây) |
+| guard | 66 | 50 | 14 | 3 | 80 giây | Mũ sắt, khiên, chuỳ |
+| boss | 1700 | 44 | 22 | 60 | 150 giây | Cốt Vương |
+
+**Nhịp sinh quái** (t là số giây): 1,3 + 0,062t con mỗi giây, tối đa 11. Số quái sống cùng lúc 24 + 1,35t, tối đa 230. Một phần trồi lên từ mặt đất gần người chơi, phần còn lại đi vào từ ngoài màn hình.
+
+**Mỗi viên đạn** gây 9 sát thương, kể cả đạn boss.
+
+**Boss** đánh theo vòng cố định, giữa hai đòn có 1,25 giây đi bộ. Dưới 50% máu thì nổi giận.
+
+| Đòn | Mô tả | Khi nổi giận |
+| --- | --- | --- |
+| slam | Báo vòng đỏ 0,95 giây rồi giáng kiếm (28 sát thương), toé 18 đạn | 26 đạn |
+| ring | 4 vòng, mỗi vòng 20 đạn | 5 vòng, 26 đạn, bay nhanh hơn |
+| fan | 3 loạt đạn hình quạt nhắm vào người chơi | Thêm 4 đạn mỗi loạt |
+| summon | Gọi 8 bộ xương vây quanh người chơi | 12 bộ |
+| spiral | 3 nhánh đạn xoắn ốc | 4 nhánh |
+
+Khi nổi giận, thời gian đi bộ còn 60% và đi nhanh hơn 35%.
+
+## 5. Hình ảnh và âm thanh
+
+**Phong cách:** hoạt hình vector viền đậm, nghĩa địa đá cổ ban đêm. Đầu to, dễ đọc khi đông quái.
+
+**Mỗi màu một vai trò, đừng dùng lẫn:**
+
+| Màu | Dành cho |
+| --- | --- |
+| Đỏ thẫm `#cf2440` | Tóc nhân vật |
+| Xanh băng `#9cecff` | Dao, vuốt và mọi đòn của người chơi |
+| Cam, đỏ hồng | Đạn và cảnh báo của kẻ địch |
+| Xanh lá mạ `#a4e052` | Kinh nghiệm, lên cấp |
+| Trắng ngà `#efe4ca` | Xương |
+| Vàng `#e9b95a` | Trang sức, số chí mạng, chi tiết giao diện |
+
+**Nhân vật:** nữ, tóc đỏ buộc đuôi ngựa dài, mắt xanh ngọc, giáp da tím than viền vàng, dải lụa xanh ngọc ở hông, mỗi tay một găng vuốt ba lưỡi. Luôn quay mặt về kẻ địch gần nhất; rút lui thì chân chạy lùi.
+
+**Cảm giác đánh:** quái loé trắng, giật người và bị đẩy lùi khi trúng dao. Khi chết thì vỡ thành từng mảnh xương nảy trên đất theo hướng dao. Có số sát thương, tia sáng, rung màn hình nhẹ, và chuyển động chậm khi hạ boss hoặc khi thua.
+
+**Phông chữ:** Grenze Gotisch cho tiêu đề, Be Vietnam Pro cho phần còn lại. Cả hai có tiếng Việt và được đóng gói sẵn.
+
+**Âm thanh:** tổng hợp bằng WebAudio, không có tệp nào. Chưa có nhạc nền.
+
+## 6. Code
+
+TypeScript, three.js, Vite. `npm run dev` để chạy thử, `npm test` kiểm tra luật chơi, `npm run build` ra một tệp `dist/index.html` duy nhất mở trực tiếp được.
+
+| Tệp | Việc |
+| --- | --- |
+| `src/config.ts` | Con số cân bằng |
+| `src/main.ts` | Vòng lặp, chuyển màn hình, nối luật chơi với hình và tiếng |
+| `src/pacer.ts` | Đo nhịp khung hình, tự hạ độ nét khi máy yếu |
+| `src/input.ts`, `src/audio.ts` | Điều khiển, âm thanh |
+| `src/sim/game.ts` | Luật chơi: nhân vật, dao, quái, đạn, kinh nghiệm |
+| `src/sim/boss.ts` | Các đòn của boss |
+| `src/sim/world.ts` | Bia mộ, cây, cỏ sinh vô hạn theo toạ độ |
+| `src/sim/grid.ts` | Tìm quái ở gần cho nhanh |
+| `src/gfx/art-*.ts` | Nét vẽ từng mảnh hình |
+| `src/gfx/rig-hero.ts`, `rig-bones.ts` | Tư thế và chuyển động |
+| `src/gfx/fx.ts` | Hạt, mảnh xương, vệt chém, số sát thương |
+| `src/gfx/view.ts` | Camera, thứ tự vẽ, phản ứng với sự kiện |
+| `src/gfx/atlas.ts`, `batch.ts`, `ground.ts` | Gom texture, vẽ hàng loạt, nền đất |
+| `src/ui/`, `index.html` | Giao diện HTML/CSS |
+
+**Nguyên tắc phải giữ:**
+
+1. `src/sim/` không đụng tới three.js hay DOM. Nó báo ra ngoài qua `Listener` (trúng đòn, chết, lên cấp...), còn hình và tiếng tự phản ứng. Nhờ vậy test và chơi thử tự động bằng Node được.
+2. Không dùng sprite sheet nhiều khung. Mỗi nhân vật là rig gồm nhiều mảnh, góc khớp là hàm liên tục theo thời gian. Khi đổi trạng thái phải có chuyển tiếp mềm, không để khớp nhảy góc.
+3. Bước chân tính theo quãng đường đã đi (`walked`), không theo đồng hồ, để chân không trượt và không giật khi đổi tốc độ.
+4. Mọi thứ tiến dần theo `dt`, để 60 Hz hay 144 Hz đều ra cùng kết quả.
+5. Tất cả sprite đi qua một `Batch`; cả khung hình chỉ có 3 lệnh vẽ. Đừng thêm mesh riêng cho từng vật.
+6. Dao và đạn được vẽ cao hơn vị trí thật 24 đơn vị. Luật chơi tính theo điểm chân.
+7. Giao diện chỉ chạm vào DOM khi giá trị hiển thị thật sự đổi.
+
+**Thêm một loại quái:** khai báo ở `config.ts` (`EnemyKind`, `ENEMIES`, `SPAWN.weights`), thêm vào `pickKind` trong `game.ts`, vẽ trong `art-bones.ts`, thêm tư thế và màu mắt trong `rig-bones.ts`.
+
+**Thêm kỹ năng thứ hai:** code hiện chỉ biết một kỹ năng. `SKILL` là một đối tượng duy nhất, còn cấp kỹ năng và cấp nhân vật dùng chung `player.level`. Phải tách hai thứ này trước. `SKILL.tags` (Projectile, Vật lý) mới chỉ là nhãn, chưa có luật nào dùng tới.
+
+## 7. Tình trạng
+
+**Đã kiểm tra:** 8 test luật chơi đều đạt. Bot chơi thử 8 ván: cấp 5 ở khoảng giây 30, cấp 10 ở khoảng giây 80, boss chết sau 75–95 giây. Với khoảng 240 quái, phần tính toán thường mất khoảng 1 ms mỗi khung hình.
+
+**Chưa kiểm tra:**
+
+- FPS trên máy có GPU và trên điện thoại thật.
+- Âm thanh nghe thế nào.
+- Độ khó với người thật. Bot né gần như hoàn hảo nên không nói lên điều này.
+
+**Việc tiếp theo:** chờ chủ dự án chơi thử và góp ý về độ khó, tốc độ lên cấp và cảm giác đánh.
+
+## 8. Nhật ký
+
+Mới nhất ở trên. Mỗi dòng ghi điều đã đổi và lý do.
+
+- **31/12/2026:** Thêm tài liệu thiết kế này theo yêu cầu của chủ dự án.
+- **31/12/2026:** Bản chơi thử đầu tiên.
