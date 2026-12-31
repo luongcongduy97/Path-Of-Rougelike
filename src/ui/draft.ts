@@ -1,0 +1,72 @@
+import type { UpgradeId } from '../config.ts';
+import type { Upgrades } from '../sim/skill.ts';
+import { $ } from './hud.ts';
+import { ICONS } from './icons.ts';
+import { t } from './text.ts';
+
+/** Thẻ vừa hiện thì chưa nhận bấm ngay, tránh chọn nhầm khi đang di chuyển. */
+const GUARD = 260;
+const PICK_TIME = 210;
+
+/** Bảng chọn nâng cấp khi lên cấp. */
+export class Draft {
+  open = false;
+  private cards: UpgradeId[] = [];
+  private shownAt = 0;
+  private picked = false;
+  private done: (id: UpgradeId) => void = () => {};
+
+  constructor() {
+    addEventListener('keydown', (e) => {
+      if (!this.open || e.repeat) return;
+      const n = Number(e.key) - 1;
+      if (this.cards[n]) return this.pick(n);
+      const step = { ArrowRight: 1, ArrowDown: 1, KeyD: 1, KeyS: 1, ArrowLeft: -1, ArrowUp: -1, KeyA: -1, KeyW: -1 }[e.code];
+      if (!step) return;
+      e.preventDefault();
+      const all = [...$('cards').children] as HTMLElement[];
+      const at = all.indexOf(document.activeElement as HTMLElement);
+      all[(at + step + all.length) % all.length].focus();
+    });
+  }
+
+  show(level: number, cards: UpgradeId[], have: Upgrades, done: (id: UpgradeId) => void): void {
+    this.open = true;
+    this.picked = false;
+    this.cards = cards;
+    this.done = done;
+    this.shownAt = performance.now();
+    $('draftTitle').textContent = t.draftTitle(level);
+    $('cards').replaceChildren(...cards.map((id, i) => this.card(id, i, have)));
+    $('draft').hidden = false;
+    ($('cards').firstElementChild as HTMLElement).focus({ preventScroll: true });
+  }
+
+  close(): void {
+    this.open = false;
+    $('draft').hidden = true;
+  }
+
+  private card(id: UpgradeId, i: number, have: Upgrades): HTMLElement {
+    const text = t.upgrades[id];
+    const el = document.createElement('button');
+    el.className = id === 'ring' ? 'pick unique' : 'pick';
+    el.style.setProperty('--i', String(i));
+    el.innerHTML = `${ICONS[id]}<b></b><span></span><em></em><kbd>${i + 1}</kbd>`;
+    el.querySelector('b')!.textContent = text.name;
+    el.querySelector('span')!.textContent = text.effect;
+    el.querySelector('em')!.textContent = id === 'ring' ? t.unique : `${text.value(have)} → ${text.value({ ...have, [id]: have[id] + 1 })}`;
+    el.onclick = () => this.pick(i);
+    return el;
+  }
+
+  private pick(i: number): void {
+    if (this.picked || performance.now() - this.shownAt < GUARD) return;
+    this.picked = true;
+    [...$('cards').children].forEach((el, k) => el.classList.add(k === i ? 'chosen' : 'gone'));
+    setTimeout(() => {
+      this.close();
+      this.done(this.cards[i]);
+    }, PICK_TIME);
+  }
+}

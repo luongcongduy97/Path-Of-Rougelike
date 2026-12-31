@@ -1,20 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SKILL, xpToNext } from '../src/config.ts';
-import { fanAngles, Game, type Enemy, type Listener } from '../src/sim/game.ts';
+import { DRAFT, SKILL, UPGRADES, xpToNext, type UpgradeId } from '../src/config.ts';
+import { Game, mulberry32, type Enemy, type Listener } from '../src/sim/game.ts';
+import { draftCards, fanAngles, knifeStats, noUpgrades, ringAngles } from '../src/sim/skill.ts';
 
 const quiet = (over: Partial<Listener> = {}): Listener =>
   ({
-    cast() {}, hit() {}, kill() {}, knifeGone() {}, gem() {}, level() {}, hurt() {}, playerDead() {},
+    cast() {}, hit() {}, kill() {}, knifeGone() {}, gem() {}, level() {}, upgrade() {}, hurt() {}, playerDead() {},
     shoot() {}, rise() {}, bossRoar() {}, bossSlam() {}, bossPhase() {}, ...over,
   });
 
 /** Game đứng yên, không tự sinh quái, để đặt tình huống bằng tay. */
-function arena(on: Partial<Listener> = {}, level = 1): Game {
+function arena(on: Partial<Listener> = {}, knives = 1): Game {
   const g = new Game(quiet(on), 7);
   g.running = true;
   g.godMode = true;
-  g.player.level = level;
+  g.upgrades.knives = knives - 1;
   g.player.cooldown = 0;
   (g as unknown as { updateSpawns(): void }).updateSpawns = () => {};
   return g;
@@ -22,11 +23,11 @@ function arena(on: Partial<Listener> = {}, level = 1): Game {
 
 const DT = 1 / 60;
 
-test('cấp 1 có 1 dao, mỗi cấp thêm đúng 1 dao, tối đa cấp 20', () => {
-  for (let lv = 1; lv <= 20; lv++) assert.equal(SKILL.knives(lv), lv);
-  const g = arena();
-  for (let i = 0; i < 50; i++) g.levelUp();
-  assert.equal(g.player.level, 20);
+test('bắt đầu 1 dao, mỗi lần chọn thêm đúng 1 dao, tối đa 20', () => {
+  assert.equal(knifeStats(noUpgrades()).knives, 1);
+  assert.equal(knifeStats({ ...noUpgrades(), knives: 1 }).knives, 2);
+  assert.equal(knifeStats({ ...noUpgrades(), knives: UPGRADES.knives.max }).knives, 20);
+  const g = arena({}, 20);
   g.spawn('boss', 200, 0);
   g.update(DT);
   assert.equal(g.knives.length, 20);
@@ -77,13 +78,86 @@ test('dao không xuyên hụt quái khi khung hình bị tụt', () => {
   assert.ok(hit >= 1);
 });
 
-test('đủ kinh nghiệm thì kỹ năng lên cấp', () => {
+test('đủ kinh nghiệm thì nhân vật lên cấp, kỹ năng chỉ đổi khi chọn thẻ', () => {
   const g = arena();
   g.gainXp(xpToNext(1) - 1);
   assert.equal(g.player.level, 1);
+  assert.equal(g.pending, 0);
   g.gainXp(1 + xpToNext(2) + 2);
   assert.equal(g.player.level, 3);
   assert.equal(g.player.xp, 2);
+  assert.equal(g.pending, 2);
+  assert.deepEqual(g.upgrades, noUpgrades());
+  g.choose('damage');
+  assert.equal(g.pending, 1);
+  assert.equal(g.upgrades.damage, 1);
+});
+
+test('cấp nhân vật không có trần', () => {
+  const g = arena();
+  for (let i = 0; i < 60; i++) g.gainXp(xpToNext(g.player.level));
+  assert.equal(g.player.level, 61);
+});
+
+/** Xếp `n` con quái thẳng hàng rồi ném đúng một lượt dao, trả về số con dính đòn. */
+function volley(up: Partial<Record<UpgradeId, number>>, n: number, gap: number): Map<number, number[]> {
+  const hits = new Map<number, number[]>();
+  const g = arena({ hit: (e, d) => hits.set(e.id, [...(hits.get(e.id) ?? []), d]) });
+  Object.assign(g.upgrades, up);
+  for (let i = 0; i < n; i++) g.spawn('walker', 80 + i * gap, 0);
+  for (const e of g.enemies) {
+    e.hp = e.maxHp = 1e9;
+    e.speed = 0;
+    e.mass = 1e9;
+  }
+  g.update(DT);
+  g.player.cooldown = 99;
+  for (let i = 0; i < 90; i++) g.update(DT);
+  return hits;
+}
+
+test('mỗi nâng cấp xuyên cho dao qua thêm đúng 1 kẻ địch', () => {
+  for (const pierce of [0, 1, 2, 3]) assert.equal(volley({ pierce }, 6, 60).size, pierce + 1, `xuyên ${pierce}`);
+  // Đứng chồng sát nhau và dao rất nhanh vẫn đếm đúng
+  assert.equal(volley({ pierce: 3, speed: UPGRADES.speed.max }, 6, 32).size, 4);
+});
+
+test('xuyên nhiều dao vẫn chỉ gây một lần sát thương mỗi mục tiêu mỗi lượt', () => {
+  for (const [, dmg] of volley({ pierce: 9, knives: 19 }, 5, 40)) assert.equal(dmg.length, 1);
+});
+
+test('nâng sát thương và tốc độ dao', () => {
+  const [d] = [...volley({ damage: 4 }, 1, 0).values()][0];
+  assert.ok(d >= SKILL.damage[0] * 2 && d <= Math.ceil(SKILL.damage[1] * 2 * SKILL.critMultiplier), String(d));
+  assert.ok(Math.abs(knifeStats({ ...noUpgrades(), speed: 2 }).speed - SKILL.speed * 1.4) < 1e-6);
+});
+
+test('Ring of Blades trải đều dao quanh người, vẫn có một dao nhắm mục tiêu', () => {
+  const a = ringAngles(8);
+  assert.equal(a[0], 0);
+  for (let i = 1; i < 8; i++) assert.ok(Math.abs(a[i] - a[i - 1] - Math.PI / 4) < 1e-9);
+  const g = arena({}, 8);
+  g.upgrades.ring = 1;
+  for (const [x, y] of [[150, 0], [-170, 0], [0, 170], [0, -170]]) g.spawn('walker', x, y);
+  for (const e of g.enemies) e.speed = 0;
+  g.update(DT);
+  g.player.cooldown = 99;
+  for (let i = 0; i < 40; i++) g.update(DT);
+  assert.equal(g.kills, 4);
+});
+
+test('bốc thẻ: không trùng, bỏ thẻ đã tối đa, Ring of Blades chỉ nhận một lần', () => {
+  const rand = mulberry32(3);
+  let ring = 0;
+  for (let i = 0; i < 4000; i++) {
+    const c = draftCards(noUpgrades(), rand);
+    assert.equal(c.length, DRAFT.cards);
+    assert.equal(new Set(c).size, c.length);
+    if (c.includes('ring')) ring++;
+  }
+  assert.ok(Math.abs(ring / 4000 - DRAFT.ringChance) < 0.03);
+  const late = { ...noUpgrades(), ring: 1, knives: UPGRADES.knives.max, speed: UPGRADES.speed.max };
+  for (let i = 0; i < 500; i++) assert.deepEqual(draftCards(late, rand).sort(), ['damage', 'pierce']);
 });
 
 test('giết quái rơi kinh nghiệm và nhặt được', () => {

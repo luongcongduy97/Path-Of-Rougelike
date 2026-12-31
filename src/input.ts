@@ -60,7 +60,8 @@ export class Input {
       });
   }
 
-  private dropStick(): void {
+  /** Thả cần điều khiển nhưng vẫn nhớ phím đang giữ, để chọn thẻ xong là chạy tiếp. */
+  dropStick(): void {
     this.pointer = -1;
     this.sx = this.sy = 0;
     this.stick.classList.remove('on');

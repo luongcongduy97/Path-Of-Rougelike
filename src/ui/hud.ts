@@ -1,6 +1,9 @@
-import { PLAYER, SKILL, xpToNext } from '../config.ts';
+import { PLAYER, xpToNext, type UpgradeId } from '../config.ts';
 import { approach } from '../gfx/ease.ts';
 import type { Game } from '../sim/game.ts';
+import { knifeStats, type Upgrades } from '../sim/skill.ts';
+import { ICONS } from './icons.ts';
+import { t } from './text.ts';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -48,7 +51,6 @@ export class Hud {
   private readonly hpText = new Text('hpText');
   private readonly xpText = new Text('xpText');
   private readonly level = new Text('level');
-  private readonly knives = new Text('knives');
   private readonly clock = new Text('clock');
   private readonly kills = new Text('killCount');
   private bossOn = false;
@@ -58,11 +60,10 @@ export class Hud {
     this.hp.to(p.hp / PLAYER.hp, dt);
     this.hpLag.to(p.hp / PLAYER.hp, dt);
     this.hpText.set(String(Math.ceil(p.hp)));
-    const max = p.level >= SKILL.maxLevel;
-    this.xp.to(max ? 1 : p.xp / xpToNext(p.level), dt);
-    this.xpText.set(max ? `Cấp ${p.level}, tối đa` : `Cấp ${p.level}/${SKILL.maxLevel}`);
+    const need = xpToNext(p.level);
+    this.xp.to(p.xp / need, dt);
+    this.xpText.set(t.xp(p.xp, need));
     this.level.set(String(p.level));
-    this.knives.set(`${SKILL.knives(p.level)} dao`);
     this.clock.set(clockText(g.time));
     this.kills.set(String(g.kills));
 
@@ -80,11 +81,24 @@ export class Hud {
     }
   }
 
-  levelUp(level: number): void {
+  levelUp(): void {
     // Lên cấp tức là thanh kinh nghiệm quay về đầu, không chạy lùi
     this.xp.value = 0;
-    restart($('skill'), 'pulse');
-    this.banner(`Ethereal Knives cấp ${level}`, level >= SKILL.maxLevel ? `${level} dao, đã đạt cấp tối đa` : `${level} dao mỗi lượt`);
+    restart($('rank'), 'pulse');
+  }
+
+  /** Dãy chỉ số kỹ năng dưới thanh máu. `fresh` là nâng cấp vừa nhận. */
+  perks(u: Upgrades, fresh?: UpgradeId): void {
+    const s = knifeStats(u);
+    const plus = (x: number) => `+${Math.round(x * 100)}%`;
+    const chips: [UpgradeId, string][] = [['knives', String(s.knives)]];
+    if (u.damage) chips.push(['damage', plus(s.damage - 1)]);
+    if (u.speed) chips.push(['speed', plus(s.speed / knifeStats({ ...u, speed: 0 }).speed - 1)]);
+    if (u.pierce) chips.push(['pierce', String(s.pierce)]);
+    if (u.ring) chips.push(['ring', '']);
+    $('perks').innerHTML = chips
+      .map(([id, v]) => `<span class="${id === 'ring' ? 'unique' : ''} ${id === fresh ? 'pulse' : ''}">${ICONS[id]}${v}</span>`)
+      .join('');
   }
 
   banner(title: string, note = ''): void {

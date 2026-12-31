@@ -13,13 +13,9 @@ export const PLAYER = {
   magnet: 105,
 };
 
+/** Ethereal Knives: loại Projectile, sát thương vật lý. */
 export const SKILL = {
-  name: 'Ethereal Knives',
-  tags: ['Projectile', 'Vật lý'],
-  maxLevel: 20,
-  /** Mỗi cấp thêm đúng 1 dao. */
-  knives: (level: number) => level,
-  /** Góc vòng cung cố định, không đổi theo cấp hay vị trí con trỏ. */
+  /** Góc vòng cung cố định, không đổi theo số dao hay vị trí con trỏ. */
   arc: 100 * DEG,
   interval: 0.6,
   damage: [20, 28] as const,
@@ -33,8 +29,24 @@ export const SKILL = {
   knockback: 210,
 };
 
-/** Kinh nghiệm cần để từ cấp `level` lên cấp kế tiếp. */
-export const xpToNext = (level: number) => Math.round(2 + 1.9 * level + 0.27 * level * level);
+export type UpgradeId = 'damage' | 'speed' | 'pierce' | 'knives' | 'ring';
+
+/** Nâng cấp của Ethereal Knives: mỗi lần chọn cộng thêm `step`, chọn được tối đa `max` lần. */
+export const UPGRADES: Record<UpgradeId, { step: number; max: number }> = {
+  damage: { step: 0.25, max: Infinity },
+  speed: { step: 0.2, max: 6 },
+  pierce: { step: 1, max: Infinity },
+  /** Bắt đầu 1 dao, tối đa 20 dao. */
+  knives: { step: 1, max: 19 },
+  /** Ring of Blades, độc nhất. */
+  ring: { step: 1, max: 1 },
+};
+
+/** Số thẻ mỗi lần lên cấp và xác suất một thẻ là Ring of Blades. */
+export const DRAFT = { cards: 3, ringChance: 0.15 };
+
+/** Kinh nghiệm nhân vật cần để từ cấp `level` lên cấp kế tiếp. Không có cấp tối đa. */
+export const xpToNext = (level: number) => Math.round(3 + 1.4 * level + 0.18 * level * level);
 export const LEVEL_UP_HEAL = 15;
 
 export type EnemyKind = 'walker' | 'runner' | 'guard' | 'mage' | 'boss';
@@ -64,9 +76,9 @@ export const BULLET_DAMAGE = 9;
 
 export const SPAWN = {
   /** Số quái sinh ra mỗi giây theo thời gian. */
-  rate: (t: number) => Math.min(11, 1.3 + t * 0.062),
+  rate: (t: number) => Math.min(8, 1.3 + t * 0.03),
   /** Số quái sống tối đa cùng lúc. */
-  cap: (t: number) => Math.min(230, 24 + t * 1.35),
+  cap: (t: number) => Math.min(170, 24 + t * 0.6),
   /** Tỉ lệ từng loại; loại chưa tới giờ có trọng số 0. */
   weights: (t: number) => ({
     walker: 10,
@@ -78,7 +90,6 @@ export const SPAWN = {
 };
 
 export const BOSS = {
-  name: 'Cốt Vương',
   firstAt: 150,
   every: 150,
   riseTime: 2.4,

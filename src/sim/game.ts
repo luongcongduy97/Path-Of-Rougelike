@@ -1,6 +1,7 @@
-import { BOSS, BULLET_DAMAGE, ENEMIES, LEVEL_UP_HEAL, MAGE, PLAYER, SKILL, SPAWN, xpToNext, type EnemyKind } from '../config.ts';
+import { BOSS, BULLET_DAMAGE, ENEMIES, LEVEL_UP_HEAL, MAGE, PLAYER, SKILL, SPAWN, xpToNext, type EnemyKind, type UpgradeId } from '../config.ts';
 import { updateBoss, type BossMind, newBossMind } from './boss.ts';
 import { Grid } from './grid.ts';
+import { draftCards, fanAngles, knifeStats, noUpgrades, ringAngles, type KnifeStats } from './skill.ts';
 import { pushOutOfProps } from './world.ts';
 
 export interface Enemy {
@@ -43,9 +44,10 @@ export interface Enemy {
   dead: boolean;
 }
 
-/** Một lần tung chiêu. Mọi dao cùng lượt dùng chung danh sách mục tiêu đã trúng. */
+/** Một lần tung chiêu. Mọi dao cùng lượt dùng chung chỉ số và danh sách mục tiêu đã trúng. */
 export interface Cast {
   hit: Set<number>;
+  stats: KnifeStats;
 }
 
 export interface Knife {
@@ -53,6 +55,8 @@ export interface Knife {
   y: number;
   angle: number;
   age: number;
+  /** Còn xuyên được bao nhiêu kẻ địch nữa. */
+  pierce: number;
   cast: Cast;
 }
 
@@ -84,12 +88,13 @@ export interface Gem {
 
 /** Sự kiện để phần hình ảnh và âm thanh phản ứng; luật chơi không phụ thuộc vào chúng. */
 export interface Listener {
-  cast(angle: number, knives: number): void;
+  cast(angle: number, stats: KnifeStats): void;
   hit(e: Enemy, damage: number, crit: boolean, x: number, y: number, angle: number): void;
   kill(e: Enemy, angle: number): void;
   knifeGone(k: Knife): void;
   gem(value: number): void;
   level(level: number): void;
+  upgrade(id: UpgradeId): void;
   hurt(damage: number): void;
   playerDead(): void;
   shoot(x: number, y: number, boss: boolean): void;
@@ -97,14 +102,6 @@ export interface Listener {
   bossRoar(e: Enemy): void;
   bossSlam(x: number, y: number, radius: number): void;
   bossPhase(e: Enemy): void;
-}
-
-/** Góc của từng dao so với hướng ngắm, trải đều trong vòng cung cố định.
- *  Luôn có một dao bay thẳng vào mục tiêu; số dao chẵn thì lệch nửa bước sang `side`. */
-export function fanAngles(knives: number, side: number): number[] {
-  const step = SKILL.arc / knives;
-  const first = -(SKILL.arc - step) / 2 + (knives % 2 === 0 ? (side * step) / 2 : 0);
-  return Array.from({ length: knives }, (_, i) => first + i * step);
 }
 
 /** Điểm trên thân quái gần độ cao `y` nhất. */
@@ -151,6 +148,11 @@ export class Game {
     casts: 0,
   };
   move = { x: 0, y: 0 };
+
+  /** Nâng cấp kỹ năng, tách khỏi cấp nhân vật. */
+  upgrades = noUpgrades();
+  /** Số lần lên cấp chưa chọn thẻ. */
+  pending = 0;
 
   enemies: Enemy[] = [];
   boss: Enemy | null = null;
@@ -261,27 +263,32 @@ export class Game {
     p.cooldown = SKILL.interval;
     p.sinceCast = 0;
     p.casts++;
-    const n = SKILL.knives(p.level);
-    const cast: Cast = { hit: new Set() };
-    for (const off of fanAngles(n, p.casts % 2 ? 1 : -1)) {
+    const stats = knifeStats(this.upgrades);
+    const cast: Cast = { hit: new Set(), stats };
+    for (const off of stats.ring ? ringAngles(stats.knives) : fanAngles(stats.knives, p.casts % 2 ? 1 : -1)) {
       const angle = p.aim + off;
-      this.knives.push({ x: p.x + Math.cos(angle) * 14, y: p.y + Math.sin(angle) * 14, angle, age: 0, cast });
+      this.knives.push({ x: p.x + Math.cos(angle) * 14, y: p.y + Math.sin(angle) * 14, angle, age: 0, pierce: stats.pierce, cast });
     }
-    this.on.cast(p.aim, n);
+    this.on.cast(p.aim, stats);
   }
 
   private updateKnives(dt: number): void {
-    const step = SKILL.speed * dt;
     for (let i = this.knives.length - 1; i >= 0; i--) {
       const k = this.knives[i];
       k.age += dt;
       const dx = Math.cos(k.angle);
       const dy = Math.sin(k.angle);
-      const target = this.knifeTarget(k, dx, dy, step);
-      if (target) {
-        k.cast.hit.add(target.id);
-        this.strike(target, k);
-      } else {
+      const step = k.cast.stats.speed * dt;
+      // Xuyên thì xét tiếp mục tiêu kế trên cùng đoạn đường, đứng sát nhau cũng không bị sót
+      let stuck = false;
+      while (!stuck) {
+        const e = this.knifeTarget(k, dx, dy, step);
+        if (!e) break;
+        k.cast.hit.add(e.id);
+        this.strike(e, k);
+        stuck = k.pierce-- <= 0;
+      }
+      if (!stuck) {
         k.x += dx * step;
         k.y += dy * step;
         if (k.age < SKILL.life) continue;
@@ -318,7 +325,7 @@ export class Game {
 
   private strike(e: Enemy, k: Knife): void {
     const crit = this.rand() < SKILL.critChance;
-    const damage = Math.round(this.range(SKILL.damage[0], SKILL.damage[1]) * (crit ? SKILL.critMultiplier : 1));
+    const damage = Math.round(this.range(SKILL.damage[0], SKILL.damage[1]) * k.cast.stats.damage * (crit ? SKILL.critMultiplier : 1));
     e.hp -= damage;
     e.sinceHit = 0;
     e.hitAngle = k.angle;
@@ -400,19 +407,17 @@ export class Game {
 
   gainXp(amount: number): void {
     const p = this.player;
-    if (p.level >= SKILL.maxLevel) return;
     p.xp += amount;
-    while (p.level < SKILL.maxLevel && p.xp >= xpToNext(p.level)) {
+    while (p.xp >= xpToNext(p.level)) {
       p.xp -= xpToNext(p.level);
       this.levelUp();
     }
-    if (p.level >= SKILL.maxLevel) p.xp = 0;
   }
 
   levelUp(): void {
     const p = this.player;
-    if (p.level >= SKILL.maxLevel) return;
     p.level++;
+    this.pending++;
     p.hp = Math.min(PLAYER.hp, p.hp + LEVEL_UP_HEAL);
     for (const e of this.enemies) {
       const dx = e.x - p.x;
@@ -424,6 +429,22 @@ export class Game {
       e.ky += (dy / d) * push;
     }
     this.on.level(p.level);
+  }
+
+  /** Bốc thẻ cho lần lên cấp đang chờ. Người gọi hiện thẻ rồi báo lại bằng `choose`. */
+  draft(): UpgradeId[] {
+    return draftCards(this.upgrades, this.rand);
+  }
+
+  choose(id: UpgradeId): void {
+    this.pending--;
+    this.grant(id);
+  }
+
+  /** Nhận thẳng một nâng cấp, không tốn lượt chọn thẻ. */
+  grant(id: UpgradeId): void {
+    this.upgrades[id]++;
+    this.on.upgrade(id);
   }
 
   // --- Quái -----------------------------------------------------------------

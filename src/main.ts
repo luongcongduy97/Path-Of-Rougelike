@@ -7,19 +7,23 @@ import '@fontsource/grenze-gotisch/vietnamese-600.css';
 import './ui/style.css';
 
 import { Sfx } from './audio.ts';
-import { BOSS } from './config.ts';
 import { clamp01 } from './gfx/ease.ts';
 import { View } from './gfx/view.ts';
 import { Input } from './input.ts';
 import { Pacer } from './pacer.ts';
 import { Game, type Listener } from './sim/game.ts';
+import { Draft } from './ui/draft.ts';
 import { $, clockText, Hud } from './ui/hud.ts';
+import { savedLang, setLang, t, type Lang } from './ui/text.ts';
 
-type Mode = 'title' | 'play' | 'pause' | 'over';
+type Mode = 'title' | 'play' | 'choose' | 'pause' | 'over';
+type PanelKind = 'pause' | 'dead' | 'win';
 
 const TITLE_ZOOM = 3;
 
 async function boot(): Promise<void> {
+  setLang(savedLang());
+  $('startBtn').textContent = t.loading;
   // Chữ số sát thương được vẽ vào texture nên phải có font trước
   await Promise.race([document.fonts.load('800 21px "Be Vietnam Pro"', '0123'), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
 
@@ -28,12 +32,15 @@ async function boot(): Promise<void> {
   const input = new Input(canvas, $('stick'));
   const sfx = new Sfx();
   const hud = new Hud();
+  const draft = new Draft();
   const pacer = new Pacer();
   let mode: Mode = 'title';
   let game: Game;
   /** 0..1: thời gian đang bị làm chậm bao nhiêu. */
   let slow = 0;
   let slowDecay = 1;
+  /** 0..1: thời gian đang bị ghìm lại để chọn nâng cấp. */
+  let hold = 0;
   let overTimer = 0;
   let onOver: (() => void) | null = null;
 
@@ -43,19 +50,25 @@ async function boot(): Promise<void> {
   };
 
   const listener: Listener = {
-    cast: (a, n) => (view.cast(a, n), sfx.cast(n)),
+    cast: (a, s) => (view.cast(a, s), sfx.cast(s.knives)),
     hit: (e, d, c, x, y, a) => (view.hit(e, d, c, x, y, a), sfx.hit(c)),
     kill(e, a) {
       view.kill(e, a);
       if (e.kind !== 'boss') return sfx.kill();
       sfx.bossDeath();
       slowDown(0.85, 1.9);
-      hud.banner(`${BOSS.name} đã gục ngã`);
+      hud.banner(t.bossDown);
       finish(2.6, () => showPanel('win'));
     },
     knifeGone: (k) => view.knifeGone(k),
     gem: () => (view.gem(), sfx.gem()),
-    level: (lv) => (view.level(), sfx.level(), hud.levelUp(lv)),
+    level: () => (view.level(), sfx.level(), hud.levelUp()),
+    upgrade(id) {
+      view.upgrade(id);
+      sfx.pick(id === 'ring');
+      hud.perks(game.upgrades, id);
+      if (id === 'ring') hud.banner(t.upgrades.ring.name, t.upgrades.ring.effect);
+    },
     hurt: () => (view.hurt(), sfx.hurt()),
     playerDead() {
       sfx.lose();
@@ -68,14 +81,14 @@ async function boot(): Promise<void> {
       view.rise(e);
       if (e.kind !== 'boss') return;
       sfx.rumble();
-      hud.banner(BOSS.name, 'Mặt đất rung chuyển');
+      hud.banner(t.boss, t.bossRise);
     },
     bossRoar: (e) => (view.bossRoar(e), sfx.roar()),
     bossSlam: (x, y, r) => (view.bossSlam(x, y, r), sfx.slam()),
     bossPhase(e) {
       view.bossPhase(e);
       sfx.roar();
-      hud.banner(`${BOSS.name} nổi giận`);
+      hud.banner(t.bossRage);
     },
   };
 
@@ -90,8 +103,9 @@ async function boot(): Promise<void> {
     game = new Game(listener);
     game.godMode = god;
     view.attach(game);
-    slow = overTimer = 0;
+    slow = hold = overTimer = 0;
     onOver = null;
+    hud.perks(game.upgrades);
     resize();
   }
 
@@ -99,7 +113,8 @@ async function boot(): Promise<void> {
     mode = m;
     document.body.classList.toggle('title', m === 'title');
     input.enabled = m === 'play';
-    if (m !== 'play') input.release();
+    if (m === 'choose') input.dropStick();
+    else if (m !== 'play') input.release();
   }
 
   function play(): void {
@@ -110,14 +125,34 @@ async function boot(): Promise<void> {
     setMode('play');
   }
 
-  function showPanel(kind: 'pause' | 'dead' | 'win'): void {
+  function openDraft(): void {
+    setMode('choose');
+    // Lên nhiều cấp một lúc thì chọn lần lượt từng cấp
+    draft.show(game.player.level - game.pending + 1, game.draft(), game.upgrades, (id) => {
+      setMode('play');
+      game.choose(id);
+    });
+  }
+
+  let panelKind: PanelKind = 'pause';
+
+  function showPanel(kind: PanelKind): void {
+    panelKind = kind;
     setMode(kind === 'pause' ? 'pause' : 'over');
-    $('panelTitle').textContent = { pause: 'Tạm dừng', dead: 'Bạn đã gục ngã', win: `Đã hạ ${BOSS.name}` }[kind];
+    fillPanel();
+    $('panel').hidden = false;
+    $(kind === 'dead' ? 'restartBtn' : 'resumeBtn').focus({ preventScroll: true });
+  }
+
+  function fillPanel(): void {
+    const kind = panelKind;
+    $('panelTitle').textContent = { pause: t.paused, dead: t.dead, win: t.win }[kind];
     $('resumeBtn').hidden = kind === 'dead';
-    $('resumeBtn').textContent = kind === 'win' ? 'Chơi vô tận' : 'Chơi tiếp';
+    $('resumeBtn').textContent = kind === 'win' ? t.endless : t.resume;
+    $('testRing').hidden = game.upgrades.ring > 0;
     $('restartBtn').classList.toggle('main', kind === 'dead');
     $('settings').hidden = kind !== 'pause';
-    const rows: [string, string][] = [['Thời gian', clockText(game.time)], ['Hạ gục', String(game.kills)], ['Số dao', String(game.player.level)]];
+    const rows: [string, string][] = [[t.time, clockText(game.time)], [t.kills, String(game.kills)], [t.levelWord, String(game.player.level)]];
     $('stats').replaceChildren(
       ...rows.map(([k, v]) => {
         const box = document.createElement('div');
@@ -129,8 +164,6 @@ async function boot(): Promise<void> {
         return box;
       }),
     );
-    $('panel').hidden = false;
-    $(kind === 'dead' ? 'restartBtn' : 'resumeBtn').focus({ preventScroll: true });
   }
 
   const pause = () => {
@@ -147,13 +180,20 @@ async function boot(): Promise<void> {
   $('optGod').onchange = (e) => (game.godMode = (e.target as HTMLInputElement).checked);
   $('testLevel').onclick = () => (play(), game.levelUp());
   $('testBoss').onclick = () => (play(), game.spawnBoss());
+  $('testRing').onclick = () => (play(), game.grant('ring'));
+  for (const el of document.querySelectorAll<HTMLElement>('[data-lang]'))
+    el.onclick = () => {
+      setLang(el.dataset.lang as Lang);
+      if (mode === 'title') $('startBtn').textContent = t.start;
+      else fillPanel();
+    };
   addEventListener('keydown', (e) => {
     if (e.repeat) return;
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (mode === 'play') pause();
       else if (mode === 'pause') play();
     }
-    if (mode === 'title' && (e.code === 'Enter' || e.code === 'Space') && !$<HTMLButtonElement>('startBtn').disabled) {
+    if (mode === 'title' && document.activeElement === document.body && (e.code === 'Enter' || e.code === 'Space') && !$<HTMLButtonElement>('startBtn').disabled) {
       e.preventDefault();
       $('startBtn').click();
     }
@@ -183,7 +223,7 @@ async function boot(): Promise<void> {
   const reach = innerWidth / (view.baseScale * view.zoomTarget) / 2;
   for (const [x, y] of [[-0.52, -22], [0.6, -26], [-0.88, 36], [0.92, 32]]) game!.spawn('walker', x * Math.max(reach, 85), y);
   $<HTMLButtonElement>('startBtn').disabled = false;
-  $('startBtn').textContent = 'Bắt đầu';
+  $('startBtn').textContent = t.start;
   if (import.meta.env.DEV) Object.assign(window, { dev: { view, pacer, get game() { return game; } } });
 
   const fps = $('fps');
@@ -195,7 +235,11 @@ async function boot(): Promise<void> {
 
     const frozen = mode === 'pause' || (mode === 'over' && !game.player.dead);
     slow = Math.max(0, slow - slowDecay * real);
-    const dt = frozen ? 0 : real * (1 - clamp01(slow));
+    // Lên cấp: thời gian chùng dần rồi dừng hẳn, bảng chọn mới hiện; chọn xong thì trôi lại dần
+    const waiting = mode === 'choose' || (mode === 'play' && game.pending > 0 && !onOver && !game.player.dead);
+    hold = clamp01(hold + (waiting ? real / 0.34 : -real / 0.5));
+    if (mode === 'play' && waiting && hold === 1) openDraft();
+    const dt = frozen ? 0 : real * (1 - clamp01(slow)) * (1 - hold) ** 2;
     if (dt > 0) {
       input.read();
       game.move.x = input.x;
@@ -204,7 +248,8 @@ async function boot(): Promise<void> {
       const steps = Math.ceil(dt / (1 / 45));
       for (let i = 0; i < steps; i++) game.update(dt / steps);
     }
-    view.render(dt, real);
+    // Lúc chọn thẻ, tóc và hiệu ứng vẫn trôi rất chậm cho cảnh khỏi đứng hình
+    view.render(mode === 'choose' ? real * 0.1 : dt, real);
     hud.update(game, real);
 
     if (onOver && (overTimer -= real) <= 0) {
@@ -212,7 +257,8 @@ async function boot(): Promise<void> {
       onOver = null;
       then();
     }
-    if (pacer.fpsText !== fpsShown) fps.textContent = fpsShown = pacer.fpsText;
+    const label = t.fps(pacer.fps);
+    if (label !== fpsShown) fps.textContent = fpsShown = label;
   });
 }
 

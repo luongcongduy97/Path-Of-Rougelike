@@ -3,7 +3,7 @@
 Đọc file này là nắm được toàn bộ dự án mà không cần đọc từng dòng code. File ghi ba thứ: chủ dự án **yêu cầu** gì, game **hiện đang** thế nào, và code **nằm ở đâu**.
 
 - Cập nhật lần cuối: 31/12/2026
-- Giai đoạn: bản chơi thử đầu tiên
+- Giai đoạn: bản chơi thử thứ hai
 - Trang chơi thử (riêng tư, chỉ chủ dự án mở được): https://claude.ai/artifact/UtFkvYEJ4YqFchTUrZXoTp
 
 Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn với con số cân bằng thì `src/config.ts` đúng hơn các bảng trong file này.
@@ -20,46 +20,58 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 | 4 | Mọi animation mượt ở 60 khung hình mỗi giây, không dùng animation ít khung | Xong, chưa đo trên máy có GPU |
 | 5 | Đánh quái phải có cảm giác thoả mãn | Có, chờ chủ dự án chơi thử nhận xét |
 | 6 | Nhân vật chính là nữ, cầm 2 móng vuốt | Xong |
-| 7 | Ban đầu chỉ có 1 kỹ năng: Ethereal Knives (chi tiết bên dưới) | Xong |
+| 7 | Hiện chỉ có 1 kỹ năng: Ethereal Knives (chi tiết bên dưới) | Xong |
 | 8 | Quái ban đầu là những bộ xương người | Xong |
 | 9 | Có 1 con boss là bộ xương lớn | Xong |
-| 10 | Đánh quái rớt kinh nghiệm, đủ kinh nghiệm thì kỹ năng lên cấp | Xong |
-| 11 | Giai đoạn này làm đơn giản để thử trước | Đang ở giai đoạn này |
+| 10 | Đánh quái rớt kinh nghiệm. Kinh nghiệm là của **nhân vật**, không phải của kỹ năng | Xong |
+| 11 | Mỗi lần nhân vật lên cấp được chọn một nâng cấp cho kỹ năng | Xong |
+| 12 | Có tiếng Việt và tiếng Anh. Bản tiếng Việt dịch hết mọi từ tiếng Anh. Bản tiếng Anh giữ đúng tên tiếng Anh chủ dự án đưa | Xong |
+| 13 | Giai đoạn này làm đơn giản để thử trước | Đang ở giai đoạn này |
 
 **Ethereal Knives, theo lời chủ dự án:**
 
 - Phóng ra nhiều con dao theo hình vòng cung về phía trước người thi triển, gây sát thương vật lý.
 - Một mục tiêu không thể trúng nhiều hơn một con dao.
 - Góc vòng cung cố định, không phụ thuộc vị trí con trỏ chuột. Nhắm vào kẻ địch gần nhất.
-- Có 20 cấp. Ban đầu có 1 dao, mỗi cấp thêm 1 dao.
 - Được tính là Projectile.
+- Ban đầu có 1 dao.
+- Các nâng cấp để chọn khi lên cấp: sát thương, tốc độ dao, xuyên thêm 1 kẻ địch, và thêm số dao như cũ (mỗi lần 1 dao, tối đa 20).
+- **Ring of Blades:** nâng cấp độc nhất, thỉnh thoảng mới ra và chỉ nhận được 1 lần. Ethereal Knives bắn dao theo hình vòng tròn quanh người chơi.
+
+Bản đầu tiên yêu cầu kỹ năng có 20 cấp, mỗi cấp tự thêm 1 dao. Yêu cầu 10 và 11 đã thay cho cách đó.
 
 ## 2. Những điều Claude tự quyết
 
 Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải mái. Khi chủ dự án chốt điểm nào thì chuyển nó lên mục 1.
 
-- Lên cấp chỉ thêm dao, không tăng sát thương.
-- Dao biến mất khi trúng đích, không xuyên. Dao cùng lượt gặp mục tiêu đã trúng thì bay xuyên qua nó.
+- "Số lượng dao như hiện tại" được hiểu là một thẻ để chọn (+1 dao), chứ không tự tăng theo cấp.
+- Mỗi lần lên cấp hiện 3 thẻ ngẫu nhiên khác nhau. Mỗi lần có 15% khả năng một thẻ là Ring of Blades, cho tới khi đã nhận.
+- Mức tăng mỗi thẻ: +25% sát thương gốc, +20% tốc độ gốc (tối đa 6 lần). Sát thương và xuyên không có giới hạn.
+- Dao bay nhanh hơn thì cũng bay xa hơn.
+- Ring of Blades chỉ đổi kiểu bắn, không tặng thêm dao. Một dao vẫn bay thẳng vào mục tiêu gần nhất.
+- Dao hết lượt xuyên thì biến mất khi trúng đích. Mục tiêu đã trúng dao cùng lượt thì dao sau bay qua và không tốn lượt xuyên.
+- Cấp nhân vật không có giới hạn.
 - Vòng cung rộng 100°. Số dao chẵn thì cả chùm lệch nửa bước, luân phiên trái phải mỗi lượt, để luôn có một dao bay thẳng vào mục tiêu.
 - Có chí mạng.
 - Lên cấp hồi 15 máu và đẩy lùi quái xung quanh. Máu tự hồi chậm.
 - Quái chia thành 4 loại. Boss tên Cốt Vương.
 - Hạ boss là thắng, sau đó có thể chơi vô tận.
-- Không có màn hình chọn nâng cấp, vật phẩm hay nhiều kỹ năng.
-- Giao diện tiếng Việt, tên kỹ năng giữ tiếng Anh.
+- Chưa có vật phẩm hay kỹ năng thứ hai.
+- Mặc định là tiếng Việt. Tên dịch: Con đường Rougelike, Phi Đao Hư Ảo (Ethereal Knives), Vòng Lưỡi Đao (Ring of Blades). Tên boss bản tiếng Anh là Bone King.
 
 ## 3. Vòng chơi
 
 1. Màn hình tiêu đề: cận cảnh nhân vật, vài bộ xương rình sẵn. Bấm Bắt đầu thì camera lùi ra và chúng lao vào.
 2. Quái đông dần. Nhân vật tự phóng dao, người chơi né và nhặt kinh nghiệm.
-3. Phút 2:30 boss trồi lên. Trong lúc có boss, quái thường chỉ còn sinh 18% nhịp bình thường.
-4. Hạ boss: xoá hết đạn, hút toàn bộ kinh nghiệm về, hiện bảng thắng. Chọn **Chơi vô tận** hoặc **Chơi lại từ đầu**.
-5. Chơi vô tận: boss quay lại sau 150 giây kể từ lúc chết, mỗi lần thêm 60% máu gốc.
-6. Hết máu là thua, chơi lại từ đầu. Không lưu tiến trình.
+3. Lên cấp: thời gian chùng xuống rồi dừng hẳn, hiện 3 thẻ. Chọn xong thời gian trôi lại dần. Lên nhiều cấp một lúc thì chọn lần lượt.
+4. Phút 2:30 boss trồi lên. Trong lúc có boss, quái thường chỉ còn sinh 18% nhịp bình thường.
+5. Hạ boss: xoá hết đạn, hút toàn bộ kinh nghiệm về, hiện bảng thắng. Chọn **Chơi vô tận** hoặc **Chơi lại từ đầu**.
+6. Chơi vô tận: boss quay lại sau 150 giây kể từ lúc chết, mỗi lần thêm 60% máu gốc.
+7. Hết máu là thua, chơi lại từ đầu. Không lưu tiến trình.
 
-**Điều khiển:** WASD hoặc phím mũi tên; giữ và kéo trên màn hình cảm ứng hoặc bằng chuột. Esc hoặc P để tạm dừng, chuyển tab cũng tự tạm dừng.
+**Điều khiển:** WASD hoặc phím mũi tên; giữ và kéo trên màn hình cảm ứng hoặc bằng chuột. Esc hoặc P để tạm dừng, chuyển tab cũng tự tạm dừng. Chọn thẻ bằng chuột, chạm, phím 1–3, hoặc phím mũi tên rồi Enter.
 
-**Công cụ thử nghiệm** nằm trong bảng tạm dừng: tăng 1 cấp, gọi boss, bất tử, bật tắt FPS, rung màn hình, âm thanh.
+**Công cụ thử nghiệm** nằm trong bảng tạm dừng: tăng 1 cấp, gọi boss, nhận Ring of Blades, bất tử. Cùng bảng đó có ngôn ngữ, âm thanh, rung màn hình và hiện FPS.
 
 ## 4. Con số hiện tại
 
@@ -67,9 +79,9 @@ Tất cả nằm trong `src/config.ts`, trừ đòn của boss ở `src/sim/boss
 
 **Nhân vật:** 100 máu, tốc độ 188, hồi 0,6 máu mỗi giây, bất tử 0,55 giây sau khi trúng đòn, hút kinh nghiệm trong tầm 105. Vùng trúng đạn chỉ có bán kính 7, được vẽ thành chấm đỏ trên người khi có đạn.
 
-**Ethereal Knives:** 0,6 giây một lượt, sát thương 20–28, chí mạng 12% (gấp 1,8), tầm nhắm 500, dao bay tốc độ 880 trong 0,64 giây.
+**Ethereal Knives khi chưa nâng cấp:** 1 dao, 0,6 giây một lượt, sát thương 20–28, chí mạng 12% (gấp 1,8), tầm nhắm 500, dao bay tốc độ 880 trong 0,64 giây.
 
-**Kinh nghiệm từ cấp L lên L+1:** làm tròn của 2 + 1,9L + 0,27L².
+**Kinh nghiệm từ cấp L lên L+1:** làm tròn của 3 + 1,4L + 0,18L².
 
 | Quái | Máu | Tốc độ | Sát thương chạm | Kinh nghiệm | Xuất hiện sau | Đặc điểm |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -79,7 +91,7 @@ Tất cả nằm trong `src/config.ts`, trừ đòn của boss ở `src/sim/boss
 | guard | 66 | 50 | 14 | 3 | 80 giây | Mũ sắt, khiên, chuỳ |
 | boss | 1700 | 44 | 22 | 60 | 150 giây | Cốt Vương |
 
-**Nhịp sinh quái** (t là số giây): 1,3 + 0,062t con mỗi giây, tối đa 11. Số quái sống cùng lúc 24 + 1,35t, tối đa 230. Một phần trồi lên từ mặt đất gần người chơi, phần còn lại đi vào từ ngoài màn hình.
+**Nhịp sinh quái** (t là số giây): 1,3 + 0,03t con mỗi giây, tối đa 8. Số quái sống cùng lúc 24 + 0,6t, tối đa 170. Một phần trồi lên từ mặt đất gần người chơi, phần còn lại đi vào từ ngoài màn hình.
 
 **Mỗi viên đạn** gây 9 sát thương, kể cả đạn boss.
 
@@ -120,7 +132,7 @@ Khi nổi giận, thời gian đi bộ còn 60% và đi nhanh hơn 35%.
 
 ## 6. Code
 
-TypeScript, three.js, Vite. `npm run dev` để chạy thử, `npm test` kiểm tra luật chơi, `npm run build` ra một tệp `dist/index.html` duy nhất mở trực tiếp được.
+TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệt, `npm test` kiểm tra luật chơi, `npm run build` ra một tệp `dist/index.html` duy nhất mở trực tiếp được.
 
 | Tệp | Việc |
 | --- | --- |
@@ -129,6 +141,7 @@ TypeScript, three.js, Vite. `npm run dev` để chạy thử, `npm test` kiểm 
 | `src/pacer.ts` | Đo nhịp khung hình, tự hạ độ nét khi máy yếu |
 | `src/input.ts`, `src/audio.ts` | Điều khiển, âm thanh |
 | `src/sim/game.ts` | Luật chơi: nhân vật, dao, quái, đạn, kinh nghiệm |
+| `src/sim/skill.ts` | Chỉ số Ethereal Knives theo nâng cấp, góc bắn, bốc thẻ |
 | `src/sim/boss.ts` | Các đòn của boss |
 | `src/sim/world.ts` | Bia mộ, cây, cỏ sinh vô hạn theo toạ độ |
 | `src/sim/grid.ts` | Tìm quái ở gần cho nhanh |
@@ -137,7 +150,9 @@ TypeScript, three.js, Vite. `npm run dev` để chạy thử, `npm test` kiểm 
 | `src/gfx/fx.ts` | Hạt, mảnh xương, vệt chém, số sát thương |
 | `src/gfx/view.ts` | Camera, thứ tự vẽ, phản ứng với sự kiện |
 | `src/gfx/atlas.ts`, `batch.ts`, `ground.ts` | Gom texture, vẽ hàng loạt, nền đất |
-| `src/ui/`, `index.html` | Giao diện HTML/CSS |
+| `src/ui/text.ts` | Mọi chữ trên màn hình, tiếng Việt và tiếng Anh |
+| `src/ui/draft.ts`, `icons.ts` | Bảng chọn thẻ, hình trên thẻ |
+| `src/ui/hud.ts`, `style.css`, `index.html` | Giao diện trong trận, bảng tạm dừng |
 
 **Nguyên tắc phải giữ:**
 
@@ -148,14 +163,19 @@ TypeScript, three.js, Vite. `npm run dev` để chạy thử, `npm test` kiểm 
 5. Tất cả sprite đi qua một `Batch`; cả khung hình chỉ có 3 lệnh vẽ. Đừng thêm mesh riêng cho từng vật.
 6. Dao và đạn được vẽ cao hơn vị trí thật 24 đơn vị. Luật chơi tính theo điểm chân.
 7. Giao diện chỉ chạm vào DOM khi giá trị hiển thị thật sự đổi.
+8. Không viết chữ hiển thị thẳng vào code hay HTML. Thêm vào `text.ts` cho cả hai ngôn ngữ.
 
 **Thêm một loại quái:** khai báo ở `config.ts` (`EnemyKind`, `ENEMIES`, `SPAWN.weights`), thêm vào `pickKind` trong `game.ts`, vẽ trong `art-bones.ts`, thêm tư thế và màu mắt trong `rig-bones.ts`.
 
-**Thêm kỹ năng thứ hai:** code hiện chỉ biết một kỹ năng. `SKILL` là một đối tượng duy nhất, còn cấp kỹ năng và cấp nhân vật dùng chung `player.level`. Phải tách hai thứ này trước. `SKILL.tags` (Projectile, Vật lý) mới chỉ là nhãn, chưa có luật nào dùng tới.
+**Thêm một nâng cấp:** khai báo ở `config.ts` (`UpgradeId`, `UPGRADES`), tính vào `knifeStats` và danh sách bốc thẻ trong `skill.ts`, thêm chữ ở `text.ts`, hình ở `icons.ts`, ô chỉ số ở `hud.ts`.
+
+**Thêm kỹ năng thứ hai:** cấp nhân vật (`player.level`) đã tách khỏi nâng cấp kỹ năng (`game.upgrades`), nhưng code vẫn chỉ biết một kỹ năng. Cần gom `SKILL`, `upgrades`, hồi chiêu và danh sách thẻ theo từng kỹ năng trước.
 
 ## 7. Tình trạng
 
-**Đã kiểm tra:** 8 test luật chơi đều đạt. Bot chơi thử 8 ván: cấp 5 ở khoảng giây 30, cấp 10 ở khoảng giây 80, boss chết sau 75–95 giây. Với khoảng 240 quái, phần tính toán thường mất khoảng 1 ms mỗi khung hình.
+**Đã kiểm tra:** 14 test luật chơi đều đạt. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Bot chọn thẻ ngẫu nhiên chơi 4 ván: cấp 5 ở khoảng giây 32, cấp 10 ở khoảng giây 93, cấp 14 khi gặp boss, boss chết sau khoảng 40 giây.
+
+**Điểm cân bằng đã biết:** thêm dao là thẻ mạnh nhất. Chỉ dồn sát thương hoặc tốc độ mà ít dao thì dễ bị quái tràn ngập.
 
 **Chưa kiểm tra:**
 
@@ -169,5 +189,6 @@ TypeScript, three.js, Vite. `npm run dev` để chạy thử, `npm test` kiểm 
 
 Mới nhất ở trên. Mỗi dòng ghi điều đã đổi và lý do.
 
+- **31/12/2026:** Kinh nghiệm chuyển sang nhân vật, lên cấp thì chọn thẻ nâng cấp, thêm Ring of Blades. Giảm nhịp sinh quái vì số dao tăng chậm hơn trước. Thêm tiếng Anh, dịch hết bản tiếng Việt. Thêm `npm start` và hướng dẫn chạy từng bước.
 - **31/12/2026:** Thêm tài liệu thiết kế này theo yêu cầu của chủ dự án.
 - **31/12/2026:** Bản chơi thử đầu tiên.

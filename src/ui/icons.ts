@@ -1,0 +1,31 @@
+import type { UpgradeId } from '../config.ts';
+
+const blade = (x: number, y: number, turn: number, size = 1) =>
+  `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size})" stroke="#12445c" stroke-width="${1.3 / size}" stroke-linejoin="round">` +
+  '<path d="M0-17 3.8 0 0 5-3.8 0z" fill="#c4f5ff"/><path d="M0-17V5L-3.8 0z" fill="#6fcbe6" stroke="none"/>' +
+  '<path d="M-1.7 6h3.4v7.5h-3.4z" fill="#8a5a2c"/><path d="M-5.4 3.6h10.8l-1.2 3h-8.4z" fill="#e9b95a"/></g>';
+
+const svg = (body: string) => `<svg viewBox="0 0 48 48" aria-hidden="true">${body}</svg>`;
+
+const bone = (x: number) =>
+  `<circle cx="${x}" cy="24" r="8.5" fill="#efe4ca" stroke="#2a1a22" stroke-width="1.5"/><circle cx="${x - 2.6}" cy="22.5" r="2" fill="#2a1a22"/><circle cx="${x + 2.6}" cy="22.5" r="2" fill="#2a1a22"/>`;
+
+const star = Array.from({ length: 16 }, (_, i) => {
+  const r = i % 2 ? 12 : 21;
+  const a = (i / 16) * Math.PI * 2;
+  return `${(24 + Math.cos(a) * r).toFixed(1)},${(24 + Math.sin(a) * r).toFixed(1)}`;
+}).join(' ');
+
+export const ICONS: Record<UpgradeId, string> = {
+  damage: svg(`<polygon points="${star}" fill="#d2293f" stroke="#4d0d1b" stroke-width="1.5" stroke-linejoin="round"/>${blade(23, 26, 32, 1.05)}`),
+  speed: svg(`<path d="M5 17h15M3 25h13M8 33h12" stroke="#9cecff" stroke-width="3" stroke-linecap="round"/>${blade(29, 25, 90, 1)}`),
+  pierce: svg(`${bone(17)}${bone(34)}<g>${blade(25, 26, 90, 1.2)}</g>`),
+  knives: svg(blade(13, 27, -30, 0.95) + blade(35, 27, 30, 0.95) + blade(24, 24, 0, 1.15)),
+  ring: svg(
+    '<circle cx="24" cy="24" r="8" fill="none" stroke="#e9b95a" stroke-width="2.5"/>' +
+      Array.from({ length: 8 }, (_, i) => {
+        const a = (i / 8) * Math.PI * 2;
+        return blade(24 + Math.sin(a) * 14.5, 24 - Math.cos(a) * 14.5, i * 45, 0.52);
+      }).join(''),
+  ),
+};

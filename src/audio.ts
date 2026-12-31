@@ -121,6 +121,14 @@ export class Sfx {
     this.hiss('highpass', 2000, 9000, 0.7, 0.5, 0.09);
   }
 
+  /** Chốt thẻ nâng cấp. Thẻ độc nhất ngân dài và dày hơn. */
+  pick(unique: boolean): void {
+    if (!this.ready('pick', 0.1)) return;
+    this.tone('sine', 180, 90, 0.18, 0.35);
+    (unique ? [0, 5, 7, 12, 17, 19, 24] : [7, 12]).forEach((n, i) => this.tone('triangle', 392 * 2 ** (n / 12), 392 * 2 ** (n / 12), unique ? 0.7 : 0.26, 0.13, i * 0.05));
+    if (unique) this.hiss('bandpass', 900, 7000, 1.2, 0.8, 0.3);
+  }
+
   hurt(): void {
     if (!this.ready('hurt', 0.1)) return;
     this.tone('sawtooth', 260, 70, 0.24, 0.2);

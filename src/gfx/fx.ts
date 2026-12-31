@@ -112,7 +112,7 @@ export class Fx {
   impact(x: number, y: number, angle: number, crit: boolean): void {
     const { glow, spark, ring } = this.art;
     this.add(glow, x, y, 0.16, { size0: crit ? 1.7 : 1.15, size1: 0.3, r: 0.6, g: 0.95, b: 1, glow: 1 });
-    if (crit) this.add(ring, x, y, 0.26, { size0: 0.2, size1: 1.3, r: 0.75, g: 1, b: 1, glow: 1 });
+    if (crit) this.add(ring, x, y, 0.2, { size0: 0.15, size1: 0.85, r: 0.75, g: 1, b: 1, glow: 1, alpha: 0.75 });
     const n = crit ? 11 : 6;
     for (let i = 0; i < n; i++) {
       const a = angle + rnd(-0.75, 0.75);

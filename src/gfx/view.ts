@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { SKILL } from '../config.ts';
+import { SKILL, type UpgradeId } from '../config.ts';
 import { SLAM } from '../sim/boss.ts';
 import type { Enemy, Game, Knife, Listener } from '../sim/game.ts';
+import type { KnifeStats } from '../sim/skill.ts';
 import { PROP_CELL, propsInCell, type Prop } from '../sim/world.ts';
 import { drawBoneArt } from './art-bones.ts';
 import { drawFxArt, drawPropArt, type FxArt, type PropArt } from './art-fx.ts';
@@ -117,11 +118,18 @@ export class View implements Partial<Listener> {
 
   // --- Phản ứng với sự kiện ---------------------------------------------------
 
-  cast(angle: number, knives: number): void {
+  cast(angle: number, stats: KnifeStats): void {
     const flip = this.g.player.casts % 2 ? 1 : -1;
-    this.fx.slash(angle, flip, 0.95 + knives * 0.012);
-    this.fx.slash(angle, -flip, 0.72 + knives * 0.01);
     const p = this.g.player;
+    const size = 0.95 + stats.knives * 0.012;
+    if (stats.ring) {
+      // Ba nhát chém nối nhau thành một vòng kín quanh người
+      for (let i = 0; i < 3; i++) this.fx.slash(angle + (i / 3) * Math.PI * 2, flip, size * 1.05);
+      this.fx.shock(p.x, p.y - HERO_CHEST, 2.4, 0.26, [0.35, 0.8, 1]);
+    } else {
+      this.fx.slash(angle, flip, size);
+      this.fx.slash(angle, -flip, size * 0.76);
+    }
     this.fx.flare(p.x + Math.cos(angle) * 16, p.y - HERO_CHEST + Math.sin(angle) * 16, 1.5, 0.16, [0.4, 0.85, 1]);
   }
 
@@ -157,6 +165,14 @@ export class View implements Partial<Listener> {
     const p = this.g.player;
     this.fx.levelUp(p.x, p.y);
     this.shake(0.16);
+  }
+
+  upgrade(id: UpgradeId): void {
+    const p = this.g.player;
+    const big = id === 'ring' ? 2 : 1;
+    this.fx.shock(p.x, p.y, 4 * big, 0.45 * big, [0.45, 0.9, 1], 0.7);
+    this.fx.flare(p.x, p.y - HERO_CHEST, 3 * big, 0.35 * big, [0.45, 0.9, 1]);
+    if (id === 'ring') this.shake(0.4);
   }
 
   hurt(): void {
@@ -328,7 +344,7 @@ export class View implements Partial<Listener> {
       const y = n.y - FLY;
       b.glow = 1;
       b.tint(0.3, 0.82, 1, 0.8 * fade);
-      b.put(art.trail, x, y, n.angle, Math.min(1.05, n.age * 5.5), 0.95 * grow);
+      b.put(art.trail, x, y, n.angle, Math.min(1.05, n.age * 5.5) * (0.6 + (0.4 * n.cast.stats.speed) / SKILL.speed), 0.95 * grow);
       b.tint(0.35, 0.85, 1, 0.55 * fade);
       b.put(art.glow, x, y, n.angle, 0.95 * grow, 0.6 * grow);
       b.glow = 0;

@@ -1,6 +1,6 @@
 /** Nhịp khung hình: khử rung thời gian giữa các frame và tự hạ độ phân giải nếu máy đuối. */
 export class Pacer {
-  fpsText = '';
+  fps = 0;
   onQuality: () => void = () => {};
 
   private last = 0;
@@ -49,7 +49,7 @@ export class Pacer {
     this.since += raw;
     if (this.since < 0.5) return;
     const fps = this.frames / this.since;
-    this.fpsText = `${Math.round(fps)} FPS`;
+    this.fps = Math.round(fps);
     this.frames = 0;
     this.since = 0;
     this.adjust(fps);
