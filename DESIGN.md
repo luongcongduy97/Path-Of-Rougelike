@@ -35,8 +35,8 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 - Góc vòng cung cố định, không phụ thuộc vị trí con trỏ chuột. Nhắm vào kẻ địch gần nhất.
 - Được tính là Projectile.
 - Ban đầu có 1 dao.
-- Các nâng cấp để chọn khi lên cấp: sát thương, tốc độ dao, xuyên thêm 1 kẻ địch, và thêm số dao như cũ (mỗi lần 1 dao, tối đa 20).
-- **Ring of Blades:** nâng cấp độc nhất, thỉnh thoảng mới ra và chỉ nhận được 1 lần. Ethereal Knives bắn dao theo hình vòng tròn quanh người chơi.
+- Các nâng cấp để chọn khi lên cấp: sát thương, chí mạng, tốc độ tung chiêu, tốc độ dao, xuyên thêm 1 kẻ địch, và thêm số dao như cũ (mỗi lần 1 dao, tối đa 20).
+- **Ring of Blades:** nâng cấp độc nhất, thỉnh thoảng mới ra và chỉ nhận được 1 lần. Thay vì phóng dao theo hình nón thì phóng theo hình tròn. **Chỉ vậy thôi:** không thêm hiệu ứng vòng tròn quanh người khi bắn, không gây sát thương quanh nhân vật. Sát thương vẫn chỉ đến từ những con dao trúng đích.
 
 Bản đầu tiên yêu cầu kỹ năng có 20 cấp, mỗi cấp tự thêm 1 dao. Yêu cầu 10 và 11 đã thay cho cách đó.
 
@@ -46,13 +46,13 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 
 - "Số lượng dao như hiện tại" được hiểu là một thẻ để chọn (+1 dao), chứ không tự tăng theo cấp.
 - Mỗi lần lên cấp hiện 3 thẻ ngẫu nhiên khác nhau. Mỗi lần có 15% khả năng một thẻ là Ring of Blades, cho tới khi đã nhận.
-- Mức tăng mỗi thẻ: +25% sát thương gốc, +20% tốc độ gốc (tối đa 6 lần). Sát thương và xuyên không có giới hạn.
+- Mức tăng mỗi thẻ: +25% sát thương gốc, +8% tỉ lệ chí mạng (tối đa 100%), +15% tốc độ tung chiêu gốc (tối đa 8 lần), +20% tốc độ dao gốc (tối đa 6 lần). Sát thương và xuyên không có giới hạn.
+- Thẻ chí mạng chỉ tăng tỉ lệ. Mức nhân sát thương giữ nguyên 1,8 lần.
 - Dao bay nhanh hơn thì cũng bay xa hơn.
-- Ring of Blades chỉ đổi kiểu bắn, không tặng thêm dao. Một dao vẫn bay thẳng vào mục tiêu gần nhất.
+- Ring of Blades không tặng thêm dao. Một dao vẫn bay thẳng vào mục tiêu gần nhất.
 - Dao hết lượt xuyên thì biến mất khi trúng đích. Mục tiêu đã trúng dao cùng lượt thì dao sau bay qua và không tốn lượt xuyên.
 - Cấp nhân vật không có giới hạn.
-- Vòng cung rộng 100°. Số dao chẵn thì cả chùm lệch nửa bước, luân phiên trái phải mỗi lượt, để luôn có một dao bay thẳng vào mục tiêu.
-- Có chí mạng.
+- Hình nón rộng 100°. Số dao chẵn thì cả chùm lệch nửa bước, luân phiên trái phải mỗi lượt, để luôn có một dao bay thẳng vào mục tiêu.
 - Lên cấp hồi 15 máu và đẩy lùi quái xung quanh. Máu tự hồi chậm.
 - Quái chia thành 4 loại. Boss tên Cốt Vương.
 - Hạ boss là thắng, sau đó có thể chơi vô tận.
@@ -173,9 +173,9 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 ## 7. Tình trạng
 
-**Đã kiểm tra:** 14 test luật chơi đều đạt. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Bot chọn thẻ ngẫu nhiên chơi 4 ván: cấp 5 ở khoảng giây 32, cấp 10 ở khoảng giây 93, cấp 14 khi gặp boss, boss chết sau khoảng 40 giây.
+**Đã kiểm tra:** 17 test luật chơi đều đạt. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Bot chọn thẻ ngẫu nhiên chơi 4 ván: cấp 5 ở khoảng giây 31, cấp 10 ở khoảng giây 105, cấp 13 khi gặp boss, boss chết sau khoảng 73 giây.
 
-**Điểm cân bằng đã biết:** thêm dao là thẻ mạnh nhất. Chỉ dồn sát thương hoặc tốc độ mà ít dao thì dễ bị quái tràn ngập.
+**Điểm cân bằng đã biết:** thêm dao và tốc độ tung chiêu là hai thẻ mạnh nhất. Chỉ dồn sát thương, chí mạng hoặc tốc độ dao mà ít dao thì dễ bị quái tràn ngập.
 
 **Chưa kiểm tra:**
 
@@ -189,6 +189,7 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 Mới nhất ở trên. Mỗi dòng ghi điều đã đổi và lý do.
 
+- **31/12/2026:** Ring of Blades bỏ vòng sáng quanh người, chỉ còn đổi hướng bay của dao. Thêm thẻ chí mạng và tốc độ tung chiêu.
 - **31/12/2026:** Kinh nghiệm chuyển sang nhân vật, lên cấp thì chọn thẻ nâng cấp, thêm Ring of Blades. Giảm nhịp sinh quái vì số dao tăng chậm hơn trước. Thêm tiếng Anh, dịch hết bản tiếng Việt. Thêm `npm start` và hướng dẫn chạy từng bước.
 - **31/12/2026:** Thêm tài liệu thiết kế này theo yêu cầu của chủ dự án.
 - **31/12/2026:** Bản chơi thử đầu tiên.

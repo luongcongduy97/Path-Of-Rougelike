@@ -18,6 +18,8 @@ const star = Array.from({ length: 16 }, (_, i) => {
 
 export const ICONS: Record<UpgradeId, string> = {
   damage: svg(`<polygon points="${star}" fill="#d2293f" stroke="#4d0d1b" stroke-width="1.5" stroke-linejoin="round"/>${blade(23, 26, 32, 1.05)}`),
+  crit: svg(`<path d="M24 1l5 18 18 5-18 5-5 18-5-18-18-5 18-5z" fill="#ffcf4a" stroke="#6b4312" stroke-width="1.5" stroke-linejoin="round"/>${blade(17, 27, 42, 0.95)}${blade(31, 27, -42, 0.95)}`),
+  haste: svg(`<path d="M41 24a17 17 0 1 1-6-13" fill="none" stroke="#e9b95a" stroke-width="3.5" stroke-linecap="round"/><path d="M28.5 11.5 40 14.5 38 3z" fill="#e9b95a" stroke="#6b4312" stroke-width="1" stroke-linejoin="round"/>${blade(24, 26, 0, 1)}`),
   speed: svg(`<path d="M5 17h15M3 25h13M8 33h12" stroke="#9cecff" stroke-width="3" stroke-linecap="round"/>${blade(29, 25, 90, 1)}`),
   pierce: svg(`${bone(17)}${bone(34)}<g>${blade(25, 26, 90, 1.2)}</g>`),
   knives: svg(blade(13, 27, -30, 0.95) + blade(35, 27, 30, 0.95) + blade(24, 24, 0, 1.15)),

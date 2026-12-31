@@ -122,14 +122,8 @@ export class View implements Partial<Listener> {
     const flip = this.g.player.casts % 2 ? 1 : -1;
     const p = this.g.player;
     const size = 0.95 + stats.knives * 0.012;
-    if (stats.ring) {
-      // Ba nhát chém nối nhau thành một vòng kín quanh người
-      for (let i = 0; i < 3; i++) this.fx.slash(angle + (i / 3) * Math.PI * 2, flip, size * 1.05);
-      this.fx.shock(p.x, p.y - HERO_CHEST, 2.4, 0.26, [0.35, 0.8, 1]);
-    } else {
-      this.fx.slash(angle, flip, size);
-      this.fx.slash(angle, -flip, size * 0.76);
-    }
+    this.fx.slash(angle, flip, size);
+    this.fx.slash(angle, -flip, size * 0.76);
     this.fx.flare(p.x + Math.cos(angle) * 16, p.y - HERO_CHEST + Math.sin(angle) * 16, 1.5, 0.16, [0.4, 0.85, 1]);
   }
 

@@ -29,16 +29,20 @@ export const SKILL = {
   knockback: 210,
 };
 
-export type UpgradeId = 'damage' | 'speed' | 'pierce' | 'knives' | 'ring';
+export type UpgradeId = 'damage' | 'crit' | 'haste' | 'speed' | 'pierce' | 'knives' | 'ring';
 
 /** Nâng cấp của Ethereal Knives: mỗi lần chọn cộng thêm `step`, chọn được tối đa `max` lần. */
 export const UPGRADES: Record<UpgradeId, { step: number; max: number }> = {
   damage: { step: 0.25, max: Infinity },
+  /** Cộng thẳng vào tỉ lệ chí mạng, dừng khi chạm 100%. */
+  crit: { step: 0.08, max: 11 },
+  /** Tốc độ tung chiêu: số lượt mỗi giây. */
+  haste: { step: 0.15, max: 8 },
   speed: { step: 0.2, max: 6 },
   pierce: { step: 1, max: Infinity },
   /** Bắt đầu 1 dao, tối đa 20 dao. */
   knives: { step: 1, max: 19 },
-  /** Ring of Blades, độc nhất. */
+  /** Ring of Blades, độc nhất: chỉ đổi hướng bay từ hình nón sang hình tròn. */
   ring: { step: 1, max: 1 },
 };
 

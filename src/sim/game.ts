@@ -260,10 +260,10 @@ export class Game {
     if (!target) return;
     p.aim = Math.atan2(target.y - target.tall / 2 - p.y, target.x - p.x);
     if (p.cooldown > 0) return;
-    p.cooldown = SKILL.interval;
+    const stats = knifeStats(this.upgrades);
+    p.cooldown = stats.interval;
     p.sinceCast = 0;
     p.casts++;
-    const stats = knifeStats(this.upgrades);
     const cast: Cast = { hit: new Set(), stats };
     for (const off of stats.ring ? ringAngles(stats.knives) : fanAngles(stats.knives, p.casts % 2 ? 1 : -1)) {
       const angle = p.aim + off;
@@ -324,7 +324,7 @@ export class Game {
   }
 
   private strike(e: Enemy, k: Knife): void {
-    const crit = this.rand() < SKILL.critChance;
+    const crit = this.rand() < k.cast.stats.critChance;
     const damage = Math.round(this.range(SKILL.damage[0], SKILL.damage[1]) * k.cast.stats.damage * (crit ? SKILL.critMultiplier : 1));
     e.hp -= damage;
     e.sinceHit = 0;

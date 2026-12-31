@@ -1,5 +1,6 @@
 import { PLAYER, SKILL } from '../config.ts';
 import type { Game } from '../sim/game.ts';
+import { knifeStats } from '../sim/skill.ts';
 import type { FxArt } from './art-fx.ts';
 import type { HeroArt } from './art-hero.ts';
 import type { Sprite } from './atlas.ts';
@@ -127,6 +128,8 @@ export class HeroRig {
   private run = 0;
   private phase = 0;
   private lean = 0;
+  /** Số giây giữa hai lượt tung chiêu, sau khi tính nâng cấp. */
+  private interval = SKILL.interval;
   private pitch = 0;
   /** Góc tay đã làm mượt: [vai gần, khuỷu gần, vai xa, khuỷu xa]. */
   private readonly arms = [0, 0.5, 0.4, 0.7];
@@ -162,6 +165,7 @@ export class HeroRig {
     const p = g.player;
     this.t += dt;
     const t = this.t;
+    this.interval = knifeStats(g.upgrades).interval;
     const speed = Math.hypot(p.vx, p.vy);
     const amount = clamp01(speed / PLAYER.speed);
     this.run += (amount - this.run) * approach(14, dt);
@@ -195,9 +199,11 @@ export class HeroRig {
     const hop = Math.abs(c) ** 2 * 3.4 * run;
 
     // Đòn chém: lấy đà trước khi ra chiêu, bung ra đúng lúc dao bay, rồi hạ tay
-    const pre = p.hasTarget && !p.dead ? smoothstep(0.25, 0, p.cooldown) : 0;
-    const k = clamp01(p.sinceCast / 0.2);
-    const post = 1 - smoothstep(0.17, 0.35, p.sinceCast);
+    // Tung chiêu nhanh hơn thì cả nhịp chém co lại theo, để hai nhát không giẫm lên nhau
+    const pace = this.interval / SKILL.interval;
+    const pre = p.hasTarget && !p.dead ? smoothstep(0.25 * pace, 0, p.cooldown) : 0;
+    const k = clamp01(p.sinceCast / (0.2 * pace));
+    const post = 1 - smoothstep(0.17 * pace, 0.35 * pace, p.sinceCast);
     const w = Math.max(pre, post);
     const cut = post > pre ? outCubic(k) : 0;
     const lead = (p.casts + (pre > post ? 1 : 0)) % 2 === 0;
@@ -324,6 +330,6 @@ export class HeroRig {
 
   /** Độ sẵn sàng của chiêu, để vuốt sáng dần trước khi tung dao. */
   charge(g: Game): number {
-    return g.player.hasTarget ? 1 - clamp01(g.player.cooldown / SKILL.interval) : 0;
+    return g.player.hasTarget ? 1 - clamp01(g.player.cooldown / this.interval) : 0;
   }
 }

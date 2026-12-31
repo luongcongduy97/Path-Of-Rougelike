@@ -146,6 +146,52 @@ test('Ring of Blades trải đều dao quanh người, vẫn có một dao nhắ
   assert.equal(g.kills, 4);
 });
 
+test('Ring of Blades không gây sát thương quanh người: chỉ dao trúng đích mới tính', () => {
+  const hurt = new Set<number>();
+  const g = arena({ hit: (e) => hurt.add(e.id) }, 2);
+  g.upgrades.ring = 1;
+  // Hai dao bay sang phải và trái; hai con đứng sát người ở trên và dưới nằm ngoài đường dao
+  for (const [x, y] of [[40, 0], [-90, 0], [0, 45], [0, -45]]) g.spawn('walker', x, y);
+  const ids = g.enemies.map((e) => e.id);
+  for (const e of g.enemies) {
+    e.speed = 0;
+    e.hp = e.maxHp = 1e9;
+    e.mass = 1e9;
+  }
+  g.update(DT);
+  g.player.cooldown = 99;
+  for (let i = 0; i < 60; i++) g.update(DT);
+  assert.deepEqual([...hurt].sort(), ids.slice(0, 2));
+});
+
+test('nâng chí mạng: cộng vào tỉ lệ, đủ cấp thì luôn chí mạng', () => {
+  assert.ok(Math.abs(knifeStats({ ...noUpgrades(), crit: 1 }).critChance - SKILL.critChance - UPGRADES.crit.step) < 1e-9);
+  assert.equal(knifeStats({ ...noUpgrades(), crit: UPGRADES.crit.max }).critChance, 1);
+  let crits = 0;
+  let hits = 0;
+  const g = arena({ hit: (_e, _d, crit) => (hits++, crits += crit ? 1 : 0) });
+  g.upgrades.crit = UPGRADES.crit.max;
+  g.spawn('walker', 80, 0);
+  Object.assign(g.enemies[0], { hp: 1e9, speed: 0, mass: 1e9 });
+  for (let i = 0; i < 300; i++) g.update(DT);
+  assert.ok(hits > 5);
+  assert.equal(crits, hits);
+});
+
+test('nâng tốc độ tung chiêu: ra đòn dày hơn đúng tỉ lệ', () => {
+  const count = (haste: number) => {
+    let casts = 0;
+    const g = arena({ cast: () => casts++ });
+    g.upgrades.haste = haste;
+    g.spawn('walker', 200, 0);
+    Object.assign(g.enemies[0], { hp: 1e9, speed: 0, mass: 1e9 });
+    for (let i = 0; i < 60 * 30; i++) g.update(DT);
+    return casts;
+  };
+  const ratio = count(4) / count(0);
+  assert.ok(Math.abs(ratio - (1 + 4 * UPGRADES.haste.step)) < 0.08, String(ratio));
+});
+
 test('bốc thẻ: không trùng, bỏ thẻ đã tối đa, Ring of Blades chỉ nhận một lần', () => {
   const rand = mulberry32(3);
   let ring = 0;
@@ -156,7 +202,7 @@ test('bốc thẻ: không trùng, bỏ thẻ đã tối đa, Ring of Blades ch�
     if (c.includes('ring')) ring++;
   }
   assert.ok(Math.abs(ring / 4000 - DRAFT.ringChance) < 0.03);
-  const late = { ...noUpgrades(), ring: 1, knives: UPGRADES.knives.max, speed: UPGRADES.speed.max };
+  const late = { ...noUpgrades(), ring: 1, knives: UPGRADES.knives.max, speed: UPGRADES.speed.max, crit: UPGRADES.crit.max, haste: UPGRADES.haste.max };
   for (let i = 0; i < 500; i++) assert.deepEqual(draftCards(late, rand).sort(), ['damage', 'pierce']);
 });
 

@@ -1,4 +1,4 @@
-import { PLAYER, xpToNext, type UpgradeId } from '../config.ts';
+import { PLAYER, SKILL, xpToNext, type UpgradeId } from '../config.ts';
 import { approach } from '../gfx/ease.ts';
 import type { Game } from '../sim/game.ts';
 import { knifeStats, type Upgrades } from '../sim/skill.ts';
@@ -93,7 +93,9 @@ export class Hud {
     const plus = (x: number) => `+${Math.round(x * 100)}%`;
     const chips: [UpgradeId, string][] = [['knives', String(s.knives)]];
     if (u.damage) chips.push(['damage', plus(s.damage - 1)]);
-    if (u.speed) chips.push(['speed', plus(s.speed / knifeStats({ ...u, speed: 0 }).speed - 1)]);
+    if (u.crit) chips.push(['crit', `${Math.round(s.critChance * 100)}%`]);
+    if (u.haste) chips.push(['haste', plus(SKILL.interval / s.interval - 1)]);
+    if (u.speed) chips.push(['speed', plus(s.speed / SKILL.speed - 1)]);
     if (u.pierce) chips.push(['pierce', String(s.pierce)]);
     if (u.ring) chips.push(['ring', '']);
     $('perks').innerHTML = chips
