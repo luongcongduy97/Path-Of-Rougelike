@@ -87,6 +87,7 @@ async function boot(): Promise<void> {
       overTimer = Math.max(overTimer, 1.7);
     },
     intensity: (n, up) => (view.intensity(n, up), sfx.intensity(n, up), hud.perks(game)),
+    inspire: (n, up) => (view.inspire(n, up), sfx.inspire(n, up), hud.perks(game, up ? 'inspire' : undefined)),
     overload: (n, up) => (view.overload(n, up), sfx.overload(n, up), hud.perks(game, up ? 'overload' : undefined)),
     hurt: () => (view.hurt(), sfx.hurt()),
     playerDead() {

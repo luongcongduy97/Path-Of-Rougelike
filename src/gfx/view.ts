@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { LINGER, OVERLOAD, PINPOINT, SKILL, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
+import { INSPIRE, LINGER, OVERLOAD, PINPOINT, SKILL, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
 import { SLAM } from '../sim/boss.ts';
 import type { Blade, Enemy, Game, Gem, Knife, Listener } from '../sim/game.ts';
 import type { KnifeStats } from '../sim/skill.ts';
@@ -18,8 +18,12 @@ import { HERO_CHEST, HeroRig } from './rig-hero.ts';
 /** Độ cao đường bay của dao và đạn so với mặt đất. */
 const FLY = 24;
 
-/** Pinpoint và Cường độ màu xanh băng; Overloaded Intensity và Quá tải màu vàng chí mạng; Empower màu tím. */
-const GLOW: Record<SupportId, [number, number, number]> = { pinpoint: [0.4, 0.88, 1], overload: [1, 0.76, 0.28], empower: [0.7, 0.48, 1] };
+/** Các tầng Cảm hứng lơ lửng trên đầu nhân vật, cao chừng này so với chân. */
+const WISP_Y = 86;
+
+/** Pinpoint và Cường độ màu xanh băng; Overloaded Intensity và Quá tải màu vàng chí mạng; Empower màu tím;
+ *  Inspiration và Cảm hứng màu ngọc lục. */
+const GLOW: Record<SupportId, [number, number, number]> = { pinpoint: [0.4, 0.88, 1], overload: [1, 0.76, 0.28], empower: [0.7, 0.48, 1], inspire: [0.3, 0.95, 0.7] };
 
 type Item =
   | { y: number; kind: 0; ref: Enemy }
@@ -63,6 +67,8 @@ export class View implements Partial<Listener> {
   private stacksShown = 0;
   /** Tương tự cho các tầng Quá tải. */
   private readonly bolts = new Array<number>(OVERLOAD.stacks).fill(0);
+  /** Và Cảm hứng. */
+  private readonly wisps = new Array<number>(INSPIRE.stacks).fill(0);
   private scale = 1;
   private size = { w: 1, h: 1 };
 
@@ -101,6 +107,7 @@ export class View implements Partial<Listener> {
     this.trauma = this.hurtGlow = this.stacksShown = 0;
     this.stacks.fill(0);
     this.bolts.fill(0);
+    this.wisps.fill(0);
     this.cam.x = g.player.x;
     this.cam.y = g.player.y;
   }
@@ -202,6 +209,14 @@ export class View implements Partial<Listener> {
     this.fx.flare(p.x, p.y - HERO_CHEST, 2.4 + stacks * 0.6, 0.4, GLOW.overload);
     this.fx.burst(p.x, p.y - HERO_CHEST, 8 + stacks * 5, 330, GLOW.overload);
     this.shake(0.08 * stacks);
+  }
+
+  inspire(charges: number, gained: boolean): void {
+    const p = this.g.player;
+    if (!gained) return this.fx.burst(p.x, p.y - WISP_Y, 5, 90, GLOW.inspire);
+    const [x, y] = this.wispAt(charges - 1);
+    this.fx.flare(x, y, 1.6 + charges * 0.3, 0.4, GLOW.inspire);
+    this.fx.burst(x, y, 6 + charges * 2, 210, GLOW.inspire);
   }
 
   hurt(): void {
@@ -394,6 +409,7 @@ export class View implements Partial<Listener> {
     this.fx.drawParticles(b);
     this.drawStacks(b, dt);
     this.drawBolts(b, dt);
+    this.drawWisps(b, dt);
 
     // Đạn của quái luôn nằm trên cùng để dễ nhìn mà né
     for (const n of g.bullets) {
@@ -448,6 +464,33 @@ export class View implements Partial<Listener> {
     const p = this.g.player;
     const a = Math.PI / 2 + ((count - 1) / 2 - i) * 0.62;
     return [p.x + Math.cos(a) * rx, p.y + 4 + Math.sin(a) * ry];
+  }
+
+  /** Tầng Cảm hứng thứ `i`: xếp thành vòng cung trên đầu, bay bổng nhẹ. */
+  private wispAt(i: number): [number, number] {
+    const p = this.g.player;
+    const k = i - (INSPIRE.stacks - 1) / 2;
+    return [p.x + k * 13, p.y - WISP_Y + k * k * 1.8 + Math.sin(this.t * 2.6 + i * 1.1) * 2];
+  }
+
+  /** Các tầng Cảm hứng: đốm lửa ngọc lục, nhỏ dần theo thời gian còn lại, sắp hết thì nhấp nháy. */
+  private drawWisps(b: Batch, dt: number): void {
+    const p = this.g.player;
+    const left = p.chargesLeft / INSPIRE.life;
+    const blink = 1 - 0.45 * smoothstep(2.6, 2, p.chargesLeft) * (0.5 + 0.5 * Math.sin(this.t * 13));
+    for (let i = 0; i < INSPIRE.stacks; i++) {
+      const want = i < p.charges && !p.dead ? 0.55 + 0.45 * left : 0;
+      const full = (this.wisps[i] += (want - this.wisps[i]) * approach(14, dt));
+      if (full < 0.02) continue;
+      const [x, y] = this.wispAt(i);
+      b.glow = 1;
+      b.tint(...GLOW.inspire, 0.6 * full * blink);
+      b.put(this.art.glow, x, y, 0, 0.5 + Math.sin(this.t * 6 + i * 2) * 0.05);
+      b.glow = 0;
+      b.tint(1, 1, 1, blink);
+      b.put(this.art.wisp, x, y, Math.sin(this.t * 4 + i * 1.7) * 0.12, 0.72 * full);
+    }
+    b.reset();
   }
 
   /** Các tầng Quá tải: tia sét nhỏ dần theo thời gian còn lại, sắp hết thì nhấp nháy. */

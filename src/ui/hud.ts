@@ -1,4 +1,4 @@
-import { EMPOWER, OVERLOAD, PINPOINT, PLAYER, SKILL, UPGRADES, xpToNext, type SupportId, type UpgradeId } from '../config.ts';
+import { EMPOWER, INSPIRE, OVERLOAD, PINPOINT, PLAYER, SKILL, UPGRADES, xpToNext, type SupportId, type UpgradeId } from '../config.ts';
 import { approach } from '../gfx/ease.ts';
 import type { Game } from '../sim/game.ts';
 import { ICONS, SUPPORT_ICONS } from './icons.ts';
@@ -53,6 +53,9 @@ export class Hud {
   private readonly clock = new Text('clock');
   private readonly kills = new Text('killCount');
   private bossOn = false;
+  /** Vạch đếm số lần tung chiêu dưới ô ngọc Inspiration; dãy chỉ số vẽ lại thì đổi theo. */
+  private chantBar: HTMLElement | null = null;
+  private chants = -1;
 
   constructor() {
     const perks = $('perks');
@@ -70,6 +73,11 @@ export class Hud {
     this.level.set(String(p.level));
     this.clock.set(clockText(g.time));
     this.kills.set(String(g.kills));
+
+    if (this.chantBar && p.chants !== this.chants) {
+      this.chants = p.chants;
+      this.chantBar.style.width = `${(p.chants / INSPIRE.every) * 100}%`;
+    }
 
     const boss = g.boss;
     const on = boss !== null && boss.rise <= 0;
@@ -96,8 +104,8 @@ export class Hud {
     const plus = (x: number) => `${x < 0 ? '−' : '+'}${Math.round(Math.abs(x) * 100)}%`;
     const chips: [UpgradeId, string][] = [['knives', String(s.knives)]];
     if (u.damage || supports.pinpoint) chips.push(['damage', plus(s.damage - 1)]);
-    if (u.crit || supports.overload) chips.push(['crit', `${t.num(s.critChance * 100)}%<small>×${t.num(s.critMultiplier)}</small>`]);
-    if (u.haste) chips.push(['haste', plus(SKILL.interval / s.interval - 1)]);
+    if (u.crit || supports.overload || supports.inspire) chips.push(['crit', `${t.num(s.critChance * 100)}%<small>×${t.num(s.critMultiplier)}</small>`]);
+    if (u.haste || supports.inspire) chips.push(['haste', plus(SKILL.interval / s.interval - 1)]);
     if (u.speed) chips.push(['speed', plus(s.speed / SKILL.speed - 1)]);
     if (u.pierce) chips.push(['pierce', String(s.pierce)]);
     if (u.ring) chips.push(['ring', '']);
@@ -112,7 +120,10 @@ export class Hud {
     // Vạch dưới đáy: đã mất bao nhiêu tầng Cường độ trên đường tới tầng Quá tải kế tiếp
     if (supports.overload) support('overload', p.overload, OVERLOAD.stacks, `<u style="width:${(p.spilled / OVERLOAD.every) * 100}%"></u>`);
     if (supports.empower) support('empower', 0, 0, `+${EMPOWER.levels}`);
+    if (supports.inspire) support('inspire', p.charges, INSPIRE.stacks, '<u></u>');
     $('perks').innerHTML = html.join('');
+    this.chantBar = document.querySelector('#perks .inspire u');
+    this.chants = -1;
   }
 
   banner(title: string, note = ''): void {

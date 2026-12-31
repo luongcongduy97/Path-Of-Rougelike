@@ -10,6 +10,7 @@
   --soul: #a4e052;
   --gold: #e9b95a;
   --violet: #b58cff;
+  --jade: #4fe8b6;
   --gothic: 'Grenze Gotisch', 'UnifrakturCook', Georgia, serif;
   --sans: 'Be Vietnam Pro', system-ui, sans-serif;
   --pad-t: max(14px, env(safe-area-inset-top));
@@ -56,6 +57,8 @@ body.title :is(#hud, #xp, #pauseBtn, #fps, #boss) { opacity: 0; pointer-events: 
 #perks .overload { --tone: #ffcf4a; }
 #perks .overload i { width: 9px; background: #5a4526; clip-path: polygon(70% 0, 0 58%, 42% 58%, 26% 100%, 100% 38%, 58% 38%); }
 #perks .empower { --tone: var(--violet); padding-left: 3px; }
+#perks .inspire { --tone: var(--jade); }
+#perks .inspire i { height: 13px; background: #28524a; clip-path: polygon(50% 0, 82% 34%, 100% 62%, 80% 92%, 50% 100%, 20% 92%, 0 62%, 18% 34%); }
 #perks .support u { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--tone); }
 #perks .pulse { animation: pulse .5s cubic-bezier(.2, 1.6, .4, 1); }
 .bar { position: relative; height: 20px; border-radius: 6px; overflow: hidden; background: #0d181a; box-shadow: 0 0 0 2px #0a1214; }
@@ -160,16 +163,17 @@ dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; 
 dt { font-size: 13px; color: var(--dim); }
 dd { margin: 0; font: 700 24px/1.2 var(--sans); font-variant-numeric: tabular-nums; }
 dl div { display: flex; flex-direction: column-reverse; }
-#gems { display: grid; gap: 10px; }
+#gems { display: grid; gap: 8px; }
 #gems:not(:empty) { margin-bottom: 18px; }
 #gems details { border-radius: 12px; background: #10191b; box-shadow: inset 0 0 0 2px var(--ice); }
 #gems .overload { box-shadow: inset 0 0 0 2px var(--gold); }
 #gems .empower { box-shadow: inset 0 0 0 2px var(--violet); }
-#gems summary { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 12px; cursor: pointer; list-style: none; }
+#gems .inspire { box-shadow: inset 0 0 0 2px var(--jade); }
+#gems summary { display: flex; align-items: center; gap: 12px; padding: 4px 14px; border-radius: 12px; cursor: pointer; list-style: none; }
 #gems summary::-webkit-details-marker { display: none; }
 #gems summary::after { content: ''; flex: none; width: 9px; height: 9px; margin: 0 4px 0 auto; border: solid var(--dim); border-width: 0 2px 2px 0; rotate: 45deg; }
 #gems [open] summary::after { rotate: 225deg; }
-#gems svg { flex: none; width: 44px; height: 44px; }
+#gems svg { flex: none; width: 40px; height: 40px; }
 #gems b { font: 600 25px/1.1 var(--gothic); }
 #gems ul { margin: 0; padding: 0 14px 12px; list-style: none; font-size: 14px; line-height: 1.4; }
 #gems li + li { margin-top: 4px; }
@@ -185,7 +189,8 @@ input[type='checkbox']:checked::before { transform: translateX(20px); background
 
 #tuneBtn { width: 100%; margin-top: 10px; }
 #tuner { width: min(640px, 100%); }
-#tunerRows { margin-bottom: 16px; }
+#tunerRows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin-bottom: 16px; }
+.tune:not(.switch) { grid-column: 1 / -1; }
 .tune { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto 44px minmax(90px, 170px) 44px 44px; align-items: center; gap: 0 10px; min-height: 46px; border-top: 1px solid #27413f; }
 .tune svg { width: 38px; height: 38px; }
 .tune b { font-size: 16px; line-height: 1.25; }
@@ -197,6 +202,7 @@ input[type='checkbox']:checked::before { transform: translateX(20px); background
 .tune.pinpoint b { color: var(--ice); }
 .tune.overload b { color: #ffcf4a; }
 .tune.empower b { color: var(--violet); }
+.tune.inspire b { color: var(--jade); }
 .tune small i { display: block; margin-top: 3px; }
 :is(.tune, .pick) small i { font-style: normal; color: var(--violet); }
 .pick small i { margin-left: 5px; }
@@ -214,6 +220,7 @@ input[type='range']::-moz-range-thumb { width: 22px; height: 22px; border: 0; bo
   #boss { top: max(calc(var(--pad-t) + 74px), calc(var(--under, 0px) + 8px)); transition: opacity .5s, top .25s; }
 }
 @media (max-width: 640px) {
+  #tunerRows { grid-template-columns: minmax(0, 1fr); }
   #perks small { display: none; }
   #tuner .main { grid-column: 1 / -1; }
   #clock { left: auto; right: var(--pad-r); top: calc(var(--pad-t) + 84px); translate: none; font-size: 28px; }

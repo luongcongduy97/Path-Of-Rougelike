@@ -1,4 +1,4 @@
-import { CRIT_POWER, DRAFT, EMPOWER, OVERLOAD, PINPOINT, SKILL, UPGRADES, type UpgradeId } from '../config.ts';
+import { CRIT_POWER, DRAFT, EMPOWER, INSPIRE, OVERLOAD, PINPOINT, SKILL, UPGRADES, type DamageType, type UpgradeId } from '../config.ts';
 
 const IDS = Object.keys(UPGRADES) as UpgradeId[];
 
@@ -35,24 +35,30 @@ export interface KnifeStats {
   linger: boolean;
 }
 
-/** Phần của ngọc hỗ trợ: có Pinpoint hay không, số tầng Cường độ, số tầng Quá tải. */
+/** Phần của ngọc hỗ trợ. */
 export interface Support {
   pinpoint: boolean;
+  /** Số tầng Cường độ, Quá tải và Cảm hứng. */
   intensity: number;
   overload: number;
+  inspiration: boolean;
+  charges: number;
 }
 
-const BARE: Support = { pinpoint: false, intensity: 0, overload: 0 };
+const BARE: Support = { pinpoint: false, intensity: 0, overload: 0, inspiration: false, charges: 0 };
+
+/** Hệ số tăng riêng cho từng loại sát thương. */
+export const typeBonus = (type: DamageType, charges: number) => 1 + (type === 'spell' ? charges * INSPIRE.spell : 0);
 
 /** `u` là cấp thật, đã tính ngọc Empower. */
-export function knifeStats(u: Upgrades, { pinpoint, intensity, overload } = BARE): KnifeStats {
+export function knifeStats(u: Upgrades, { pinpoint, intensity, overload, inspiration, charges } = BARE): KnifeStats {
   return {
     knives: Math.max(1, 1 + u.knives * UPGRADES.knives.step + (pinpoint ? PINPOINT.knives - intensity : 0)),
-    damage: (1 + u.damage * UPGRADES.damage.step) * (pinpoint ? (1 - PINPOINT.less) * (1 + intensity * PINPOINT.more) : 1),
+    damage: (1 + u.damage * UPGRADES.damage.step) * (pinpoint ? (1 - PINPOINT.less) * (1 + intensity * PINPOINT.more) : 1) * typeBonus(SKILL.type, charges),
     intensity,
-    critChance: Math.min(1, SKILL.critChance + u.crit * UPGRADES.crit.step + overload * OVERLOAD.crit),
+    critChance: Math.min(1, SKILL.critChance + u.crit * UPGRADES.crit.step + overload * OVERLOAD.crit + charges * INSPIRE.crit),
     critMultiplier: SKILL.critMultiplier + u.crit * CRIT_POWER + overload * OVERLOAD.power,
-    interval: SKILL.interval / (1 + u.haste * UPGRADES.haste.step),
+    interval: SKILL.interval / (1 + u.haste * UPGRADES.haste.step) / (inspiration ? 1 + INSPIRE.haste : 1),
     speed: SKILL.speed * (1 + u.speed * UPGRADES.speed.step),
     reach: SKILL.reach * (1 + u.speed * UPGRADES.speed.step),
     pierce: u.pierce * UPGRADES.pierce.step,

@@ -1,4 +1,4 @@
-import { BOSS, BULLET_DAMAGE, ENEMIES, LEVEL_UP_HEAL, LINGER, MAGE, OVERLOAD, PINPOINT, PLAYER, SKILL, SPAWN, SUPPORT_IDS, SUPPORT_REST, UPGRADES, xpToNext, type EnemyKind, type SupportId, type UpgradeId } from '../config.ts';
+import { BOSS, BULLET_DAMAGE, ENEMIES, INSPIRE, LEVEL_UP_HEAL, LINGER, MAGE, OVERLOAD, PINPOINT, PLAYER, SKILL, SPAWN, SUPPORT_IDS, SUPPORT_NEEDS, SUPPORT_REST, UPGRADES, xpToNext, type EnemyKind, type SupportId, type UpgradeId } from '../config.ts';
 import { updateBoss, type BossMind, newBossMind } from './boss.ts';
 import { Grid } from './grid.ts';
 import { draftCards, empowered, fanAngles, knifeStats, noUpgrades, picksLeft, ringAngles, type KnifeStats, type Upgrades } from './skill.ts';
@@ -115,6 +115,8 @@ export interface Listener {
   intensity(stacks: number, gained: boolean): void;
   /** Quá tải vừa nhận thêm (hoặc được làm mới khi đã đầy), hay vừa hết giờ. */
   overload(stacks: number, gained: boolean): void;
+  /** Tương tự cho Cảm hứng. */
+  inspire(charges: number, gained: boolean): void;
   hurt(damage: number): void;
   playerDead(): void;
   shoot(x: number, y: number, boss: boolean): void;
@@ -175,13 +177,17 @@ export class Game {
     overload: 0,
     overloadLeft: 0,
     spilled: 0,
+    /** Số tầng Cảm hứng, số giây còn lại, và số lần tung chiêu tính vào tầng kế tiếp. */
+    charges: 0,
+    chargesLeft: 0,
+    chants: 0,
   };
   move = { x: 0, y: 0 };
 
   /** Số lần đã chọn từng nâng cấp, tách khỏi cấp nhân vật. Cấp có tác dụng thật là `levels`. */
   upgrades = noUpgrades();
   /** Các ngọc đang hỗ trợ Ethereal Knives. */
-  supports: Record<SupportId, boolean> = { pinpoint: false, overload: false, empower: false };
+  supports: Record<SupportId, boolean> = { pinpoint: false, overload: false, empower: false, inspire: false };
   /** Số lần lên cấp chưa chọn thẻ. */
   pending = 0;
 
@@ -220,8 +226,9 @@ export class Game {
 
   /** Chỉ số Ethereal Knives ngay lúc này, gồm cả thẻ nâng cấp lẫn ngọc hỗ trợ. */
   get stats(): KnifeStats {
-    const { intensity, overload } = this.player;
-    return knifeStats(this.levels, { pinpoint: this.supports.pinpoint, intensity, overload });
+    const { intensity, overload, charges } = this.player;
+    const { pinpoint, inspire } = this.supports;
+    return knifeStats(this.levels, { pinpoint, intensity, overload, inspiration: inspire, charges });
   }
 
   range(a: number, b: number): number {
@@ -234,6 +241,7 @@ export class Game {
     this.updatePlayer(dt);
     if (this.running && !p.dead) {
       this.updateSpawns(dt);
+      this.updateBuffs(dt);
       this.updateIntensity(dt);
       this.updateSkill(dt);
     }
@@ -333,13 +341,32 @@ export class Game {
     this.on.overload(p.overload, true);
   }
 
-  /** Di chuyển thì Cường độ hao dần; đứng yên thì giữ nguyên. Quá tải thì luôn đếm ngược. */
-  private updateIntensity(dt: number): void {
+  /** Quá tải và Cảm hứng luôn đếm ngược, hết giờ thì mất sạch. */
+  private updateBuffs(dt: number): void {
     const p = this.player;
     if (p.overload > 0 && (p.overloadLeft -= dt) <= 0) {
       p.overload = p.overloadLeft = 0;
       this.on.overload(0, false);
     }
+    if (p.charges > 0 && (p.chargesLeft -= dt) <= 0) {
+      p.charges = p.chargesLeft = 0;
+      this.on.inspire(0, false);
+    }
+  }
+
+  /** Mỗi lần tung chiêu được đếm một lần; đủ số thì nhận một tầng Cảm hứng. */
+  private countCast(): void {
+    const p = this.player;
+    if (++p.chants < INSPIRE.every) return;
+    p.chants = 0;
+    p.charges = Math.min(INSPIRE.stacks, p.charges + 1);
+    p.chargesLeft = INSPIRE.life;
+    this.on.inspire(p.charges, true);
+  }
+
+  /** Di chuyển thì Cường độ hao dần; đứng yên thì giữ nguyên. */
+  private updateIntensity(dt: number): void {
+    const p = this.player;
     if (!p.moving || p.intensity === 0) return;
     p.drain += dt;
     if (p.drain < PINPOINT.decay) return;
@@ -349,14 +376,18 @@ export class Game {
 
   private updateSkill(dt: number): void {
     const p = this.player;
-    p.cooldown = Math.max(0, p.cooldown - dt);
+    p.cooldown -= dt;
     const stats = this.stats;
     const target = this.nearestTarget(stats);
     p.hasTarget = target !== null;
-    if (!target) return;
+    if (!target) {
+      p.cooldown = Math.max(0, p.cooldown);
+      return;
+    }
     p.aim = Math.atan2(target.y - target.tall / 2 - p.y, target.x - p.x);
     if (p.cooldown > 0) return;
-    p.cooldown = stats.interval;
+    // Phần lẻ của khung hình được tính sang lượt sau, để nhịp phóng đúng ở mọi tốc độ khung hình
+    p.cooldown += stats.interval;
     p.sinceCast = 0;
     p.casts++;
     const cast: Cast = { hit: new Set(), stats };
@@ -373,6 +404,7 @@ export class Game {
       });
     }
     this.on.cast(p.aim, stats);
+    if (this.supports.inspire) this.countCast();
     // Lượt này đã bay ra với số tầng cũ; tầng mới có tác dụng từ lượt sau
     if (!this.supports.pinpoint || p.moving) return;
     p.drain = 0;
@@ -500,8 +532,7 @@ export class Game {
   private dropGems(e: Enemy, angle: number): void {
     const pieces = e.kind === 'boss' ? 30 : 1;
     const value = e.xp / pieces;
-    // Viên đầu tiên chưa có. Pinpoint đứng trước nên Overloaded Intensity chỉ rơi khi đã có ngọc tạo Cường độ
-    const support = e.kind === 'boss' && SUPPORT_IDS.find((id) => !this.supports[id]);
+    const support = e.kind === 'boss' && this.pickSupport();
     if (support) this.gems.push({ x: e.x, y: e.y, vx: 0, vy: 0, age: 0, value: 0, support, pulled: false, pull: 0 });
     if (this.gems.length + pieces > MAX_GEMS) {
       this.gems[Math.floor(this.rand() * this.gems.length)].value += e.xp;
@@ -512,6 +543,15 @@ export class Game {
       const s = pieces > 1 ? this.range(80, 330) : this.range(50, 120);
       this.gems.push({ x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, age: 0, value, support: null, pulled: false, pull: 0 });
     }
+  }
+
+  /** Bốc ngẫu nhiên một viên ngọc chưa có và đủ điều kiện rơi. */
+  private pickSupport(): SupportId | undefined {
+    const pool = SUPPORT_IDS.filter((id) => {
+      const need = SUPPORT_NEEDS[id];
+      return !this.supports[id] && (!need || this.supports[need]);
+    });
+    return pool[Math.floor(this.rand() * pool.length)];
   }
 
   private updateGems(dt: number): void {
@@ -603,6 +643,7 @@ export class Game {
     if (id === 'pinpoint' && !on) this.supports.overload = false;
     if (!this.supports.pinpoint) p.intensity = p.drain = 0;
     if (!this.supports.overload) p.overload = p.overloadLeft = p.spilled = 0;
+    if (!this.supports.inspire) p.charges = p.chargesLeft = p.chants = 0;
   }
 
   // --- Quái -----------------------------------------------------------------

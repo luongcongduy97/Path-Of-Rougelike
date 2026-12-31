@@ -147,6 +147,16 @@ export class Sfx {
     for (let i = 0; i < 3; i++) this.hiss('highpass', 5200, 3200, 2, 0.04, 0.22, i * 0.055 + Math.random() * 0.02);
   }
 
+  /** Cảm hứng: tiếng chuông trong, mỗi tầng cao hơn một bậc; hết giờ thì tắt dần. */
+  inspire(charges: number, gained: boolean): void {
+    if (!this.ready('inspire', 0.08)) return;
+    if (!gained) return this.tone('sine', 880, 520, 0.4, 0.07);
+    const f = 587 * 2 ** ([0, 2, 4, 7, 9][charges - 1] / 12);
+    this.tone('sine', f, f, 0.6, 0.14);
+    this.tone('sine', f * 3, f * 3, 0.35, 0.04, 0.02);
+    this.tone('triangle', f * 1.5, f * 1.5, 0.45, 0.07, 0.08);
+  }
+
   hurt(): void {
     if (!this.ready('hurt', 0.1)) return;
     this.tone('sawtooth', 260, 70, 0.24, 0.2);

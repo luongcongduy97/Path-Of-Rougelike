@@ -1,4 +1,4 @@
-import { CRIT_POWER, EMPOWER, MAX_PICKS, OVERLOAD, PINPOINT, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
+import { CRIT_POWER, EMPOWER, INSPIRE, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
 import { knifeStats, type Upgrades } from '../sim/skill.ts';
 
 // Mọi chữ hiện ra trên màn hình nằm ở đây.
@@ -73,6 +73,10 @@ const en1 = (x: number) => String(Math.round(x * 10) / 10);
 const vi1 = (x: number) => en1(x).replace('.', ',');
 const crit = (u: Upgrades) => `${Math.round(knifeStats(u).critChance * 100)}% ×${knifeStats(u).critMultiplier.toFixed(1)}`;
 
+/** Tên loại sát thương của chiêu, ghép vào giữa câu. */
+const viType = { physical: 'sát thương vật lý', spell: 'sát thương phép' }[SKILL.type];
+const enType = { physical: 'physical damage', spell: 'spell damage' }[SKILL.type];
+
 const vi: Strings = {
   num: vi1,
   title: 'Con đường Rougelike',
@@ -86,10 +90,10 @@ const vi: Strings = {
   xp: (a, b) => `Kinh nghiệm ${a}/${b}`,
   fps: (n) => `${n} hình/giây`,
   draftTitle: (n) => `Lên cấp ${n}`,
-  draftHint: 'Chọn một nâng cấp cho Phi Đao Hư Ảo',
+  draftHint: `Chọn một nâng cấp cho Phi Đao Hư Ảo (${viType})`,
   unique: 'Độc nhất',
   upgrades: {
-    damage: { name: 'Sát thương', effect: `${percent(UPGRADES.damage.step)} sát thương mỗi dao`, value: (u) => percent(u.damage * UPGRADES.damage.step) },
+    damage: { name: 'Sát thương', effect: `${percent(UPGRADES.damage.step)} ${viType} mỗi dao`, value: (u) => percent(u.damage * UPGRADES.damage.step) },
     crit: { name: 'Chí mạng', effect: `${percent(UPGRADES.crit.step)} tỉ lệ, ${percent(CRIT_POWER)} sát thương chí mạng`, value: (u) => crit(u).replace('.', ',') },
     haste: { name: 'Tốc độ tung chiêu', effect: `${percent(UPGRADES.haste.step)} số lượt phóng dao mỗi giây`, value: (u) => percent(u.haste * UPGRADES.haste.step) },
     speed: { name: 'Tốc độ dao', effect: `${percent(UPGRADES.speed.step)} tốc độ bay, dao bay xa hơn`, value: (u) => percent(u.speed * UPGRADES.speed.step) },
@@ -123,6 +127,16 @@ const vi: Strings = {
       rules: [
         `Mọi nâng cấp thường của Phi Đao Hư Ảo tăng thêm ${EMPOWER.levels} cấp, kể cả nâng cấp chưa chọn lần nào.`,
         `Cộng ở ngoài giới hạn ${MAX_PICKS} lần chọn: nâng cấp đã đủ ${MAX_PICKS} sẽ thành cấp ${MAX_PICKS + EMPOWER.levels}.`,
+      ],
+    },
+    inspire: {
+      name: 'Ngọc Cảm Hứng',
+      short: `Tung chiêu nhanh hơn ${share(INSPIRE.haste)}. Cứ ${INSPIRE.every} lần tung chiêu được 1 tầng Cảm hứng`,
+      rules: [
+        `Tốc độ tung chiêu ${percent(INSPIRE.haste)}.`,
+        `Cứ tung chiêu ${INSPIRE.every} lần thì nhận 1 tầng Cảm hứng, tối đa ${INSPIRE.stacks}. Kéo dài ${INSPIRE.life} giây, nhận thêm tầng thì tính lại từ đầu.`,
+        `Mỗi tầng: ${percent(INSPIRE.crit)} tỉ lệ chí mạng, ${percent(INSPIRE.spell)} sát thương phép. Đủ ${INSPIRE.stacks} tầng: ${percent(INSPIRE.crit * INSPIRE.stacks)} và ${percent(INSPIRE.spell * INSPIRE.stacks)}.`,
+        ...(SKILL.type === 'spell' ? [] : [`Phi Đao Hư Ảo gây ${viType} nên không hưởng phần sát thương phép.`]),
       ],
     },
   },
@@ -167,10 +181,10 @@ const en: Strings = {
   xp: (a, b) => `Experience ${a}/${b}`,
   fps: (n) => `${n} FPS`,
   draftTitle: (n) => `Level ${n}`,
-  draftHint: 'Choose an upgrade for Ethereal Knives',
+  draftHint: `Choose an upgrade for Ethereal Knives (${enType})`,
   unique: 'Unique',
   upgrades: {
-    damage: { name: 'Damage', effect: `${percent(UPGRADES.damage.step)} damage per knife`, value: (u) => percent(u.damage * UPGRADES.damage.step) },
+    damage: { name: 'Damage', effect: `${percent(UPGRADES.damage.step)} ${enType} per knife`, value: (u) => percent(u.damage * UPGRADES.damage.step) },
     crit: { name: 'Critical Strike', effect: `${percent(UPGRADES.crit.step)} chance, ${percent(CRIT_POWER)} critical damage`, value: crit },
     haste: { name: 'Cast Speed', effect: `${percent(UPGRADES.haste.step)} casts per second`, value: (u) => percent(u.haste * UPGRADES.haste.step) },
     speed: { name: 'Projectile Speed', effect: `${percent(UPGRADES.speed.step)} projectile speed, knives fly farther`, value: (u) => percent(u.speed * UPGRADES.speed.step) },
@@ -204,6 +218,16 @@ const en: Strings = {
       rules: [
         `+${EMPOWER.levels} levels to every regular Ethereal Knives upgrade, even ones you have never picked.`,
         `Goes beyond the limit of ${MAX_PICKS} picks: an upgrade at ${MAX_PICKS} works as level ${MAX_PICKS + EMPOWER.levels}.`,
+      ],
+    },
+    inspire: {
+      name: 'Inspiration',
+      short: `${percent(INSPIRE.haste)} cast speed. Every ${INSPIRE.every} casts grant an Inspiration Charge`,
+      rules: [
+        `${percent(INSPIRE.haste)} cast speed.`,
+        `Every ${INSPIRE.every} casts grant 1 Inspiration Charge, up to ${INSPIRE.stacks}. Lasts ${INSPIRE.life} seconds. Gaining another charge restarts the timer.`,
+        `Each charge: ${percent(INSPIRE.crit)} critical strike chance, ${percent(INSPIRE.spell)} spell damage. At ${INSPIRE.stacks} charges: ${percent(INSPIRE.crit * INSPIRE.stacks)} and ${percent(INSPIRE.spell * INSPIRE.stacks)}.`,
+        ...(SKILL.type === 'spell' ? [] : [`Ethereal Knives deals ${enType}, so the spell damage does not apply to it.`]),
       ],
     },
   },

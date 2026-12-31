@@ -13,8 +13,12 @@ export const PLAYER = {
   magnet: 105,
 };
 
+/** Loại sát thương: vật lý hoặc phép. Phần tăng sát thương phép không ăn vào chiêu vật lý, và ngược lại. */
+export type DamageType = 'physical' | 'spell';
+
 /** Ethereal Knives: loại Projectile, sát thương vật lý. */
 export const SKILL = {
+  type: 'physical' as DamageType,
   /** Góc vòng cung cố định, không đổi theo số dao hay vị trí con trỏ. */
   arc: 100 * DEG,
   interval: 0.6,
@@ -57,9 +61,11 @@ export const CRIT_POWER = 0.1;
 /** Dao nằm lại của Lingering Blades: số giây tồn tại và số dao tối đa trên sân. */
 export const LINGER = { life: 3, max: 320 };
 
-/** Ngọc hỗ trợ rơi ra từ boss, xếp theo thứ tự rơi. */
-export type SupportId = 'pinpoint' | 'overload' | 'empower';
-export const SUPPORT_IDS: SupportId[] = ['pinpoint', 'overload', 'empower'];
+/** Ngọc hỗ trợ. Mỗi boss rơi ngẫu nhiên một viên chưa có. */
+export type SupportId = 'pinpoint' | 'overload' | 'empower' | 'inspire';
+export const SUPPORT_IDS: SupportId[] = ['pinpoint', 'overload', 'empower', 'inspire'];
+/** Ngọc chỉ rơi khi đã có một ngọc khác. */
+export const SUPPORT_NEEDS: Partial<Record<SupportId, SupportId>> = { overload: 'pinpoint' };
 
 /** Ngọc nằm trên đất chừng này giây rồi mới bay về nhân vật. */
 export const SUPPORT_REST = 0.9;
@@ -93,6 +99,20 @@ export const OVERLOAD = {
 
 /** Empower: mọi nâng cấp thường được cộng chừng này cấp, kể cả nâng cấp chưa chọn lần nào. */
 export const EMPOWER = { levels: 3 };
+
+/** Inspiration: tung chiêu nhanh hơn chút, và tung đủ số lần thì nhận một tầng Cảm hứng. */
+export const INSPIRE = {
+  /** Tốc độ tung chiêu tăng thêm, nhân sau thẻ nâng cấp. */
+  haste: 0.1,
+  /** Số lần tung chiêu cho mỗi tầng. */
+  every: 30,
+  stacks: 5,
+  /** Số giây tồn tại, tính lại từ đầu mỗi khi nhận thêm tầng. */
+  life: 10,
+  /** Tỉ lệ chí mạng và sát thương phép cộng thêm mỗi tầng. */
+  crit: 0.08,
+  spell: 0.05,
+};
 
 /** Số thẻ mỗi lần lên cấp, và xác suất ra của từng thẻ độc nhất chưa nhận. */
 export const DRAFT = { cards: 3, uniqueChance: 0.15 };

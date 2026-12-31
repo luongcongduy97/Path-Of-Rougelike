@@ -33,6 +33,9 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 | 17 | Ngọc hỗ trợ Overloaded Intensity, chỉ rớt khi đã có ngọc liên quan đến Intensity (chi tiết bên dưới) | Xong |
 | 18 | Ngọc Empower (chi tiết bên dưới) | Xong |
 | 19 | Quái trâu hơn (yêu cầu sau khi có Empower) | Xong, chờ chủ dự án chơi thử nhận xét |
+| 20 | Boss rơi ngọc ngẫu nhiên, nhưng Overloaded Intensity phải rơi sau Pinpoint | Xong |
+| 21 | Ngọc Inspiration (chi tiết bên dưới) | Xong |
+| 22 | Chia sát thương thành 2 loại: vật lý và phép. Ethereal Knives là sát thương vật lý | Xong |
 
 **Ethereal Knives, theo lời chủ dự án:**
 
@@ -63,6 +66,12 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 
 **Empower, theo lời chủ dự án:** khi mang vào, tất cả nâng cấp kỹ năng thông thường tăng 3 cấp. Ví dụ đang có một nâng cấp tối đa 15, thêm Empower thì thành 18.
 
+**Inspiration, theo lời chủ dự án:**
+
+- Tăng ít tốc độ tung chiêu.
+- Tung chiêu 30 lần thì tích một Inspiration Charge, tối đa 5, tồn tại 10 giây.
+- Mỗi tầng: +8% tỉ lệ chí mạng và +5% sát thương phép. Đủ 5 tầng: +40% tỉ lệ chí mạng và +25% sát thương phép.
+
 Bản đầu tiên yêu cầu kỹ năng có 20 cấp, mỗi cấp tự thêm 1 dao. Yêu cầu 10 và 11 đã thay cho cách đó.
 
 ## 2. Những điều Claude tự quyết
@@ -85,7 +94,7 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 - Lên cấp hồi 15 máu và đẩy lùi quái xung quanh. Máu tự hồi chậm.
 - Quái chia thành 4 loại. Boss tên Cốt Vương.
 - Hạ boss là thắng, sau đó có thể chơi vô tận.
-- Pinpoint tự gắn vào Ethereal Knives vì mới có một kỹ năng. Ngọc rơi ở chỗ boss chết, nằm trong cột sáng 0,9 giây rồi tự bay về nhân vật. Chơi lại từ đầu thì mất. Mỗi boss rơi nhiều nhất một viên, là viên đầu tiên chưa có theo thứ tự Pinpoint, Overloaded Intensity, Empower. Đủ cả ba thì boss không rơi ngọc nữa.
+- Pinpoint tự gắn vào Ethereal Knives vì mới có một kỹ năng. Ngọc rơi ở chỗ boss chết, nằm trong cột sáng 0,9 giây rồi tự bay về nhân vật. Chơi lại từ đầu thì mất. Mỗi boss rơi đúng một viên trong số chưa có, các viên đủ điều kiện có cơ hội như nhau. Đủ cả bốn thì boss không rơi ngọc nữa.
 - Sát thương của Pinpoint nhân sau thẻ nâng cấp: 0,9 × (1 + 0,2 × số tầng), tức 90%, 108%, 126%, 144% khi có 0, 1, 2, 3 tầng.
 - Lượt phóng dùng số tầng đang có rồi mới tích thêm. Đứng yên từ đầu thì các lượt lần lượt thêm 3, 2, 1, 0 dao.
 - Đứng yên là không bấm di chuyển. Đứng yên không làm mất tầng, kể cả khi không có mục tiêu. Các quãng di chuyển ngắn được cộng dồn cho đủ 0,5 giây; phóng một lượt khi đứng yên thì đếm lại từ đầu.
@@ -94,9 +103,13 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 - Số tầng Cường độ đã mất được nhớ mãi, không hết hạn. Chỉ tính từ lúc có ngọc.
 - Tháo Pinpoint thì Overloaded Intensity cũng tháo theo, và gắn Overloaded Intensity thì tự gắn Pinpoint, vì viên sau vô dụng nếu thiếu viên trước. Chuyện này chỉ xảy ra trong bảng chỉnh nâng cấp.
 - Empower cộng cho cả nâng cấp chưa chọn lần nào (0 thành 3), vì chủ dự án nói "tất cả". Thẻ độc nhất không được cộng. Phần cộng nằm ngoài giới hạn, nên có ngọc rồi vẫn chọn thẻ được đủ 15 lần. Thẻ và bảng chỉnh ghi số lần đã chọn kèm "+3", còn giá trị là giá trị thật.
+- Inspiration: "tăng ít" được chọn là +10%, nhân sau thẻ tốc độ tung chiêu. "+8% tỉ lệ chí mạng" cộng thẳng như thẻ chí mạng (12% lên 20%), tổng không quá 100%.
+- 10 giây của Cảm hứng cũng là đồng hồ chung, tính lại khi nhận thêm tầng. Số lần tung chiêu đã đếm không hết hạn, chỉ tính từ lúc có ngọc.
+- Ethereal Knives là vật lý nên không hưởng phần sát thương phép của Inspiration. Bảng công dụng của ngọc có ghi rõ, và dòng đó tự mất nếu chiêu đổi thành sát thương phép.
+- Thẻ "Sát thương" ghi rõ là sát thương vật lý, vì nó là nâng cấp của riêng Ethereal Knives. Quái chưa có kháng vật lý hay kháng phép.
 - Quái trâu hơn bằng hai cách: tăng máu gốc, và máu quái thường nhân thêm theo thời gian. Đầu trận giữ gần như cũ, vì tăng ngay từ đầu thì nhân vật chỉ có 1 dao giết không kịp, thiếu kinh nghiệm và sân ngập quái. Để bù lại, quái ra thưa hơn khoảng một phần năm và lên cấp cần ít kinh nghiệm hơn, nên tốc độ lên cấp vẫn như trước.
 - Chưa có kỹ năng thứ hai.
-- Mặc định là tiếng Việt. Tên dịch: Con đường Rougelike, Phi Đao Hư Ảo (Ethereal Knives), Vòng Lưỡi Đao (Ring of Blades), Lưỡi Đao Lưu Lại (Lingering Blades), Ngọc Nhất Điểm (Pinpoint), Cường độ (Intensity), Ngọc Cường Độ Quá Tải (Overloaded Intensity, gọi tắt số tầng là Quá tải), Ngọc Cường Hoá (Empower). Tên boss bản tiếng Anh là Bone King.
+- Mặc định là tiếng Việt. Tên dịch: Con đường Rougelike, Phi Đao Hư Ảo (Ethereal Knives), Vòng Lưỡi Đao (Ring of Blades), Lưỡi Đao Lưu Lại (Lingering Blades), Ngọc Nhất Điểm (Pinpoint), Cường độ (Intensity), Ngọc Cường Độ Quá Tải (Overloaded Intensity, gọi tắt số tầng là Quá tải), Ngọc Cường Hoá (Empower), Ngọc Cảm Hứng (Inspiration, số tầng gọi là Cảm hứng). Tên boss bản tiếng Anh là Bone King.
 
 ## 3. Vòng chơi
 
@@ -104,13 +117,13 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 2. Quái đông dần. Nhân vật tự phóng dao, người chơi né và nhặt kinh nghiệm.
 3. Lên cấp: thời gian chùng xuống rồi dừng hẳn, hiện 3 thẻ. Chọn xong thời gian trôi lại dần. Lên nhiều cấp một lúc thì chọn lần lượt.
 4. Phút 2:30 boss trồi lên. Trong lúc có boss, quái thường chỉ còn sinh 12% nhịp bình thường.
-5. Hạ boss: xoá hết đạn, hút toàn bộ kinh nghiệm về, ngọc hỗ trợ rơi ra và bay về nhân vật (boss đầu là Pinpoint, thứ hai là Overloaded Intensity, thứ ba là Empower), hiện bảng thắng kèm công dụng của ngọc vừa nhận. Chọn **Chơi vô tận** hoặc **Chơi lại từ đầu**.
+5. Hạ boss: xoá hết đạn, hút toàn bộ kinh nghiệm về, ngọc hỗ trợ rơi ra và bay về nhân vật (ngẫu nhiên một viên chưa có), hiện bảng thắng kèm công dụng của ngọc vừa nhận. Chọn **Chơi vô tận** hoặc **Chơi lại từ đầu**.
 6. Chơi vô tận: boss quay lại sau 150 giây kể từ lúc chết, mỗi lần thêm 130% máu gốc.
 7. Hết máu là thua, chơi lại từ đầu. Không lưu tiến trình.
 
 **Điều khiển:** WASD hoặc phím mũi tên; giữ và kéo trên màn hình cảm ứng hoặc bằng chuột. Esc hoặc P để tạm dừng, chuyển tab cũng tự tạm dừng. Chọn thẻ bằng chuột, chạm, phím 1–3, hoặc phím mũi tên rồi Enter.
 
-**Công cụ thử nghiệm** nằm trong bảng tạm dừng: tăng 1 cấp, gọi boss, bất tử, và nút **Chỉnh nâng cấp** mở bảng kéo từng nâng cấp từ 0 tới 15, bật tắt thẻ độc nhất và ba viên ngọc, đặt tối đa hoặc về 0 tất cả. Cùng bảng đó có ngôn ngữ, âm thanh, rung màn hình và hiện FPS.
+**Công cụ thử nghiệm** nằm trong bảng tạm dừng: tăng 1 cấp, gọi boss, bất tử, và nút **Chỉnh nâng cấp** mở bảng kéo từng nâng cấp từ 0 tới 15, bật tắt thẻ độc nhất và bốn viên ngọc, đặt tối đa hoặc về 0 tất cả. Cùng bảng đó có ngôn ngữ, âm thanh, rung màn hình và hiện FPS.
 
 ## 4. Con số hiện tại
 
@@ -118,7 +131,7 @@ Tất cả nằm trong `src/config.ts`, trừ đòn của boss ở `src/sim/boss
 
 **Nhân vật:** 100 máu, tốc độ 188, hồi 0,6 máu mỗi giây, bất tử 0,55 giây sau khi trúng đòn, hút kinh nghiệm trong tầm 105. Vùng trúng đạn chỉ có bán kính 7, được vẽ thành chấm đỏ trên người khi có đạn.
 
-**Ethereal Knives khi chưa nâng cấp:** 1 dao, 0,6 giây một lượt, sát thương 20–28, chí mạng 12% (gấp 1,8), tầm bay và tầm nhắm 380, tốc độ dao 880.
+**Ethereal Knives khi chưa nâng cấp:** 1 dao, 0,6 giây một lượt, sát thương 20–28, chí mạng 12% (gấp 1,8), sát thương vật lý, tầm bay và tầm nhắm 380, tốc độ dao 880.
 
 **Pinpoint so với khi chưa có ngọc:**
 
@@ -138,6 +151,8 @@ Tất cả nằm trong `src/config.ts`, trừ đòn của boss ở `src/sim/boss
 | 3 | +4,5% | +1,5 |
 
 **Empower:** +3 cấp cho sát thương, chí mạng, tốc độ tung chiêu, tốc độ dao, xuyên thấu và thêm dao.
+
+**Inspiration:** +10% tốc độ tung chiêu. Cứ 30 lần tung chiêu được 1 tầng Cảm hứng, tối đa 5, kéo dài 10 giây. Mỗi tầng +8% tỉ lệ chí mạng và +5% sát thương phép.
 
 **Kinh nghiệm từ cấp L lên L+1:** làm tròn của 3 + 1,2L + 0,12L².
 
@@ -182,6 +197,7 @@ Khi nổi giận, thời gian đi bộ còn 60% và đi nhanh hơn 35%.
 | Trắng ngà `#efe4ca` | Xương |
 | Vàng `#e9b95a` | Trang sức, số chí mạng, chi tiết giao diện, ngọc Overloaded Intensity và Quá tải (vì tăng chí mạng) |
 | Tím `#b58cff` | Ngọc Empower và phần +3 cấp của nó |
+| Ngọc lục `#4fe8b6` | Ngọc Inspiration và Cảm hứng |
 
 **Nhân vật:** nữ, tóc đỏ buộc đuôi ngựa dài, mắt xanh ngọc, giáp da tím than viền vàng, dải lụa xanh ngọc ở hông, mỗi tay một găng vuốt ba lưỡi. Luôn quay mặt về kẻ địch gần nhất; rút lui thì chân chạy lùi.
 
@@ -190,6 +206,8 @@ Khi nổi giận, thời gian đi bộ còn 60% và đi nhanh hơn 35%.
 **Cường độ:** ba tinh thể nhỏ xếp vòng cung dưới chân nhân vật, sáng lên khi tích được tầng. Đang di chuyển thì tinh thể trên cùng vơi dần rồi tắt. Càng nhiều tầng thì dao càng to. Dãy chỉ số dưới thanh máu cũng hiện số tầng, cùng số dao và sát thương thật lúc đó.
 
 **Quá tải:** tia sét vàng xếp vòng ngoài các tinh thể Cường độ, chỉ hiện khi có tầng, nhỏ dần theo thời gian còn lại và nhấp nháy khi sắp hết. Người nhân vật bốc tàn lửa vàng, càng nhiều tầng càng dày. Ở dãy chỉ số, vạch dưới đáy ô ngọc cho biết đã mất bao nhiêu trong 6 tầng Cường độ cần thiết.
+
+**Cảm hứng:** đốm lửa ngọc lục xếp vòng cung trên đầu nhân vật, nhỏ dần theo thời gian và nhấp nháy khi sắp hết. Vạch dưới đáy ô ngọc đếm số lần tung chiêu trên đường tới tầng kế tiếp.
 
 **Phông chữ:** Grenze Gotisch cho tiêu đề, Be Vietnam Pro cho phần còn lại. Cả hai có tiếng Việt và được đóng gói sẵn.
 
@@ -235,9 +253,11 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 **Thêm một nâng cấp:** khai báo ở `config.ts` (`UpgradeId`, `UPGRADES`), tính vào `knifeStats` và danh sách bốc thẻ trong `skill.ts`, thêm chữ ở `text.ts`, hình ở `icons.ts`, ô chỉ số ở `hud.ts`. Bảng chỉnh nâng cấp tự có thêm dòng mới.
 
-**Ngọc hỗ trợ nằm ở đâu:** con số ở `PINPOINT`, `OVERLOAD` và `EMPOWER` trong `config.ts`, tính vào `knifeStats` trong `skill.ts`; rơi, nhặt, tích và mất tầng ở `game.ts` (`dropGems`, `updateGems`, `updateSkill`, `updateIntensity`, `loseIntensity`). Ngọc nào đang gắn thì xem `game.supports`. Lấy chỉ số đang dùng thật qua `game.stats`, đừng gọi `knifeStats(upgrades)` vì sẽ thiếu phần của ngọc. `game.upgrades` là số lần đã chọn (dùng cho giới hạn 15 và việc bốc thẻ), `game.levels` là cấp thật sau Empower (dùng để tính và hiển thị giá trị).
+**Ngọc hỗ trợ nằm ở đâu:** con số ở `PINPOINT`, `OVERLOAD`, `EMPOWER` và `INSPIRE` trong `config.ts`, tính vào `knifeStats` trong `skill.ts`; rơi, nhặt, tích và mất tầng ở `game.ts` (`pickSupport`, `updateGems`, `updateSkill`, `updateIntensity`, `loseIntensity`, `countCast`, `updateBuffs`). Ngọc nào đang gắn thì xem `game.supports`. Lấy chỉ số đang dùng thật qua `game.stats`, đừng gọi `knifeStats(upgrades)` vì sẽ thiếu phần của ngọc. `game.upgrades` là số lần đã chọn (dùng cho giới hạn 15 và việc bốc thẻ), `game.levels` là cấp thật sau Empower (dùng để tính và hiển thị giá trị).
 
-**Thêm một ngọc hỗ trợ:** thêm vào `SupportId` và `SUPPORT_IDS` ở `config.ts` (thứ tự trong danh sách là thứ tự rơi), con số và cách tính như trên, chữ ở `text.ts` (`supports`), hình ở `icons.ts` và `art-fx.ts`, màu ở `GLOW` trong `view.ts`, ô chỉ số ở `hud.ts`. Bảng chỉnh nâng cấp, bảng tạm dừng và bảng thắng tự có thêm.
+**Thêm một ngọc hỗ trợ:** thêm vào `SupportId` và `SUPPORT_IDS` ở `config.ts` (thêm vào `SUPPORT_NEEDS` nếu chỉ được rơi sau một viên khác), con số và cách tính như trên, chữ ở `text.ts` (`supports`), hình ở `icons.ts` và `art-fx.ts`, màu ở `GLOW` trong `view.ts`, ô chỉ số ở `hud.ts`. Bảng chỉnh nâng cấp, bảng tạm dừng và bảng thắng tự có thêm.
+
+**Loại sát thương:** `SKILL.type` là `'physical'` hoặc `'spell'`. Phần tăng riêng cho một loại nằm ở `typeBonus` trong `skill.ts`, và chữ trong `text.ts` tự đổi theo loại. Thêm chiêu phép thì chỉ cần gọi `typeBonus('spell', ...)` là hưởng Inspiration.
 
 **Khi thêm kỹ năng dịch chuyển:** nếu `player.intensity > 0` thì gọi `loseIntensity(player.intensity)`, rồi đặt `player.drain = 0`. Vậy là mất sạch Cường độ, và số đã mất được tính cho Overloaded Intensity như yêu cầu.
 
@@ -245,27 +265,37 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 ## 7. Tình trạng
 
-**Đã kiểm tra:** 40 test luật chơi đều đạt. Ba viên ngọc đã thử trong trình duyệt từ lúc rơi, nhặt, tích tầng tới mất tầng, và trong ván bot chơi dài 16 phút thì rơi đúng thứ tự Pinpoint, Overloaded Intensity, Empower. Thanh máu trùm không đè lên dãy chỉ số ở mọi bề ngang từ 320 tới 1600. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Khi nâng tối đa tốc độ tung chiêu và số dao, có cả hai thẻ độc nhất và khoảng 240 dao nằm trên sân, phần tính toán vẫn khoảng 1 ms mỗi khung hình.
+**Đã kiểm tra:** 45 test luật chơi đều đạt. Bốn viên ngọc đã thử trong trình duyệt từ lúc rơi, nhặt, tích tầng tới mất tầng. Rơi ngẫu nhiên thử trên 150 ván giả lập: ra đủ mọi thứ tự hợp lệ, không ván nào Overloaded Intensity ra trước Pinpoint. Thanh máu trùm không đè lên dãy chỉ số ở mọi bề ngang từ 320 tới 1600. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Khi nâng tối đa tốc độ tung chiêu và số dao, có cả hai thẻ độc nhất và khoảng 240 dao nằm trên sân, phần tính toán vẫn khoảng 1 ms mỗi khung hình.
 
-**Độ trâu trước và sau yêu cầu 19,** đo bằng cùng một bot chọn thẻ ngẫu nhiên, mỗi ván 8 phút (bản cũ 12 ván, bản mới 24 ván):
+**Độ trâu trước và sau yêu cầu 19,** đo bằng cùng một bot chọn thẻ ngẫu nhiên, mỗi ván 8 phút (bản cũ 12 ván, bản mới 48 ván, đã có rơi ngọc ngẫu nhiên):
 
 | | Trước | Sau |
 | --- | --- | --- |
-| Số dao để hạ một con, nửa phút đầu | 1,0 | 1,1 |
-| Phút 1:40 tới 2:30 | 1,2 | 1,7 |
-| Phút 4 tới 5:30 | 1,1 | 2,5 |
-| Phút 5:30 tới 8 | 1,1 | 2,9 |
-| Thời gian hạ boss đầu (mức giữa) | 55 giây | 86 giây |
-| Thời gian hạ boss thứ hai (mức giữa) | 29 giây | 59 giây |
+| Số dao để hạ một con, nửa phút đầu | 1,0 | 1,2 |
+| Phút 1:40 tới 2:30 | 1,2 | 1,8 |
+| Phút 4 tới 5:30 | 1,1 | 2,3 |
+| Phút 5:30 tới 8 | 1,1 | 2,5 |
+| Thời gian hạ boss đầu (mức giữa) | 55 giây | 85 giây |
+| Thời gian hạ boss thứ hai (mức giữa) | 29 giây | 37 giây |
 | Cấp nhân vật lúc boss đầu ra | 15 | 15 |
 
-Bot không chết ván nào ở cả hai bản. 4 trong 24 ván bản mới bot không hạ kịp boss đầu trước phút 8, vì nó luôn bỏ chạy và chọn thẻ bừa.
+Boss thứ hai từng là 59 giây khi boss đầu luôn rơi Pinpoint; giờ nhanh hơn vì boss đầu có thể rơi Empower. Bot không chết ván nào ở cả hai bản. 6 trong 48 ván bản mới bot không hạ kịp boss đầu trước phút 8, vì nó luôn bỏ chạy và chọn thẻ bừa.
 
 **Điểm cân bằng đã biết:** thêm dao và tốc độ tung chiêu là hai thẻ mạnh nhất. Chỉ dồn sát thương, chí mạng hoặc tốc độ dao mà ít dao thì dễ bị quái tràn ngập. Vì tầm bay bị chặn ở mép màn hình, tốc độ dao chỉ tăng tầm được vài lần nâng đầu, sau đó chỉ còn giúp dao tới đích nhanh hơn. Trên điện thoại dọc, tầm bay theo chiều ngang ngắn hơn máy tính.
 
 **Pinpoint:** bot né liên tục nên hơn 90% thời gian ở 0 tầng, tức là gần như chỉ hưởng phần thêm 3 dao. Với một mục tiêu như boss thì 3 tầng luôn hơn, vì mỗi lượt mục tiêu chỉ dính một dao. Với đám đông, tổng sát thương của 0 tầng cao hơn khi chưa có ngọc mà dưới 5 dao, từ trên 5 dao thì 3 tầng cao hơn.
 
 **Overloaded Intensity:** đủ 3 tầng thì sát thương trung bình tăng khoảng 26% khi chưa nâng chí mạng, và khoảng 47% khi thẻ chí mạng đã tối đa. Muốn giữ được phải luân phiên đứng yên khoảng 2 giây rồi chạy 1,5 giây, nên hợp với lối chơi dừng rồi né.
+
+**Inspiration cần tung chiêu nhanh mới cộng dồn được.** 30 lần trong 10 giây là trên 3 lần mỗi giây, còn ban đầu chỉ có 1,8 lần mỗi giây (đã tính +10% của ngọc). Đo với một mục tiêu luôn trong tầm:
+
+| Số lần nâng tốc độ tung chiêu | Kết quả |
+| --- | --- |
+| 0 tới 6 (có Empower: 0 tới 3) | Không bao giờ quá 1 tầng, trung bình 0,6 tới 0,9 tầng |
+| 7 (có Empower: 4) | Đủ 5 tầng sau 48 giây rồi giữ được |
+| 15 | Đủ 5 tầng sau 33 giây |
+
+Ngừng phóng dao vì không còn mục tiêu trong tầm cũng dễ làm mất hết tầng.
 
 **Chưa kiểm tra:**
 
@@ -279,6 +309,7 @@ Bot không chết ván nào ở cả hai bản. 4 trong 24 ván bản mới bot 
 
 Mới nhất ở trên. Mỗi dòng ghi điều đã đổi và lý do.
 
+- **31/12/2026:** Boss rơi ngọc ngẫu nhiên. Thêm ngọc Inspiration và hai loại sát thương. Sửa nhịp tung chiêu trước đây bị làm tròn theo khung hình, làm hao bớt tốc độ tung chiêu. Bảng chỉnh nâng cấp xếp các nút gạt thành hai cột.
 - **31/12/2026:** Quái trâu hơn theo yêu cầu: trước đó gần như một dao chết một con suốt ván. Giảm nhịp sinh quái và lượng kinh nghiệm cần để lên cấp cho cân lại.
 - **31/12/2026:** Thêm ngọc Empower, giới hạn nâng cấp thường từ 20 xuống 15.
 - **31/12/2026:** Overloaded Intensity đủ 3 tầng cộng 4,5% tỉ lệ chí mạng thay vì 4,2%, theo chủ dự án chốt.

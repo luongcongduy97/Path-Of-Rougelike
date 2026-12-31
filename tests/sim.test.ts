@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BOSS, DRAFT, EMPOWER, ENEMIES, LINGER, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPAWN, UPGRADES, xpToNext, type UpgradeId } from '../src/config.ts';
+import { BOSS, DRAFT, EMPOWER, ENEMIES, INSPIRE, LINGER, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPAWN, SUPPORT_IDS, UPGRADES, xpToNext, type SupportId, type UpgradeId } from '../src/config.ts';
 import { Game, mulberry32, type Enemy, type Listener } from '../src/sim/game.ts';
-import { draftCards, fanAngles, knifeStats, noUpgrades, picksLeft, ringAngles } from '../src/sim/skill.ts';
+import { draftCards, fanAngles, knifeStats, noUpgrades, picksLeft, ringAngles, typeBonus } from '../src/sim/skill.ts';
 
 const quiet = (over: Partial<Listener> = {}): Listener =>
   ({
-    cast() {}, hit() {}, kill() {}, knifeGone() {}, gem() {}, level() {}, upgrade() {}, support() {}, intensity() {}, overload() {}, hurt() {}, playerDead() {},
+    cast() {}, hit() {}, kill() {}, knifeGone() {}, gem() {}, level() {}, upgrade() {}, support() {}, intensity() {}, overload() {}, inspire() {}, hurt() {}, playerDead() {},
     shoot() {}, rise() {}, bossRoar() {}, bossSlam() {}, bossPhase() {}, ...over,
   });
 
 /** Game đứng yên, không tự sinh quái, để đặt tình huống bằng tay. */
-function arena(on: Partial<Listener> = {}, knives = 1): Game {
-  const g = new Game(quiet(on), 7);
+function arena(on: Partial<Listener> = {}, knives = 1, seed = 7): Game {
+  const g = new Game(quiet(on), seed);
   g.running = true;
   g.godMode = true;
   g.upgrades.knives = knives - 1;
@@ -406,25 +406,40 @@ test('Pinpoint: cứ 0,5 giây di chuyển mất 1 tầng, đứng yên thì kh�
   assert.equal(g.player.intensity, 1);
 });
 
-test('boss rơi Pinpoint trước, có rồi mới rơi Overloaded Intensity, rồi tới Empower, đủ cả thì thôi', () => {
-  const got: string[] = [];
-  const g = arena({ support: (id) => got.push(id) });
-  const slay = () => {
+/** Hạ lần lượt `n` boss, trả về ngọc rơi ra từ mỗi con. */
+function slay(n: number, seed: number): { g: Game; drops: (SupportId | null)[] } {
+  const got: SupportId[] = [];
+  const g = arena({ support: (id) => got.push(id) }, 1, seed);
+  const drops: (SupportId | null)[] = [];
+  for (let k = 0; k < n; k++) {
     g.spawnBoss();
     Object.assign(g.boss!, { rise: 0, hp: 1, x: g.player.x + 200, y: g.player.y });
     for (let i = 0; i < 60 && g.boss; i++) g.update(DT);
     assert.equal(g.boss, null);
-    const dropped = g.gems.filter((x) => x.support).map((x) => x.support);
+    const down = g.gems.filter((x) => x.support);
+    assert.ok(down.length <= 1);
+    drops.push(down[0]?.support ?? null);
     for (let i = 0; i < 180; i++) g.update(DT);
-    return dropped;
-  };
-  assert.deepEqual(slay(), ['pinpoint']);
-  assert.deepEqual(g.supports, { pinpoint: true, overload: false, empower: false });
-  assert.deepEqual(slay(), ['overload']);
-  assert.deepEqual(slay(), ['empower']);
-  assert.deepEqual(g.supports, { pinpoint: true, overload: true, empower: true });
-  assert.deepEqual(slay(), []);
-  assert.deepEqual(got, ['pinpoint', 'overload', 'empower']);
+  }
+  assert.deepEqual(got, drops.filter((x) => x));
+  return { g, drops };
+}
+
+test('boss rơi ngọc ngẫu nhiên, không trùng, Overloaded Intensity luôn sau Pinpoint', () => {
+  const first: Record<string, number> = {};
+  const orders = new Set<string>();
+  for (let seed = 1; seed <= 150; seed++) {
+    const { g, drops } = slay(SUPPORT_IDS.length + 1, seed);
+    assert.equal(drops.pop(), null, 'đủ ngọc rồi thì không rơi nữa');
+    assert.deepEqual([...drops].sort(), [...SUPPORT_IDS].sort());
+    assert.ok(drops.indexOf('overload') > drops.indexOf('pinpoint'), drops.join());
+    assert.ok(SUPPORT_IDS.every((id) => g.supports[id]));
+    first[drops[0]!] = (first[drops[0]!] ?? 0) + 1;
+    orders.add(drops.join());
+  }
+  assert.deepEqual(Object.keys(first).sort(), ['empower', 'inspire', 'pinpoint']);
+  for (const n of Object.values(first)) assert.ok(n > 30, JSON.stringify(first));
+  assert.equal(orders.size, 12); // 4! thứ tự, một nửa có Pinpoint trước Overloaded Intensity
 });
 
 /** Gắn cả hai ngọc rồi làm mất `lost` tầng Cường độ bằng cách di chuyển thật, không phóng dao xen giữa. */
@@ -485,7 +500,7 @@ test('Overloaded Intensity: chỉ có Pinpoint thì mất Cường độ không 
   g.setSupport('overload', true);
   g.player.overload = 2;
   g.setSupport('pinpoint', false);
-  assert.deepEqual(g.supports, { pinpoint: false, overload: false, empower: false });
+  assert.deepEqual(g.supports, { pinpoint: false, overload: false, empower: false, inspire: false });
   assert.equal(g.player.overload, 0);
 });
 
@@ -547,4 +562,67 @@ test('quái trâu dần theo thời gian, boss trâu dần theo số lần quay 
   g.bossesKilled = 2;
   g.spawnBoss();
   assert.equal(g.boss!.hp, Math.round(ENEMIES.boss.hp * (1 + 2 * BOSS.hpGrowth)));
+});
+
+/** Gắn Inspiration, đặt một mục tiêu bất tử trong tầm. */
+function inspired(haste: number, on: Partial<Listener> = {}) {
+  const g = arena(on);
+  g.upgrades.haste = haste;
+  g.setSupport('inspire', true);
+  g.spawn('walker', 150, 0);
+  Object.assign(g.enemies[0], { hp: 1e9, speed: 0, mass: 1e9 });
+  return g;
+}
+
+test('Inspiration: mỗi 30 lần tung chiêu được 1 tầng, tối đa 5', () => {
+  let casts = 0;
+  const gained: [number, number][] = [];
+  const g = inspired(15, { cast: () => casts++, inspire: (n, up) => up && gained.push([casts, n]) });
+  while (casts < 210) g.update(DT);
+  assert.deepEqual(gained, [[30, 1], [60, 2], [90, 3], [120, 4], [150, 5], [180, 5], [210, 5]]);
+});
+
+test('Inspiration: tầng tồn tại 10 giây kể từ lần nhận gần nhất', () => {
+  const g = inspired(15);
+  while (g.player.charges < 2) g.update(DT);
+  g.enemies.length = 0; // hết mục tiêu nên không tung chiêu thêm
+  for (let i = 0; i < 9.8 * 60; i++) g.update(DT);
+  assert.equal(g.player.charges, 2);
+  for (let i = 0; i < 0.4 * 60; i++) g.update(DT);
+  assert.equal(g.player.charges, 0);
+});
+
+test('Inspiration: mỗi tầng +8% tỉ lệ chí mạng, đủ 5 là +40%; tung chiêu nhanh hơn 10%', () => {
+  const g = arena();
+  const bare = g.stats;
+  g.setSupport('inspire', true);
+  near(bare.interval / g.stats.interval, 1 + INSPIRE.haste);
+  for (let n = 0; n <= INSPIRE.stacks; n++) {
+    g.player.charges = n;
+    near(g.stats.critChance - bare.critChance, 0.08 * n);
+  }
+});
+
+test('sát thương phép chỉ tăng cho chiêu phép; Ethereal Knives là vật lý nên không đổi', () => {
+  assert.equal(SKILL.type, 'physical');
+  for (let n = 0; n <= 5; n++) {
+    near(typeBonus('spell', n), 1 + 0.05 * n);
+    assert.equal(typeBonus('physical', n), 1);
+  }
+  const g = arena();
+  const before = g.stats.damage;
+  g.setSupport('inspire', true);
+  g.player.charges = 5;
+  assert.equal(g.stats.damage, before);
+});
+
+test('nhịp tung chiêu không bị làm tròn theo khung hình: 30 và 144 khung hình mỗi giây ra như nhau', () => {
+  const count = (fps: number) => {
+    let casts = 0;
+    const g = inspired(9, { cast: () => casts++ });
+    for (let i = 0; i < fps * 20; i++) g.update(1 / fps);
+    return casts;
+  };
+  const want = 20 / arena().stats.interval * 1.9 * 1.1;
+  for (const fps of [30, 60, 144]) assert.ok(Math.abs(count(fps) - want) <= 2, `${fps}: ${count(fps)} so với ${want}`);
 });
