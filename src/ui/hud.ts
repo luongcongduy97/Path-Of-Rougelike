@@ -1,7 +1,7 @@
-import { PINPOINT, PLAYER, SKILL, UPGRADES, xpToNext, type UpgradeId } from '../config.ts';
+import { OVERLOAD, PINPOINT, PLAYER, SKILL, UPGRADES, xpToNext, type SupportId, type UpgradeId } from '../config.ts';
 import { approach } from '../gfx/ease.ts';
 import type { Game } from '../sim/game.ts';
-import { ICONS, PINPOINT_ICON } from './icons.ts';
+import { ICONS, SUPPORT_ICONS } from './icons.ts';
 import { t } from './text.ts';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -54,6 +54,11 @@ export class Hud {
   private readonly kills = new Text('killCount');
   private bossOn = false;
 
+  constructor() {
+    const perks = $('perks');
+    new ResizeObserver(() => $('boss').style.setProperty('--under', `${perks.getBoundingClientRect().bottom}px`)).observe(perks);
+  }
+
   update(g: Game, dt: number): void {
     const p = g.player;
     this.hp.to(p.hp / PLAYER.hp, dt);
@@ -86,12 +91,12 @@ export class Hud {
     restart($('rank'), 'pulse');
   }
 
-  /** Dãy chỉ số kỹ năng dưới thanh máu, tính cả Pinpoint. `fresh` là thứ vừa nhận. */
-  perks({ upgrades: u, stats: s, pinpoint, player }: Game, fresh?: UpgradeId | 'pinpoint'): void {
+  /** Dãy chỉ số kỹ năng dưới thanh máu, tính cả ngọc hỗ trợ. `fresh` là thứ vừa nhận. */
+  perks({ upgrades: u, stats: s, supports, player: p }: Game, fresh?: UpgradeId | SupportId): void {
     const plus = (x: number) => `${x < 0 ? '−' : '+'}${Math.round(Math.abs(x) * 100)}%`;
     const chips: [UpgradeId, string][] = [['knives', String(s.knives)]];
-    if (u.damage || pinpoint) chips.push(['damage', plus(s.damage - 1)]);
-    if (u.crit) chips.push(['crit', `${Math.round(s.critChance * 100)}%`]);
+    if (u.damage || supports.pinpoint) chips.push(['damage', plus(s.damage - 1)]);
+    if (u.crit || supports.overload) chips.push(['crit', `${t.num(s.critChance * 100)}%<small>×${t.num(s.critMultiplier)}</small>`]);
     if (u.haste) chips.push(['haste', plus(SKILL.interval / s.interval - 1)]);
     if (u.speed) chips.push(['speed', plus(s.speed / SKILL.speed - 1)]);
     if (u.pierce) chips.push(['pierce', String(s.pierce)]);
@@ -99,10 +104,13 @@ export class Hud {
     if (u.linger) chips.push(['linger', '']);
     const pulse = (id: string) => (id === fresh ? 'pulse' : '');
     const html = chips.map(([id, v]) => `<span class="${UPGRADES[id].unique ? 'unique' : ''} ${pulse(id)}">${ICONS[id]}${v}</span>`);
-    if (pinpoint) {
-      const stacks = Array.from({ length: PINPOINT.stacks }, (_, i) => `<i class="${i < player.intensity ? 'on' : ''}"></i>`);
-      html.push(`<span class="support ${pulse('pinpoint')}">${PINPOINT_ICON}${stacks.join('')}</span>`);
-    }
+    const support = (id: SupportId, have: number, max: number, extra = '') => {
+      const stacks = Array.from({ length: max }, (_, i) => `<i class="${i < have ? 'on' : ''}"></i>`);
+      html.push(`<span class="support ${id} ${pulse(id)}">${SUPPORT_ICONS[id]}${stacks.join('')}${extra}</span>`);
+    };
+    if (supports.pinpoint) support('pinpoint', p.intensity, PINPOINT.stacks);
+    // Vạch dưới đáy: đã mất bao nhiêu tầng Cường độ trên đường tới tầng Quá tải kế tiếp
+    if (supports.overload) support('overload', p.overload, OVERLOAD.stacks, `<u style="width:${(p.spilled / OVERLOAD.every) * 100}%"></u>`);
     $('perks').innerHTML = html.join('');
   }
 

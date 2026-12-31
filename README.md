@@ -43,7 +43,7 @@ Lệnh này tạo `dist/index.html`. Bấm đúp vào tệp đó là chơi đư�
 - **Tạm dừng:** Esc hoặc P. Trong bảng tạm dừng có công cụ thử nghiệm: tăng cấp, gọi trùm, bất tử, và **Chỉnh nâng cấp** để đặt tay từng nâng cấp.
 - **Lên cấp:** chọn một thẻ nâng cấp bằng chuột, ngón tay, phím 1, 2, 3 hoặc phím mũi tên rồi Enter.
 - **Ngôn ngữ:** chọn Tiếng Việt hoặc English ở màn hình đầu hoặc trong bảng tạm dừng.
-- Trùm Cốt Vương xuất hiện ở phút 2:30. Hạ trùm thì nhận được Ngọc Nhất Điểm (Pinpoint): thêm 3 dao, và đứng yên phóng dao thì dồn sức vào ít dao hơn nhưng mạnh hơn. Chọn **Chơi vô tận** để dùng tiếp.
+- Trùm Cốt Vương xuất hiện ở phút 2:30. Hạ trùm thì nhận được Ngọc Nhất Điểm (Pinpoint): thêm 3 dao, và đứng yên phóng dao thì dồn sức vào ít dao hơn nhưng mạnh hơn. Chọn **Chơi vô tận** để dùng tiếp. Trùm kế tiếp rơi Ngọc Cường Độ Quá Tải (Overloaded Intensity): mất Cường độ khi di chuyển thì tăng chí mạng.
 
 ## Tài liệu thiết kế
 

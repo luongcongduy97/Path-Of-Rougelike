@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { LINGER, PINPOINT, SKILL, UPGRADES, type UpgradeId } from '../config.ts';
+import { LINGER, OVERLOAD, PINPOINT, SKILL, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
 import { SLAM } from '../sim/boss.ts';
 import type { Blade, Enemy, Game, Gem, Knife, Listener } from '../sim/game.ts';
 import type { KnifeStats } from '../sim/skill.ts';
@@ -17,6 +17,9 @@ import { HERO_CHEST, HeroRig } from './rig-hero.ts';
 
 /** Độ cao đường bay của dao và đạn so với mặt đất. */
 const FLY = 24;
+
+/** Pinpoint và Cường độ màu xanh băng; Overloaded Intensity và Quá tải màu vàng chí mạng. */
+const GLOW: Record<SupportId, [number, number, number]> = { pinpoint: [0.4, 0.88, 1], overload: [1, 0.76, 0.28] };
 
 type Item =
   | { y: number; kind: 0; ref: Enemy }
@@ -58,6 +61,8 @@ export class View implements Partial<Listener> {
   /** Độ đầy đã làm mượt của từng tầng Cường độ, và độ hiện của cả dãy. */
   private readonly stacks = new Array<number>(PINPOINT.stacks).fill(0);
   private stacksShown = 0;
+  /** Tương tự cho các tầng Quá tải. */
+  private readonly bolts = new Array<number>(OVERLOAD.stacks).fill(0);
   private scale = 1;
   private size = { w: 1, h: 1 };
 
@@ -95,6 +100,7 @@ export class View implements Partial<Listener> {
     this.fx.clear();
     this.trauma = this.hurtGlow = this.stacksShown = 0;
     this.stacks.fill(0);
+    this.bolts.fill(0);
     this.cam.x = g.player.x;
     this.cam.y = g.player.y;
   }
@@ -175,19 +181,27 @@ export class View implements Partial<Listener> {
     if (unique) this.shake(0.4);
   }
 
-  pinpoint(): void {
+  support(id: SupportId): void {
     const p = this.g.player;
-    this.fx.shock(p.x, p.y, 9, 0.8, [0.45, 0.9, 1], 0.7);
-    this.fx.flare(p.x, p.y - HERO_CHEST, 7, 0.7, [0.45, 0.9, 1]);
-    this.fx.burst(p.x, p.y - HERO_CHEST, 34, 520);
+    this.fx.shock(p.x, p.y, 9, 0.8, GLOW[id], 0.7);
+    this.fx.flare(p.x, p.y - HERO_CHEST, 7, 0.7, GLOW[id]);
+    this.fx.burst(p.x, p.y - HERO_CHEST, 34, 520, GLOW[id]);
     this.shake(0.4);
   }
 
   intensity(stacks: number, gained: boolean): void {
     // Tầng vừa đầy, hoặc tầng vừa mất
     const [x, y] = this.stackAt(gained ? stacks - 1 : stacks);
-    if (gained) this.fx.flare(x, y, 1.1 + stacks * 0.3, 0.3, [0.4, 0.88, 1]);
-    this.fx.burst(x, y, gained ? 5 : 3, gained ? 170 : 90);
+    if (gained) this.fx.flare(x, y, 1.1 + stacks * 0.3, 0.3, GLOW.pinpoint);
+    this.fx.burst(x, y, gained ? 5 : 3, gained ? 170 : 90, GLOW.pinpoint);
+  }
+
+  overload(stacks: number, gained: boolean): void {
+    const p = this.g.player;
+    if (!gained) return this.fx.burst(p.x, p.y - HERO_CHEST, 6, 110, GLOW.overload);
+    this.fx.flare(p.x, p.y - HERO_CHEST, 2.4 + stacks * 0.6, 0.4, GLOW.overload);
+    this.fx.burst(p.x, p.y - HERO_CHEST, 8 + stacks * 5, 330, GLOW.overload);
+    this.shake(0.08 * stacks);
   }
 
   hurt(): void {
@@ -379,6 +393,7 @@ export class View implements Partial<Listener> {
     this.fx.drawSlashes(b, p.x, p.y - HERO_CHEST);
     this.fx.drawParticles(b);
     this.drawStacks(b, dt);
+    this.drawBolts(b, dt);
 
     // Đạn của quái luôn nằm trên cùng để dễ nhìn mà né
     for (const n of g.bullets) {
@@ -428,17 +443,39 @@ export class View implements Partial<Listener> {
     b.reset();
   }
 
-  /** Vị trí của tầng Cường độ thứ `i`: xếp thành vòng cung trước chân nhân vật. */
-  private stackAt(i: number): [number, number] {
+  /** Vị trí của tầng thứ `i`: xếp thành vòng cung trước chân nhân vật. Cường độ ở trong, Quá tải ở ngoài. */
+  private stackAt(i: number, count = PINPOINT.stacks, rx = 34, ry = 16): [number, number] {
     const p = this.g.player;
-    const a = Math.PI / 2 + ((PINPOINT.stacks - 1) / 2 - i) * 0.62;
-    return [p.x + Math.cos(a) * 34, p.y + 4 + Math.sin(a) * 16];
+    const a = Math.PI / 2 + ((count - 1) / 2 - i) * 0.62;
+    return [p.x + Math.cos(a) * rx, p.y + 4 + Math.sin(a) * ry];
+  }
+
+  /** Các tầng Quá tải: tia sét nhỏ dần theo thời gian còn lại, sắp hết thì nhấp nháy. */
+  private drawBolts(b: Batch, dt: number): void {
+    const p = this.g.player;
+    const left = p.overloadLeft / OVERLOAD.life;
+    const blink = 1 - 0.45 * smoothstep(2.6, 2, p.overloadLeft) * (0.5 + 0.5 * Math.sin(this.t * 13));
+    for (let i = 0; i < OVERLOAD.stacks; i++) {
+      const want = i < p.overload && !p.dead ? 0.55 + 0.45 * left : 0;
+      const full = (this.bolts[i] += (want - this.bolts[i]) * approach(14, dt));
+      if (full < 0.02) continue;
+      const [x, y] = this.stackAt(i, OVERLOAD.stacks, 44, 33);
+      b.glow = 1;
+      b.tint(...GLOW.overload, 0.7 * full * blink);
+      b.put(this.art.glow, x, y, 0, 0.6 + Math.sin(this.t * 9 + i * 2) * 0.06);
+      b.glow = 0;
+      b.tint(1, 1, 1, blink);
+      b.put(this.art.bolt, x, y, Math.sin(this.t * 7 + i * 2) * 0.06, 0.78 * full);
+    }
+    b.reset();
+    // Tàn lửa vàng bay lên từ người, càng nhiều tầng càng dày
+    if (!p.dead && Math.random() < dt * 7 * p.overload) this.fx.ember(p.x + (Math.random() - 0.5) * 30, p.y - Math.random() * 48, GLOW.overload);
   }
 
   /** Các tầng Cường độ dưới chân. Đang di chuyển thì tầng trên cùng vơi dần rồi mất. */
   private drawStacks(b: Batch, dt: number): void {
-    const { pinpoint, player: p } = this.g;
-    this.stacksShown += ((pinpoint && !p.dead ? 1 : 0) - this.stacksShown) * approach(9, dt);
+    const { supports, player: p } = this.g;
+    this.stacksShown += ((supports.pinpoint && !p.dead ? 1 : 0) - this.stacksShown) * approach(9, dt);
     if (this.stacksShown < 0.01) return;
     for (let i = 0; i < PINPOINT.stacks; i++) {
       const want = i >= p.intensity ? 0 : i === p.intensity - 1 ? 1 - p.drain / PINPOINT.decay : 1;
@@ -472,8 +509,8 @@ export class View implements Partial<Listener> {
   private drawGems(b: Batch, seen: (x: number, y: number, m: number) => boolean): void {
     const { art, t } = this;
     for (const n of this.g.gems) {
-      if (n.pinpoint) this.drawPinpoint(b, n);
-      if (n.pinpoint || !seen(n.x, n.y, 20)) continue;
+      if (n.support) this.drawSupport(b, n, n.support);
+      if (n.support || !seen(n.x, n.y, 20)) continue;
       const born = clamp01(n.age / 0.38);
       const hop = Math.sin(born * Math.PI) * 26;
       const bob = Math.sin(t * 3.4 + n.x) * 1.8 + 6;
@@ -490,8 +527,8 @@ export class View implements Partial<Listener> {
     }
   }
 
-  /** Ngọc Pinpoint vọt lên khỏi xác boss, đứng lơ lửng trong cột sáng rồi bay về nhân vật. */
-  private drawPinpoint(b: Batch, n: Gem): void {
+  /** Ngọc hỗ trợ vọt lên khỏi xác boss, đứng lơ lửng trong cột sáng rồi bay về nhân vật. */
+  private drawSupport(b: Batch, n: Gem, id: SupportId): void {
     const { art, t } = this;
     const born = clamp01(n.age / 0.55);
     const rest = smoothstep(0.3, 0.6, n.age) * (1 - smoothstep(0, 0.22, n.pull));
@@ -499,14 +536,14 @@ export class View implements Partial<Listener> {
     b.alpha = 0.8;
     b.put(art.shadow, n.x, n.y, 0, 0.8, 0.36);
     b.glow = 1;
-    b.tint(0.3, 0.8, 1, 0.6 * rest);
+    b.tint(...GLOW[id], 0.6 * rest);
     b.put(art.beam, n.x, n.y, 0, 2.6, 1.9);
     b.put(art.glow, n.x, n.y, 0, 1.7 * rest, 0.8 * rest);
-    b.tint(0.35, 0.85, 1, 0.85);
+    b.tint(...GLOW[id], 0.85);
     b.put(art.glow, n.x, y, 0, 1.5 + Math.sin(t * 6) * 0.12);
     for (const turn of [0.5, -0.4]) b.put(art.spark, n.x, y, t * turn, 2.4 + Math.sin(t * 7) * 0.3, 0.8);
     b.reset();
-    b.put(art.pinpoint, n.x, y, 0, 1.5 * outBack(clamp01(n.age / 0.3)));
+    b.put(art[id], n.x, y, 0, 1.5 * outBack(clamp01(n.age / 0.3)));
   }
 
   private drawProp(b: Batch, o: Prop): void {

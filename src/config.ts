@@ -56,6 +56,13 @@ export const CRIT_POWER = 0.1;
 /** Dao nằm lại của Lingering Blades: số giây tồn tại và số dao tối đa trên sân. */
 export const LINGER = { life: 3, max: 320 };
 
+/** Ngọc hỗ trợ rơi ra từ boss, xếp theo thứ tự rơi. */
+export type SupportId = 'pinpoint' | 'overload';
+export const SUPPORT_IDS: SupportId[] = ['pinpoint', 'overload'];
+
+/** Ngọc nằm trên đất chừng này giây rồi mới bay về nhân vật. */
+export const SUPPORT_REST = 0.9;
+
 /** Pinpoint: ngọc hỗ trợ rơi ra từ boss, gắn vào Ethereal Knives. Thêm dao nhưng mỗi dao yếu đi.
  *  Phóng dao lúc đứng yên thì tích Cường độ: mỗi tầng bớt 1 dao, đổi lại mỗi dao mạnh lên. */
 export const PINPOINT = {
@@ -68,8 +75,20 @@ export const PINPOINT = {
   more: 0.2,
   /** Cứ di chuyển đủ chừng này giây thì mất một tầng. */
   decay: 0.5,
-  /** Ngọc nằm trên đất chừng này giây rồi mới bay về nhân vật. */
-  rest: 0.9,
+};
+
+/** Overloaded Intensity: chỉ rơi khi đã có ngọc tạo Cường độ. Mất Cường độ thì đổi lấy chí mạng. */
+export const OVERLOAD = {
+  /** Mất đủ chừng này tầng Cường độ thì nhận một tầng Quá tải. */
+  every: 6,
+  stacks: 3,
+  /** Số giây tồn tại, tính lại từ đầu mỗi khi nhận thêm tầng. */
+  life: 10,
+  /** Tỉ lệ chí mạng cộng thêm mỗi tầng, nhưng tổng không quá `critMax`. */
+  crit: 0.015,
+  critMax: 0.042,
+  /** Cộng vào mức nhân sát thương chí mạng mỗi tầng. */
+  power: 0.5,
 };
 
 /** Số thẻ mỗi lần lên cấp, và xác suất ra của từng thẻ độc nhất chưa nhận. */

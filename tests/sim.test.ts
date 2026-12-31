@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DRAFT, LINGER, MAX_PICKS, PINPOINT, SKILL, UPGRADES, xpToNext, type UpgradeId } from '../src/config.ts';
+import { DRAFT, LINGER, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, UPGRADES, xpToNext, type UpgradeId } from '../src/config.ts';
 import { Game, mulberry32, type Enemy, type Listener } from '../src/sim/game.ts';
 import { draftCards, fanAngles, knifeStats, noUpgrades, picksLeft, ringAngles } from '../src/sim/skill.ts';
 
 const quiet = (over: Partial<Listener> = {}): Listener =>
   ({
-    cast() {}, hit() {}, kill() {}, knifeGone() {}, gem() {}, level() {}, upgrade() {}, pinpoint() {}, intensity() {}, hurt() {}, playerDead() {},
+    cast() {}, hit() {}, kill() {}, knifeGone() {}, gem() {}, level() {}, upgrade() {}, support() {}, intensity() {}, overload() {}, hurt() {}, playerDead() {},
     shoot() {}, rise() {}, bossRoar() {}, bossSlam() {}, bossPhase() {}, ...over,
   });
 
@@ -350,7 +350,7 @@ function pinpointed(up: Partial<Record<UpgradeId, number>> = {}) {
   const casts: [number, number][] = [];
   const g = arena({ cast: (_a, s) => casts.push([s.knives, s.damage]) });
   Object.assign(g.upgrades, up);
-  g.setPinpoint(true);
+  g.setSupport('pinpoint', true);
   g.spawn('walker', 150, 0);
   Object.assign(g.enemies[0], { hp: 1e9, speed: 0, mass: 1e9 });
   const run = (seconds: number, x = 0) => {
@@ -406,23 +406,96 @@ test('Pinpoint: cứ 0,5 giây di chuyển mất 1 tầng, đứng yên thì kh�
   assert.equal(g.player.intensity, 1);
 });
 
-test('boss rơi đúng một viên Pinpoint, ngọc tự bay về; có rồi thì boss sau không rơi nữa', () => {
-  let got = 0;
-  const g = arena({ pinpoint: () => got++ });
+test('boss rơi Pinpoint trước, có rồi mới rơi Overloaded Intensity, đủ hai viên thì thôi', () => {
+  const got: string[] = [];
+  const g = arena({ support: (id) => got.push(id) });
   const slay = () => {
     g.spawnBoss();
     Object.assign(g.boss!, { rise: 0, hp: 1, x: g.player.x + 200, y: g.player.y });
     for (let i = 0; i < 60 && g.boss; i++) g.update(DT);
     assert.equal(g.boss, null);
-    return g.gems.filter((x) => x.pinpoint).length;
+    const dropped = g.gems.filter((x) => x.support).map((x) => x.support);
+    for (let i = 0; i < 180; i++) g.update(DT);
+    return dropped;
   };
-  assert.equal(g.pinpoint, false);
-  assert.equal(slay(), 1);
-  assert.equal(g.pinpoint, false);
-  for (let i = 0; i < 180; i++) g.update(DT);
-  assert.equal(g.pinpoint, true);
-  assert.equal(got, 1);
-  assert.equal(slay(), 0);
-  for (let i = 0; i < 180; i++) g.update(DT);
-  assert.equal(got, 1);
+  assert.deepEqual(slay(), ['pinpoint']);
+  assert.deepEqual(g.supports, { pinpoint: true, overload: false });
+  assert.deepEqual(slay(), ['overload']);
+  assert.deepEqual(g.supports, { pinpoint: true, overload: true });
+  assert.deepEqual(slay(), []);
+  assert.deepEqual(got, ['pinpoint', 'overload']);
+});
+
+/** Gắn cả hai ngọc rồi làm mất `lost` tầng Cường độ bằng cách di chuyển thật, không phóng dao xen giữa. */
+function overloaded(lost: number) {
+  const { g, run } = pinpointed();
+  g.setSupport('overload', true);
+  g.enemies.length = 0;
+  const lose = (n: number) => {
+    for (let i = 0; i < n; i++) {
+      if (g.player.intensity === 0) g.player.intensity = PINPOINT.stacks;
+      const before = g.player.intensity;
+      g.player.drain = PINPOINT.decay - DT / 2;
+      run(DT, 1);
+      assert.equal(g.player.intensity, before - 1);
+    }
+    g.move.x = 0;
+  };
+  lose(lost);
+  return { g, run, lose };
+}
+
+test('Overloaded Intensity: mất đủ 6 tầng Cường độ mới nhận 1 tầng, tối đa 3', () => {
+  for (const [lost, stacks] of [[5, 0], [6, 1], [11, 1], [12, 2], [18, 3], [30, 3]]) assert.equal(overloaded(lost).g.player.overload, stacks, `mất ${lost} tầng`);
+});
+
+test('Overloaded Intensity: mỗi tầng +1,5% tỉ lệ và +50% sát thương chí mạng, đủ 3 tầng là +4,2% và +150%', () => {
+  const g = arena();
+  const chance = [0, 0.015, 0.03, 0.042];
+  for (const crit of [0, 5])
+    for (let n = 0; n <= OVERLOAD.stacks; n++) {
+      g.upgrades.crit = crit;
+      const bare = knifeStats(g.upgrades);
+      g.player.overload = n;
+      near(g.stats.critChance - bare.critChance, chance[n]);
+      near(g.stats.critMultiplier - bare.critMultiplier, 0.5 * n);
+    }
+});
+
+test('Overloaded Intensity: tồn tại 10 giây, nhận thêm tầng thì tính lại từ đầu', () => {
+  const { g, run, lose } = overloaded(6);
+  run(9);
+  assert.equal(g.player.overload, 1);
+  lose(6);
+  assert.equal(g.player.overload, 2);
+  run(9.8);
+  assert.equal(g.player.overload, 2);
+  run(0.4);
+  assert.equal(g.player.overload, 0);
+});
+
+test('Overloaded Intensity: chỉ có Pinpoint thì mất Cường độ không được gì; tháo Pinpoint thì mất cả hai', () => {
+  const { g, run } = pinpointed();
+  for (let i = 0; i < 5; i++) {
+    run(2);
+    run(1.6, i % 2 ? -1 : 1);
+  }
+  assert.equal(g.player.overload, 0);
+  g.setSupport('overload', true);
+  g.player.overload = 2;
+  g.setSupport('pinpoint', false);
+  assert.deepEqual(g.supports, { pinpoint: false, overload: false });
+  assert.equal(g.player.overload, 0);
+});
+
+test('Overloaded Intensity: chơi thật với tốc độ ban đầu vẫn lên được đủ 3 tầng', () => {
+  const { g, run } = pinpointed();
+  g.setSupport('overload', true);
+  let best = 0;
+  for (let i = 0; i < 8; i++) {
+    run(SKILL.interval * 3.2);
+    run(PINPOINT.decay * 3.1, i % 2 ? -1 : 1); // chạy qua chạy lại, luôn trong tầm dao
+    best = Math.max(best, g.player.overload);
+  }
+  assert.equal(best, 3);
 });

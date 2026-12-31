@@ -30,6 +30,7 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 | 14 | Giai đoạn này làm đơn giản để thử trước | Đang ở giai đoạn này |
 | 15 | Đánh boss rớt ra ngọc hỗ trợ Pinpoint (chi tiết bên dưới) | Xong |
 | 16 | Sau này sẽ thêm kỹ năng dịch chuyển | Chưa làm |
+| 17 | Ngọc hỗ trợ Overloaded Intensity, chỉ rớt khi đã có ngọc liên quan đến Intensity (chi tiết bên dưới) | Xong |
 
 **Ethereal Knives, theo lời chủ dự án:**
 
@@ -50,6 +51,13 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 - Khi đứng yên, mỗi lần tung chiêu tích 1 tầng Intensity, tối đa 3 tầng.
 - Mỗi tầng: bắn ít đi 1 đạn, nhưng mỗi đạn tăng 20% sát thương.
 - Cứ mỗi 0,5 giây di chuyển mất 1 tầng. Dùng kỹ năng dịch chuyển thì mất sạch (khi nào có kỹ năng đó).
+
+**Overloaded Intensity, theo lời chủ dự án:**
+
+- Chỉ rớt ra khi đã có ngọc liên quan đến Intensity.
+- Mỗi khi mất đủ 6 tầng Intensity do di chuyển hoặc dùng kỹ năng dịch chuyển thì nhận 1 tầng Overloaded Intensity. Tồn tại 10 giây, tối đa 3 tầng.
+- Mỗi tầng: +1,5% tỉ lệ chí mạng và +50% sát thương chí mạng.
+- Đạt tối đa 3 tầng thì được cộng tới +4,2% tỉ lệ chí mạng và +150% sát thương chí mạng.
 
 Bản đầu tiên yêu cầu kỹ năng có 20 cấp, mỗi cấp tự thêm 1 dao. Yêu cầu 10 và 11 đã thay cho cách đó.
 
@@ -73,12 +81,16 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 - Lên cấp hồi 15 máu và đẩy lùi quái xung quanh. Máu tự hồi chậm.
 - Quái chia thành 4 loại. Boss tên Cốt Vương.
 - Hạ boss là thắng, sau đó có thể chơi vô tận.
-- Pinpoint tự gắn vào Ethereal Knives vì mới có một kỹ năng. Ngọc rơi ở chỗ boss chết, nằm trong cột sáng 0,9 giây rồi tự bay về nhân vật. Đã có ngọc thì boss sau không rơi nữa. Chơi lại từ đầu thì mất.
+- Pinpoint tự gắn vào Ethereal Knives vì mới có một kỹ năng. Ngọc rơi ở chỗ boss chết, nằm trong cột sáng 0,9 giây rồi tự bay về nhân vật. Chơi lại từ đầu thì mất. Mỗi boss rơi nhiều nhất một viên, là viên đầu tiên chưa có theo thứ tự Pinpoint rồi Overloaded Intensity. Đủ cả hai thì boss không rơi ngọc nữa.
 - Sát thương của Pinpoint nhân sau thẻ nâng cấp: 0,9 × (1 + 0,2 × số tầng), tức 90%, 108%, 126%, 144% khi có 0, 1, 2, 3 tầng.
 - Lượt phóng dùng số tầng đang có rồi mới tích thêm. Đứng yên từ đầu thì các lượt lần lượt thêm 3, 2, 1, 0 dao.
 - Đứng yên là không bấm di chuyển. Đứng yên không làm mất tầng, kể cả khi không có mục tiêu. Các quãng di chuyển ngắn được cộng dồn cho đủ 0,5 giây; phóng một lượt khi đứng yên thì đếm lại từ đầu.
+- Overloaded Intensity: 3 × 1,5% là 4,5% nhưng chủ dự án ghi tối đa 4,2%, nên 1, 2, 3 tầng được cộng 1,5%, 3%, 4,2%. "+50% sát thương chí mạng" là +0,5 vào mức nhân, cùng cách tính với thẻ chí mạng (1,8 lên 2,3 rồi 2,8 rồi 3,3).
+- 10 giây là đồng hồ chung cho mọi tầng Quá tải: nhận thêm tầng (kể cả khi đã đủ 3) thì tính lại từ đầu, hết giờ thì mất sạch. Nếu mỗi tầng tự đếm riêng thì ở tốc độ tung chiêu ban đầu không thể lên tới 3 tầng, vì tích rồi mất 6 tầng Cường độ tốn khoảng 7 giây.
+- Số tầng Cường độ đã mất được nhớ mãi, không hết hạn. Chỉ tính từ lúc có ngọc.
+- Tháo Pinpoint thì Overloaded Intensity cũng tháo theo, và gắn Overloaded Intensity thì tự gắn Pinpoint, vì viên sau vô dụng nếu thiếu viên trước. Chuyện này chỉ xảy ra trong bảng chỉnh nâng cấp.
 - Chưa có kỹ năng thứ hai.
-- Mặc định là tiếng Việt. Tên dịch: Con đường Rougelike, Phi Đao Hư Ảo (Ethereal Knives), Vòng Lưỡi Đao (Ring of Blades), Lưỡi Đao Lưu Lại (Lingering Blades), Ngọc Nhất Điểm (Pinpoint), Cường độ (Intensity). Tên boss bản tiếng Anh là Bone King.
+- Mặc định là tiếng Việt. Tên dịch: Con đường Rougelike, Phi Đao Hư Ảo (Ethereal Knives), Vòng Lưỡi Đao (Ring of Blades), Lưỡi Đao Lưu Lại (Lingering Blades), Ngọc Nhất Điểm (Pinpoint), Cường độ (Intensity), Ngọc Cường Độ Quá Tải (Overloaded Intensity, gọi tắt số tầng là Quá tải). Tên boss bản tiếng Anh là Bone King.
 
 ## 3. Vòng chơi
 
@@ -86,13 +98,13 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 2. Quái đông dần. Nhân vật tự phóng dao, người chơi né và nhặt kinh nghiệm.
 3. Lên cấp: thời gian chùng xuống rồi dừng hẳn, hiện 3 thẻ. Chọn xong thời gian trôi lại dần. Lên nhiều cấp một lúc thì chọn lần lượt.
 4. Phút 2:30 boss trồi lên. Trong lúc có boss, quái thường chỉ còn sinh 18% nhịp bình thường.
-5. Hạ boss: xoá hết đạn, hút toàn bộ kinh nghiệm về, ngọc Pinpoint rơi ra và bay về nhân vật, hiện bảng thắng kèm công dụng của ngọc. Chọn **Chơi vô tận** hoặc **Chơi lại từ đầu**.
+5. Hạ boss: xoá hết đạn, hút toàn bộ kinh nghiệm về, ngọc hỗ trợ rơi ra và bay về nhân vật (boss đầu là Pinpoint, boss thứ hai là Overloaded Intensity), hiện bảng thắng kèm công dụng của ngọc vừa nhận. Chọn **Chơi vô tận** hoặc **Chơi lại từ đầu**.
 6. Chơi vô tận: boss quay lại sau 150 giây kể từ lúc chết, mỗi lần thêm 60% máu gốc.
 7. Hết máu là thua, chơi lại từ đầu. Không lưu tiến trình.
 
 **Điều khiển:** WASD hoặc phím mũi tên; giữ và kéo trên màn hình cảm ứng hoặc bằng chuột. Esc hoặc P để tạm dừng, chuyển tab cũng tự tạm dừng. Chọn thẻ bằng chuột, chạm, phím 1–3, hoặc phím mũi tên rồi Enter.
 
-**Công cụ thử nghiệm** nằm trong bảng tạm dừng: tăng 1 cấp, gọi boss, bất tử, và nút **Chỉnh nâng cấp** mở bảng kéo từng nâng cấp từ 0 tới 20, bật tắt thẻ độc nhất và ngọc Pinpoint, đặt tối đa hoặc về 0 tất cả. Cùng bảng đó có ngôn ngữ, âm thanh, rung màn hình và hiện FPS.
+**Công cụ thử nghiệm** nằm trong bảng tạm dừng: tăng 1 cấp, gọi boss, bất tử, và nút **Chỉnh nâng cấp** mở bảng kéo từng nâng cấp từ 0 tới 20, bật tắt thẻ độc nhất và hai viên ngọc, đặt tối đa hoặc về 0 tất cả. Cùng bảng đó có ngôn ngữ, âm thanh, rung màn hình và hiện FPS.
 
 ## 4. Con số hiện tại
 
@@ -110,6 +122,14 @@ Tất cả nằm trong `src/config.ts`, trừ đòn của boss ở `src/sim/boss
 | 1 | +2 | ×1,08 |
 | 2 | +1 | ×1,26 |
 | 3 | +0 | ×1,44 |
+
+**Overloaded Intensity:** cứ mất 6 tầng Cường độ được 1 tầng Quá tải, tối đa 3, kéo dài 10 giây.
+
+| Tầng Quá tải | Tỉ lệ chí mạng | Mức nhân chí mạng |
+| --- | --- | --- |
+| 1 | +1,5% | +0,5 |
+| 2 | +3% | +1 |
+| 3 | +4,2% | +1,5 |
 
 **Kinh nghiệm từ cấp L lên L+1:** làm tròn của 3 + 1,4L + 0,18L².
 
@@ -150,13 +170,15 @@ Khi nổi giận, thời gian đi bộ còn 60% và đi nhanh hơn 35%.
 | Cam, đỏ hồng | Đạn và cảnh báo của kẻ địch |
 | Xanh lá mạ `#a4e052` | Kinh nghiệm, lên cấp |
 | Trắng ngà `#efe4ca` | Xương |
-| Vàng `#e9b95a` | Trang sức, số chí mạng, chi tiết giao diện |
+| Vàng `#e9b95a` | Trang sức, số chí mạng, chi tiết giao diện, ngọc Overloaded Intensity và Quá tải (vì tăng chí mạng) |
 
 **Nhân vật:** nữ, tóc đỏ buộc đuôi ngựa dài, mắt xanh ngọc, giáp da tím than viền vàng, dải lụa xanh ngọc ở hông, mỗi tay một găng vuốt ba lưỡi. Luôn quay mặt về kẻ địch gần nhất; rút lui thì chân chạy lùi.
 
 **Cảm giác đánh:** quái loé trắng, giật người và bị đẩy lùi khi trúng dao. Khi chết thì vỡ thành từng mảnh xương nảy trên đất theo hướng dao. Có số sát thương, tia sáng, rung màn hình nhẹ, và chuyển động chậm khi hạ boss hoặc khi thua.
 
 **Cường độ:** ba tinh thể nhỏ xếp vòng cung dưới chân nhân vật, sáng lên khi tích được tầng. Đang di chuyển thì tinh thể trên cùng vơi dần rồi tắt. Càng nhiều tầng thì dao càng to. Dãy chỉ số dưới thanh máu cũng hiện số tầng, cùng số dao và sát thương thật lúc đó.
+
+**Quá tải:** tia sét vàng xếp vòng ngoài các tinh thể Cường độ, chỉ hiện khi có tầng, nhỏ dần theo thời gian còn lại và nhấp nháy khi sắp hết. Người nhân vật bốc tàn lửa vàng, càng nhiều tầng càng dày. Ở dãy chỉ số, vạch dưới đáy ô ngọc cho biết đã mất bao nhiêu trong 6 tầng Cường độ cần thiết.
 
 **Phông chữ:** Grenze Gotisch cho tiêu đề, Be Vietnam Pro cho phần còn lại. Cả hai có tiếng Việt và được đóng gói sẵn.
 
@@ -202,19 +224,23 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 **Thêm một nâng cấp:** khai báo ở `config.ts` (`UpgradeId`, `UPGRADES`), tính vào `knifeStats` và danh sách bốc thẻ trong `skill.ts`, thêm chữ ở `text.ts`, hình ở `icons.ts`, ô chỉ số ở `hud.ts`. Bảng chỉnh nâng cấp tự có thêm dòng mới.
 
-**Pinpoint nằm ở đâu:** con số ở `PINPOINT` trong `config.ts`, tính vào `knifeStats` trong `skill.ts`; rơi, nhặt, tích và mất tầng ở `game.ts` (`dropGems`, `updateGems`, `updateSkill`, `updateIntensity`). Lấy chỉ số đang dùng thật qua `game.stats`, đừng gọi `knifeStats(upgrades)` vì sẽ thiếu phần của ngọc.
+**Ngọc hỗ trợ nằm ở đâu:** con số ở `PINPOINT` và `OVERLOAD` trong `config.ts`, tính vào `knifeStats` trong `skill.ts`; rơi, nhặt, tích và mất tầng ở `game.ts` (`dropGems`, `updateGems`, `updateSkill`, `updateIntensity`, `loseIntensity`). Ngọc nào đang gắn thì xem `game.supports`. Lấy chỉ số đang dùng thật qua `game.stats`, đừng gọi `knifeStats(upgrades)` vì sẽ thiếu phần của ngọc.
 
-**Khi thêm kỹ năng dịch chuyển:** gọi `setIntensity(0)` và đặt `player.drain = 0` lúc dịch chuyển, để mất sạch Cường độ như yêu cầu.
+**Thêm một ngọc hỗ trợ:** thêm vào `SupportId` và `SUPPORT_IDS` ở `config.ts` (thứ tự trong danh sách là thứ tự rơi), con số và cách tính như trên, chữ ở `text.ts` (`supports`), hình ở `icons.ts` và `art-fx.ts`, màu ở `GLOW` trong `view.ts`, ô chỉ số ở `hud.ts`. Bảng chỉnh nâng cấp, bảng tạm dừng và bảng thắng tự có thêm.
+
+**Khi thêm kỹ năng dịch chuyển:** nếu `player.intensity > 0` thì gọi `loseIntensity(player.intensity)`, rồi đặt `player.drain = 0`. Vậy là mất sạch Cường độ, và số đã mất được tính cho Overloaded Intensity như yêu cầu.
 
 **Thêm kỹ năng thứ hai:** cấp nhân vật (`player.level`) đã tách khỏi nâng cấp kỹ năng (`game.upgrades`), nhưng code vẫn chỉ biết một kỹ năng. Cần gom `SKILL`, `upgrades`, ngọc hỗ trợ, hồi chiêu và danh sách thẻ theo từng kỹ năng trước.
 
 ## 7. Tình trạng
 
-**Đã kiểm tra:** 31 test luật chơi đều đạt. Pinpoint đã thử trong trình duyệt từ lúc rơi, nhặt, tích tầng tới mất tầng, và qua 8 ván bot chơi 8 phút: ván nào cũng nhận đúng một viên, boss thứ hai không rơi thêm. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Bot chọn thẻ ngẫu nhiên chơi 12 ván: cấp 5 ở khoảng giây 30, cấp 14 khi gặp boss, 11 ván hạ được boss sau 27–107 giây (thường khoảng 50 giây), 1 ván không hạ kịp trong 3 phút. Khi nâng tối đa tốc độ tung chiêu và số dao, có cả hai thẻ độc nhất và khoảng 240 dao nằm trên sân, phần tính toán vẫn khoảng 1 ms mỗi khung hình.
+**Đã kiểm tra:** 36 test luật chơi đều đạt. Hai viên ngọc đã thử trong trình duyệt từ lúc rơi, nhặt, tích tầng tới mất tầng, và qua 8 ván bot chơi 8 phút: ván nào boss đầu cũng rơi đúng một viên Pinpoint, 7 ván hạ được boss thứ hai đều nhận Overloaded Intensity. Thanh máu trùm không đè lên dãy chỉ số ở mọi bề ngang từ 320 tới 1600. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Bot chọn thẻ ngẫu nhiên chơi 12 ván: cấp 5 ở khoảng giây 30, cấp 14 khi gặp boss, 11 ván hạ được boss sau 27–107 giây (thường khoảng 50 giây), 1 ván không hạ kịp trong 3 phút. Khi nâng tối đa tốc độ tung chiêu và số dao, có cả hai thẻ độc nhất và khoảng 240 dao nằm trên sân, phần tính toán vẫn khoảng 1 ms mỗi khung hình.
 
 **Điểm cân bằng đã biết:** thêm dao và tốc độ tung chiêu là hai thẻ mạnh nhất. Chỉ dồn sát thương, chí mạng hoặc tốc độ dao mà ít dao thì dễ bị quái tràn ngập. Vì tầm bay bị chặn ở mép màn hình, tốc độ dao chỉ tăng tầm được vài lần nâng đầu, sau đó chỉ còn giúp dao tới đích nhanh hơn. Trên điện thoại dọc, tầm bay theo chiều ngang ngắn hơn máy tính.
 
 **Pinpoint:** bot né liên tục nên hơn 90% thời gian ở 0 tầng, tức là gần như chỉ hưởng phần thêm 3 dao. Với một mục tiêu như boss thì 3 tầng luôn hơn, vì mỗi lượt mục tiêu chỉ dính một dao. Với đám đông, tổng sát thương của 0 tầng cao hơn khi chưa có ngọc mà dưới 5 dao, từ trên 5 dao thì 3 tầng cao hơn.
+
+**Overloaded Intensity:** đủ 3 tầng thì sát thương trung bình tăng khoảng 25% khi chưa nâng chí mạng, và khoảng 44% khi thẻ chí mạng đã tối đa. Muốn giữ được phải luân phiên đứng yên khoảng 2 giây rồi chạy 1,5 giây, nên hợp với lối chơi dừng rồi né.
 
 **Chưa kiểm tra:**
 
@@ -228,6 +254,7 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 Mới nhất ở trên. Mỗi dòng ghi điều đã đổi và lý do.
 
+- **31/12/2026:** Boss thứ hai rơi ngọc Overloaded Intensity. Phần công dụng của ngọc trong bảng tạm dừng chuyển thành mục bấm để mở cho đỡ dài. Thanh máu trùm tự nằm dưới dãy chỉ số trên màn hình hẹp.
 - **31/12/2026:** Boss rơi ngọc hỗ trợ Pinpoint, thêm cơ chế Cường độ. Bảng chỉnh nâng cấp có thêm nút bật tắt ngọc để thử ngay không cần hạ boss.
 - **31/12/2026:** Rút tầm bay của dao để dao nằm lại luôn trong màn hình. Thêm bảng chỉnh nâng cấp trong menu, thay hai nút nhận thẻ độc nhất.
 - **31/12/2026:** Nâng cấp thường giới hạn 20 lần, chia nhỏ mức tăng cho hợp. Thêm thẻ độc nhất Lingering Blades.

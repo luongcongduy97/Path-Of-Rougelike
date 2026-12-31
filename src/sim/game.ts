@@ -1,4 +1,4 @@
-import { BOSS, BULLET_DAMAGE, ENEMIES, LEVEL_UP_HEAL, LINGER, MAGE, PINPOINT, PLAYER, SKILL, SPAWN, UPGRADES, xpToNext, type EnemyKind, type UpgradeId } from '../config.ts';
+import { BOSS, BULLET_DAMAGE, ENEMIES, LEVEL_UP_HEAL, LINGER, MAGE, OVERLOAD, PINPOINT, PLAYER, SKILL, SPAWN, SUPPORT_IDS, SUPPORT_REST, UPGRADES, xpToNext, type EnemyKind, type SupportId, type UpgradeId } from '../config.ts';
 import { updateBoss, type BossMind, newBossMind } from './boss.ts';
 import { Grid } from './grid.ts';
 import { draftCards, fanAngles, knifeStats, noUpgrades, picksLeft, ringAngles, type KnifeStats } from './skill.ts';
@@ -93,8 +93,8 @@ export interface Gem {
   vy: number;
   age: number;
   value: number;
-  /** Đây là ngọc Pinpoint boss làm rơi, không phải kinh nghiệm. */
-  pinpoint: boolean;
+  /** Ngọc hỗ trợ boss làm rơi; null thì là kinh nghiệm bình thường. */
+  support: SupportId | null;
   /** Đang bị hút về phía người chơi. */
   pulled: boolean;
   pull: number;
@@ -109,10 +109,12 @@ export interface Listener {
   gem(value: number): void;
   level(level: number): void;
   upgrade(id: UpgradeId): void;
-  /** Vừa nhặt được ngọc Pinpoint. */
-  pinpoint(): void;
+  /** Vừa nhặt được một viên ngọc hỗ trợ. */
+  support(id: SupportId): void;
   /** Cường độ vừa tăng hoặc giảm, còn `stacks` tầng. */
   intensity(stacks: number, gained: boolean): void;
+  /** Quá tải vừa nhận thêm (hoặc được làm mới khi đã đầy), hay vừa hết giờ. */
+  overload(stacks: number, gained: boolean): void;
   hurt(damage: number): void;
   playerDead(): void;
   shoot(x: number, y: number, boss: boolean): void;
@@ -169,13 +171,17 @@ export class Game {
     /** Số tầng Cường độ, và số giây đã di chuyển tính vào lần mất tầng kế tiếp. */
     intensity: 0,
     drain: 0,
+    /** Số tầng Quá tải, số giây còn lại, và số tầng Cường độ đã mất tính vào tầng kế tiếp. */
+    overload: 0,
+    overloadLeft: 0,
+    spilled: 0,
   };
   move = { x: 0, y: 0 };
 
   /** Nâng cấp kỹ năng, tách khỏi cấp nhân vật. */
   upgrades = noUpgrades();
-  /** Ethereal Knives đang được ngọc Pinpoint hỗ trợ. */
-  pinpoint = false;
+  /** Các ngọc đang hỗ trợ Ethereal Knives. */
+  supports: Record<SupportId, boolean> = { pinpoint: false, overload: false };
   /** Số lần lên cấp chưa chọn thẻ. */
   pending = 0;
 
@@ -207,9 +213,10 @@ export class Game {
     this.rand = mulberry32(seed);
   }
 
-  /** Chỉ số Ethereal Knives ngay lúc này, gồm cả thẻ nâng cấp lẫn Pinpoint. */
+  /** Chỉ số Ethereal Knives ngay lúc này, gồm cả thẻ nâng cấp lẫn ngọc hỗ trợ. */
   get stats(): KnifeStats {
-    return knifeStats(this.upgrades, this.pinpoint, this.player.intensity);
+    const { intensity, overload } = this.player;
+    return knifeStats(this.upgrades, { pinpoint: this.supports.pinpoint, intensity, overload });
   }
 
   range(a: number, b: number): number {
@@ -309,14 +316,30 @@ export class Game {
     this.on.intensity(stacks, stacks > before);
   }
 
-  /** Di chuyển thì Cường độ hao dần; đứng yên thì giữ nguyên. */
+  /** Mất Cường độ do di chuyển hoặc dịch chuyển. Có Overloaded Intensity thì mất đủ số tầng sẽ nhận Quá tải. */
+  private loseIntensity(stacks: number): void {
+    const p = this.player;
+    if (this.supports.overload) p.spilled += stacks;
+    this.setIntensity(p.intensity - stacks);
+    if (p.spilled < OVERLOAD.every) return;
+    p.spilled -= OVERLOAD.every;
+    p.overload = Math.min(OVERLOAD.stacks, p.overload + 1);
+    p.overloadLeft = OVERLOAD.life;
+    this.on.overload(p.overload, true);
+  }
+
+  /** Di chuyển thì Cường độ hao dần; đứng yên thì giữ nguyên. Quá tải thì luôn đếm ngược. */
   private updateIntensity(dt: number): void {
     const p = this.player;
+    if (p.overload > 0 && (p.overloadLeft -= dt) <= 0) {
+      p.overload = p.overloadLeft = 0;
+      this.on.overload(0, false);
+    }
     if (!p.moving || p.intensity === 0) return;
     p.drain += dt;
     if (p.drain < PINPOINT.decay) return;
     p.drain = p.intensity > 1 ? p.drain - PINPOINT.decay : 0;
-    this.setIntensity(p.intensity - 1);
+    this.loseIntensity(1);
   }
 
   private updateSkill(dt: number): void {
@@ -346,7 +369,7 @@ export class Game {
     }
     this.on.cast(p.aim, stats);
     // Lượt này đã bay ra với số tầng cũ; tầng mới có tác dụng từ lượt sau
-    if (!this.pinpoint || p.moving) return;
+    if (!this.supports.pinpoint || p.moving) return;
     p.drain = 0;
     this.setIntensity(Math.min(PINPOINT.stacks, p.intensity + 1));
   }
@@ -472,7 +495,9 @@ export class Game {
   private dropGems(e: Enemy, angle: number): void {
     const pieces = e.kind === 'boss' ? 30 : 1;
     const value = e.xp / pieces;
-    if (e.kind === 'boss' && !this.pinpoint) this.gems.push({ x: e.x, y: e.y, vx: 0, vy: 0, age: 0, value: 0, pinpoint: true, pulled: false, pull: 0 });
+    // Viên đầu tiên chưa có. Pinpoint đứng trước nên Overloaded Intensity chỉ rơi khi đã có ngọc tạo Cường độ
+    const support = e.kind === 'boss' && SUPPORT_IDS.find((id) => !this.supports[id]);
+    if (support) this.gems.push({ x: e.x, y: e.y, vx: 0, vy: 0, age: 0, value: 0, support, pulled: false, pull: 0 });
     if (this.gems.length + pieces > MAX_GEMS) {
       this.gems[Math.floor(this.rand() * this.gems.length)].value += e.xp;
       return;
@@ -480,7 +505,7 @@ export class Game {
     for (let i = 0; i < pieces; i++) {
       const a = pieces > 1 ? this.range(0, Math.PI * 2) : angle + this.range(-0.7, 0.7);
       const s = pieces > 1 ? this.range(80, 330) : this.range(50, 120);
-      this.gems.push({ x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, age: 0, value, pinpoint: false, pulled: false, pull: 0 });
+      this.gems.push({ x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, age: 0, value, support: null, pulled: false, pull: 0 });
     }
   }
 
@@ -492,7 +517,7 @@ export class Game {
       const dx = p.x - g.x;
       const dy = p.y - g.y;
       const d = Math.hypot(dx, dy) || 1;
-      const ready = g.age > (g.pinpoint ? PINPOINT.rest : 0.35);
+      const ready = g.age > (g.support ? SUPPORT_REST : 0.35);
       if (!g.pulled && ready && d < PLAYER.magnet && !p.dead) g.pulled = true;
       if (g.pulled && ready) {
         // Lùi nhẹ một nhịp rồi lao vút về phía nhân vật.
@@ -503,9 +528,9 @@ export class Game {
         if (d < 14 + Math.max(0, speed * dt)) {
           this.gems[i] = this.gems[this.gems.length - 1];
           this.gems.pop();
-          if (g.pinpoint) {
-            this.setPinpoint(true);
-            this.on.pinpoint();
+          if (g.support) {
+            this.setSupport(g.support, true);
+            this.on.support(g.support);
           }
           if (g.value === 0) continue;
           this.on.gem(g.value);
@@ -565,10 +590,14 @@ export class Game {
     this.pending = Math.min(this.pending, picksLeft(this.upgrades));
   }
 
-  /** Gắn hoặc tháo ngọc Pinpoint. Gắn vào thì Cường độ bắt đầu từ 0. */
-  setPinpoint(on: boolean): void {
-    this.pinpoint = on;
-    this.player.intensity = this.player.drain = 0;
+  /** Gắn hoặc tháo một viên ngọc. Overloaded Intensity vô dụng nếu thiếu Pinpoint, nên hai viên kéo theo nhau. */
+  setSupport(id: SupportId, on: boolean): void {
+    const p = this.player;
+    this.supports[id] = on;
+    if (id === 'overload' && on) this.supports.pinpoint = true;
+    if (id === 'pinpoint' && !on) this.supports.overload = false;
+    if (!this.supports.pinpoint) p.intensity = p.drain = 0;
+    if (!this.supports.overload) p.overload = p.overloadLeft = p.spilled = 0;
   }
 
   // --- Quái -----------------------------------------------------------------

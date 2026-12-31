@@ -1,4 +1,4 @@
-import { CRIT_POWER, DRAFT, PINPOINT, SKILL, UPGRADES, type UpgradeId } from '../config.ts';
+import { CRIT_POWER, DRAFT, OVERLOAD, PINPOINT, SKILL, UPGRADES, type UpgradeId } from '../config.ts';
 
 /** Số lần đã chọn từng nâng cấp của Ethereal Knives. */
 export type Upgrades = Record<UpgradeId, number>;
@@ -26,14 +26,22 @@ export interface KnifeStats {
   linger: boolean;
 }
 
-/** `pinpoint`: đang gắn ngọc Pinpoint, với `intensity` tầng Cường độ. */
-export function knifeStats(u: Upgrades, pinpoint = false, intensity = 0): KnifeStats {
+/** Phần của ngọc hỗ trợ: có Pinpoint hay không, số tầng Cường độ, số tầng Quá tải. */
+export interface Support {
+  pinpoint: boolean;
+  intensity: number;
+  overload: number;
+}
+
+const BARE: Support = { pinpoint: false, intensity: 0, overload: 0 };
+
+export function knifeStats(u: Upgrades, { pinpoint, intensity, overload } = BARE): KnifeStats {
   return {
     knives: Math.max(1, 1 + u.knives * UPGRADES.knives.step + (pinpoint ? PINPOINT.knives - intensity : 0)),
     damage: (1 + u.damage * UPGRADES.damage.step) * (pinpoint ? (1 - PINPOINT.less) * (1 + intensity * PINPOINT.more) : 1),
     intensity,
-    critChance: Math.min(1, SKILL.critChance + u.crit * UPGRADES.crit.step),
-    critMultiplier: SKILL.critMultiplier + u.crit * CRIT_POWER,
+    critChance: Math.min(1, SKILL.critChance + u.crit * UPGRADES.crit.step + Math.min(OVERLOAD.critMax, overload * OVERLOAD.crit)),
+    critMultiplier: SKILL.critMultiplier + u.crit * CRIT_POWER + overload * OVERLOAD.power,
     interval: SKILL.interval / (1 + u.haste * UPGRADES.haste.step),
     speed: SKILL.speed * (1 + u.speed * UPGRADES.speed.step),
     reach: SKILL.reach * (1 + u.speed * UPGRADES.speed.step),

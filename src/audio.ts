@@ -137,6 +137,16 @@ export class Sfx {
     else this.tone('sine', f, f * 0.7, 0.16, 0.08);
   }
 
+  /** Quá tải: tiếng điện nổ lách tách, càng nhiều tầng càng cao; hết giờ thì xì nhẹ. */
+  overload(stacks: number, gained: boolean): void {
+    if (!this.ready('overload', 0.08)) return;
+    if (!gained) return this.hiss('bandpass', 2400, 500, 1.4, 0.35, 0.12);
+    const f = 440 * 2 ** ((stacks * 4) / 12);
+    this.tone('sawtooth', f * 3, f, 0.16, 0.07);
+    this.tone('triangle', f * 2, f * 2, 0.4, 0.13, 0.05);
+    for (let i = 0; i < 3; i++) this.hiss('highpass', 5200, 3200, 2, 0.04, 0.22, i * 0.055 + Math.random() * 0.02);
+  }
+
   hurt(): void {
     if (!this.ready('hurt', 0.1)) return;
     this.tone('sawtooth', 260, 70, 0.24, 0.2);

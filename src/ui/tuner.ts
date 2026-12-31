@@ -1,7 +1,7 @@
-import { UPGRADES, type UpgradeId } from '../config.ts';
+import { SUPPORT_IDS, UPGRADES, type UpgradeId } from '../config.ts';
 import type { Game } from '../sim/game.ts';
 import { $ } from './hud.ts';
-import { ICONS, PINPOINT_ICON } from './icons.ts';
+import { ICONS, SUPPORT_ICONS } from './icons.ts';
 import { t } from './text.ts';
 
 const IDS = Object.keys(UPGRADES) as UpgradeId[];
@@ -32,7 +32,7 @@ export class Tuner {
           ? this.toggle(id, 'unique', ICONS[id], name(id), () => game.upgrades[id] > 0, (on) => game.setUpgrade(id, on ? 1 : 0))
           : this.slider(id),
       ),
-      this.toggle('pinpoint', 'support', PINPOINT_ICON, t.pinpoint.name, () => game.pinpoint, (on) => game.setPinpoint(on)),
+      ...SUPPORT_IDS.map((id) => this.toggle(id, id, SUPPORT_ICONS[id], t.supports[id].name, () => game.supports[id], (on) => game.setSupport(id, on))),
     );
     this.sync();
     $('menu').hidden = true;
@@ -61,7 +61,7 @@ export class Tuner {
   private all(max: boolean): void {
     this.apply(() => {
       for (const id of IDS) this.game.setUpgrade(id, max ? UPGRADES[id].max : 0);
-      this.game.setPinpoint(max);
+      for (const id of SUPPORT_IDS) this.game.setSupport(id, max);
     });
   }
 
@@ -103,7 +103,7 @@ export class Tuner {
     return el;
   }
 
-  private toggle(id: string, kind: 'unique' | 'support', icon: string, name: string, get: () => boolean, set: (on: boolean) => void): HTMLElement {
+  private toggle(id: string, kind: string, icon: string, name: string, get: () => boolean, set: (on: boolean) => void): HTMLElement {
     const el = this.row('label', icon, name);
     el.classList.add('switch', kind);
     const box = document.createElement('input');

@@ -13,6 +13,9 @@ export interface FxArt {
   dart: Sprite;
   gem: Sprite;
   pinpoint: Sprite;
+  overload: Sprite;
+  /** Một tầng Quá tải. */
+  bolt: Sprite;
   puff: Sprite;
   chip: Sprite;
   clod: Sprite;
@@ -30,6 +33,16 @@ export function drawFxArt(at: Atlas): FxArt {
     dot(c, 0, 0, 7.4, 7.4, mid);
     dot(c, 0, 0, 4.9, 4.9, '#ffe9c4');
     dot(c, -0.6, -0.8, 2.9, 2.9, '#ffffff');
+  };
+  /** Tinh thể của ngọc hỗ trợ. Màu theo thứ tự: nền, mặt sáng, đỉnh, mặt trái, mặt tối. */
+  const crystal = ([base, light, top, left, dark]: string[]) => (c: Ctx) => {
+    fill(c, 'M0,-12 L7.6,-4 L6,4.6 L0,12 L-6,4.6 L-7.6,-4Z', base);
+    fill(c, 'M0,-12 L7.6,-4 L2.8,-2.6 L0,-12Z', light);
+    fill(c, 'M0,-12 L2.8,-2.6 L-2.8,-2.6Z', top);
+    fill(c, 'M0,-12 L-2.8,-2.6 L-7.6,-4Z', '#ffffff');
+    fill(c, 'M-2.8,-2.6 L2.8,-2.6 L0,12Z', light);
+    fill(c, 'M-7.6,-4 L-2.8,-2.6 L0,12 L-6,4.6Z', left);
+    fill(c, 'M7.6,-4 L6,4.6 L0,12 L2.8,-2.6Z', dark);
   };
   return {
     disc: at.add([-9, -9, 9, 9], 4, (c) => dot(c, 0, 0, 8, 8, '#fff')),
@@ -96,16 +109,16 @@ export function drawFxArt(at: Atlas): FxArt {
       fill(c, 'M0,0 L5.6,-1.6 L0,8Z', '#5fa62c');
       fill(c, 'M0,-8 L-5.6,-1.6 L0,0Z', '#f4ffd0');
     }, { outline: 1.1, outlineColor: '#1c3516' }),
-    // Ngọc Pinpoint: tinh thể xanh băng, dùng cho cả viên rơi ra lẫn các tầng Cường độ dưới chân
-    pinpoint: at.add([-9, -13, 9, 13], 5, (c) => {
-      fill(c, 'M0,-12 L7.6,-4 L6,4.6 L0,12 L-6,4.6 L-7.6,-4Z', '#4fb4dc');
-      fill(c, 'M0,-12 L7.6,-4 L2.8,-2.6 L0,-12Z', '#9cecff');
-      fill(c, 'M0,-12 L2.8,-2.6 L-2.8,-2.6Z', '#e6fcff');
-      fill(c, 'M0,-12 L-2.8,-2.6 L-7.6,-4Z', '#ffffff');
-      fill(c, 'M-2.8,-2.6 L2.8,-2.6 L0,12Z', '#9cecff');
-      fill(c, 'M-7.6,-4 L-2.8,-2.6 L0,12 L-6,4.6Z', '#c9f7ff');
-      fill(c, 'M7.6,-4 L6,4.6 L0,12 L2.8,-2.6Z', '#2f86b4');
-    }, { outline: 1.2, outlineColor: '#12445c' }),
+    // Pinpoint dùng cho cả viên rơi ra lẫn các tầng Cường độ dưới chân
+    pinpoint: at.add([-9, -13, 9, 13], 5, crystal(['#4fb4dc', '#9cecff', '#e6fcff', '#c9f7ff', '#2f86b4']), { outline: 1.2, outlineColor: '#12445c' }),
+    overload: at.add([-9, -13, 9, 13], 5, (c) => {
+      crystal(['#e0992e', '#ffcf4a', '#fff3c4', '#ffe28a', '#a8641c'])(c);
+      fill(c, 'M2.4,-8.4 L-4.4,1.2 L-0.6,1.2 L-2.2,8.6 L4.8,-1.8 L0.9,-1.8Z', '#5a2f10');
+    }, { outline: 1.2, outlineColor: '#4a2408' }),
+    bolt: at.add([-7, -11, 7, 11], 5, (c) => {
+      fill(c, 'M2.6,-10 L-5.4,1.6 L-0.8,1.6 L-2.8,10 L5.6,-2.2 L1,-2.2Z', '#ffcf4a');
+      line(c, 'M1.2,-7 L-3.2,0.2 L0.8,0.2 L-0.6,5.4', '#fff6d2', 1.2);
+    }, { outline: 1.2, outlineColor: '#4a2408' }),
     puff: at.add([-16, -16, 16, 16], 2.5, (c) => {
       for (const [x, y, r] of [[-4, 2, 10], [5, 3, 9], [0, -4, 10]])
         halo(c, x, y, r + 2, [0, 'rgba(255,255,255,.55)'], [0.6, 'rgba(255,255,255,.3)'], [1, 'rgba(255,255,255,0)']);

@@ -1,4 +1,4 @@
-import { CRIT_POWER, PINPOINT, UPGRADES, type UpgradeId } from '../config.ts';
+import { CRIT_POWER, OVERLOAD, PINPOINT, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
 import { knifeStats, type Upgrades } from '../sim/skill.ts';
 
 // Mọi chữ hiện ra trên màn hình nằm ở đây.
@@ -13,7 +13,17 @@ interface UpgradeText {
   value: (u: Upgrades) => string;
 }
 
+interface SupportText {
+  name: string;
+  /** Hiện lúc nhặt được. */
+  short: string;
+  /** Hiện trong bảng tạm dừng và bảng thắng. */
+  rules: string[];
+}
+
 interface Strings {
+  /** Số lẻ nhiều nhất một chữ số, viết theo kiểu của ngôn ngữ. */
+  num: (x: number) => string;
   title: string;
   intro: string;
   loading: string;
@@ -28,8 +38,7 @@ interface Strings {
   draftHint: string;
   unique: string;
   upgrades: Record<UpgradeId, UpgradeText>;
-  /** Ngọc Pinpoint: `short` hiện lúc nhặt, `rules` hiện trong bảng tạm dừng và bảng thắng. */
-  pinpoint: { name: string; short: string; rules: string[] };
+  supports: Record<SupportId, SupportText>;
   bossRise: string;
   bossRage: string;
   bossDown: string;
@@ -60,9 +69,12 @@ interface Strings {
 
 const share = (x: number) => `${Math.round(x * 100)}%`;
 const percent = (x: number) => `+${share(x)}`;
+const en1 = (x: number) => String(Math.round(x * 10) / 10);
+const vi1 = (x: number) => en1(x).replace('.', ',');
 const crit = (u: Upgrades) => `${Math.round(knifeStats(u).critChance * 100)}% ×${knifeStats(u).critMultiplier.toFixed(1)}`;
 
 const vi: Strings = {
+  num: vi1,
   title: 'Con đường Rougelike',
   intro: 'Nhân vật tự đánh kẻ địch gần nhất. Bạn chỉ cần di chuyển.',
   loading: 'Đang tải…',
@@ -86,14 +98,25 @@ const vi: Strings = {
     ring: { name: 'Vòng Lưỡi Đao', effect: 'Dao phóng ra theo hình tròn, thay cho hình nón', value: (u) => (u.ring ? 'hình tròn' : 'hình nón') },
     linger: { name: 'Lưỡi Đao Lưu Lại', effect: 'Dao nằm lại nơi trúng địch hoặc nơi xa nhất nó bay tới', value: () => '' },
   },
-  pinpoint: {
-    name: 'Ngọc Nhất Điểm',
-    short: `Phóng thêm ${PINPOINT.knives} dao. Đứng yên để dồn sức vào ít dao hơn`,
-    rules: [
-      `Hỗ trợ Phi Đao Hư Ảo: thêm ${PINPOINT.knives} dao, mỗi dao giảm ${share(PINPOINT.less)} sát thương.`,
-      `Phóng dao khi đứng yên tích 1 tầng Cường độ, tối đa ${PINPOINT.stacks}. Mỗi tầng bớt 1 dao và tăng ${share(PINPOINT.more)} sát thương mỗi dao.`,
-      `Cứ di chuyển ${String(PINPOINT.decay).replace('.', ',')} giây thì mất 1 tầng.`,
-    ],
+  supports: {
+    pinpoint: {
+      name: 'Ngọc Nhất Điểm',
+      short: `Phóng thêm ${PINPOINT.knives} dao. Đứng yên để dồn sức vào ít dao hơn`,
+      rules: [
+        `Hỗ trợ Phi Đao Hư Ảo: thêm ${PINPOINT.knives} dao, mỗi dao giảm ${share(PINPOINT.less)} sát thương.`,
+        `Phóng dao khi đứng yên tích 1 tầng Cường độ, tối đa ${PINPOINT.stacks}. Mỗi tầng bớt 1 dao và tăng ${share(PINPOINT.more)} sát thương mỗi dao.`,
+        `Cứ di chuyển ${vi1(PINPOINT.decay)} giây thì mất 1 tầng.`,
+      ],
+    },
+    overload: {
+      name: 'Ngọc Cường Độ Quá Tải',
+      short: 'Mất Cường độ khi di chuyển thì tăng chí mạng',
+      rules: [
+        `Cứ mất đủ ${OVERLOAD.every} tầng Cường độ do di chuyển thì nhận 1 tầng Quá tải, tối đa ${OVERLOAD.stacks}.`,
+        `Mỗi tầng: +${vi1(OVERLOAD.crit * 100)}% tỉ lệ chí mạng, ${percent(OVERLOAD.power)} sát thương chí mạng. Đủ ${OVERLOAD.stacks} tầng: +${vi1(OVERLOAD.critMax * 100)}% và ${percent(OVERLOAD.power * OVERLOAD.stacks)}.`,
+        `Kéo dài ${OVERLOAD.life} giây, nhận thêm tầng thì tính lại từ đầu.`,
+      ],
+    },
   },
   bossRise: 'Mặt đất rung chuyển',
   bossRage: 'Cốt Vương nổi giận',
@@ -124,6 +147,7 @@ const vi: Strings = {
 };
 
 const en: Strings = {
+  num: en1,
   title: 'Path of Rougelike',
   intro: 'Your hero attacks the nearest enemy automatically. You only move.',
   loading: 'Loading…',
@@ -147,14 +171,25 @@ const en: Strings = {
     ring: { name: 'Ring of Blades', effect: 'Ethereal Knives fires projectiles in a circle instead of a cone', value: (u) => (u.ring ? 'circle' : 'cone') },
     linger: { name: 'Lingering Blades', effect: 'Knives stay where they hit an enemy, or at the farthest point they reach', value: () => '' },
   },
-  pinpoint: {
-    name: 'Pinpoint',
-    short: `+${PINPOINT.knives} projectiles. Stand still to focus them into fewer, stronger knives`,
-    rules: [
-      `Supports Ethereal Knives: +${PINPOINT.knives} projectiles, each deals ${share(PINPOINT.less)} less damage.`,
-      `Casting while stationary grants 1 Intensity, up to ${PINPOINT.stacks}. Each Intensity: 1 fewer projectile, ${share(PINPOINT.more)} more damage per projectile.`,
-      `Lose 1 Intensity for every ${PINPOINT.decay} seconds of movement.`,
-    ],
+  supports: {
+    pinpoint: {
+      name: 'Pinpoint',
+      short: `+${PINPOINT.knives} projectiles. Stand still to focus them into fewer, stronger knives`,
+      rules: [
+        `Supports Ethereal Knives: +${PINPOINT.knives} projectiles, each deals ${share(PINPOINT.less)} less damage.`,
+        `Casting while stationary grants 1 Intensity, up to ${PINPOINT.stacks}. Each Intensity: 1 fewer projectile, ${share(PINPOINT.more)} more damage per projectile.`,
+        `Lose 1 Intensity for every ${PINPOINT.decay} seconds of movement.`,
+      ],
+    },
+    overload: {
+      name: 'Overloaded Intensity',
+      short: 'Losing Intensity while moving boosts critical strikes',
+      rules: [
+        `Every ${OVERLOAD.every} Intensity lost by moving grants 1 Overloaded Intensity, up to ${OVERLOAD.stacks}.`,
+        `Each stack: +${en1(OVERLOAD.crit * 100)}% critical strike chance, ${percent(OVERLOAD.power)} critical damage. At ${OVERLOAD.stacks} stacks: +${en1(OVERLOAD.critMax * 100)}% and ${percent(OVERLOAD.power * OVERLOAD.stacks)}.`,
+        `Lasts ${OVERLOAD.life} seconds. Gaining another stack restarts the timer.`,
+      ],
+    },
   },
   bossRise: 'The ground trembles',
   bossRage: 'The Bone King is enraged',

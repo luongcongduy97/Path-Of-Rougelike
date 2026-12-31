@@ -7,7 +7,7 @@ import '@fontsource/grenze-gotisch/vietnamese-600.css';
 import './ui/style.css';
 
 import { Sfx } from './audio.ts';
-import { UPGRADES } from './config.ts';
+import { SUPPORT_IDS, UPGRADES, type SupportId } from './config.ts';
 import { clamp01 } from './gfx/ease.ts';
 import { View } from './gfx/view.ts';
 import { Input } from './input.ts';
@@ -15,7 +15,7 @@ import { Pacer } from './pacer.ts';
 import { Game, type Listener } from './sim/game.ts';
 import { Draft } from './ui/draft.ts';
 import { $, clockText, Hud } from './ui/hud.ts';
-import { PINPOINT_ICON } from './ui/icons.ts';
+import { SUPPORT_ICONS } from './ui/icons.ts';
 import { savedLang, setLang, t, type Lang } from './ui/text.ts';
 import { Tuner } from './ui/tuner.ts';
 
@@ -47,6 +47,8 @@ async function boot(): Promise<void> {
   let hold = 0;
   let overTimer = 0;
   let onOver: (() => void) | null = null;
+  /** Ngọc vừa nhận từ con boss mới hạ: bảng thắng mở sẵn phần công dụng của nó. */
+  let freshGem: SupportId | null = null;
 
   const slowDown = (amount: number, seconds: number) => {
     slow = amount;
@@ -63,7 +65,7 @@ async function boot(): Promise<void> {
       slowDown(0.85, 1.9);
       hud.banner(t.bossDown);
       // Có ngọc rơi thì chờ lâu hơn cho nó kịp bay về nhân vật
-      finish(game.gems.some((g) => g.pinpoint) ? 3.4 : 2.6, () => showPanel('win'));
+      finish(game.gems.some((g) => g.support) ? 3.4 : 2.6, () => showPanel('win'));
     },
     knifeGone: (k) => view.knifeGone(k),
     gem: () => (view.gem(), sfx.gem()),
@@ -75,15 +77,17 @@ async function boot(): Promise<void> {
       hud.perks(game, id);
       if (unique) hud.banner(t.upgrades[id].name, t.upgrades[id].effect);
     },
-    pinpoint() {
-      view.pinpoint();
+    support(id) {
+      freshGem = id;
+      view.support(id);
       sfx.pick(true);
-      hud.perks(game, 'pinpoint');
-      hud.banner(t.pinpoint.name, t.pinpoint.short);
+      hud.perks(game, id);
+      hud.banner(t.supports[id].name, t.supports[id].short);
       // Chờ đọc xong dòng thông báo rồi bảng thắng mới mở
       overTimer = Math.max(overTimer, 1.7);
     },
     intensity: (n, up) => (view.intensity(n, up), sfx.intensity(n, up), hud.perks(game)),
+    overload: (n, up) => (view.overload(n, up), sfx.overload(n, up), hud.perks(game, up ? 'overload' : undefined)),
     hurt: () => (view.hurt(), sfx.hurt()),
     playerDead() {
       sfx.lose();
@@ -119,7 +123,7 @@ async function boot(): Promise<void> {
     game.godMode = god;
     view.attach(game);
     slow = hold = overTimer = 0;
-    onOver = null;
+    onOver = freshGem = null;
     hud.perks(game);
     resize();
   }
@@ -137,6 +141,7 @@ async function boot(): Promise<void> {
     view.zoomTarget = 1;
     view.shift.x = view.shift.y = 0;
     game.running = true;
+    if (mode === 'over') freshGem = null;
     setMode('play');
   }
 
@@ -166,8 +171,13 @@ async function boot(): Promise<void> {
     $('resumeBtn').textContent = kind === 'win' ? t.endless : t.resume;
     $('restartBtn').classList.toggle('main', kind === 'dead');
     $('settings').hidden = kind !== 'pause';
-    $('gemInfo').hidden = !game.pinpoint;
-    $('gemInfo').innerHTML = `${PINPOINT_ICON}<b>${t.pinpoint.name}</b><ul>${t.pinpoint.rules.map((s) => `<li>${s}</li>`).join('')}</ul>`;
+    $('gems').innerHTML = SUPPORT_IDS.filter((id) => game.supports[id])
+      .map((id) => {
+        const { name, rules } = t.supports[id];
+        const open = kind === 'win' && id === freshGem ? 'open' : '';
+        return `<details class="${id}" ${open}><summary>${SUPPORT_ICONS[id]}<b>${name}</b></summary><ul>${rules.map((s) => `<li>${s}</li>`).join('')}</ul></details>`;
+      })
+      .join('');
     const rows: [string, string][] = [[t.time, clockText(game.time)], [t.kills, String(game.kills)], [t.levelWord, String(game.player.level)]];
     $('stats').replaceChildren(
       ...rows.map(([k, v]) => {
@@ -204,6 +214,7 @@ async function boot(): Promise<void> {
   for (const el of document.querySelectorAll<HTMLElement>('[data-lang]'))
     el.onclick = () => {
       setLang(el.dataset.lang as Lang);
+      hud.perks(game);
       if (mode === 'title') $('startBtn').textContent = t.start;
       else fillPanel();
     };
