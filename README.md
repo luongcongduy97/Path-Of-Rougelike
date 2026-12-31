@@ -48,6 +48,7 @@ Lệnh này tạo `dist/index.html`. Bấm đúp vào tệp đó là chơi đư�
   - **Ngọc Cường Độ Quá Tải (Overloaded Intensity):** mất Cường độ khi di chuyển thì tăng chí mạng. Chỉ rơi khi đã có Pinpoint.
   - **Ngọc Cường Hoá (Empower):** mọi nâng cấp thường tăng thêm 3 cấp.
   - **Ngọc Cảm Hứng (Inspiration):** tung chiêu nhanh hơn, tung chiêu nhiều thì tăng chí mạng.
+  - **Ngọc Kiếm Phép (Spellblade):** mỗi cú đánh thêm sát thương phép bằng 60% sát thương vật lý.
 
 ## Tài liệu thiết kế
 

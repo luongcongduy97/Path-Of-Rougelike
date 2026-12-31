@@ -11,6 +11,7 @@
   --gold: #e9b95a;
   --violet: #b58cff;
   --jade: #4fe8b6;
+  --azure: #86a8ff;
   --gothic: 'Grenze Gotisch', 'UnifrakturCook', Georgia, serif;
   --sans: 'Be Vietnam Pro', system-ui, sans-serif;
   --pad-t: max(14px, env(safe-area-inset-top));
@@ -56,7 +57,8 @@ body.title :is(#hud, #xp, #pauseBtn, #fps, #boss) { opacity: 0; pointer-events: 
 #perks .support i.on { background: var(--tone); }
 #perks .overload { --tone: #ffcf4a; }
 #perks .overload i { width: 9px; background: #5a4526; clip-path: polygon(70% 0, 0 58%, 42% 58%, 26% 100%, 100% 38%, 58% 38%); }
-#perks .empower { --tone: var(--violet); padding-left: 3px; }
+#perks .empower { --tone: var(--violet); }
+#perks .spellblade { --tone: var(--azure); }
 #perks .inspire { --tone: var(--jade); }
 #perks .inspire i { height: 13px; background: #28524a; clip-path: polygon(50% 0, 82% 34%, 100% 62%, 80% 92%, 50% 100%, 20% 92%, 0 62%, 18% 34%); }
 #perks .support u { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--tone); }
@@ -169,6 +171,14 @@ dl div { display: flex; flex-direction: column-reverse; }
 #gems .overload { box-shadow: inset 0 0 0 2px var(--gold); }
 #gems .empower { box-shadow: inset 0 0 0 2px var(--violet); }
 #gems .inspire { box-shadow: inset 0 0 0 2px var(--jade); }
+#gems .spellblade { box-shadow: inset 0 0 0 2px var(--azure); }
+/* Màn hình rộng: ngọc đang gập xếp hai cột cho đỡ dài, mở ra thì chiếm cả hàng */
+@media (min-width: 641px) {
+  #gems { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #gems [open] { grid-column: 1 / -1; }
+  #gems :not([open]) > summary { height: 100%; gap: 8px; padding: 4px 8px; }
+  #gems :not([open]) > summary b { font-size: 19px; }
+}
 #gems summary { display: flex; align-items: center; gap: 12px; padding: 4px 14px; border-radius: 12px; cursor: pointer; list-style: none; }
 #gems summary::-webkit-details-marker { display: none; }
 #gems summary::after { content: ''; flex: none; width: 9px; height: 9px; margin: 0 4px 0 auto; border: solid var(--dim); border-width: 0 2px 2px 0; rotate: 45deg; }
@@ -203,6 +213,7 @@ input[type='checkbox']:checked::before { transform: translateX(20px); background
 .tune.overload b { color: #ffcf4a; }
 .tune.empower b { color: var(--violet); }
 .tune.inspire b { color: var(--jade); }
+.tune.spellblade b { color: var(--azure); }
 .tune small i { display: block; margin-top: 3px; }
 :is(.tune, .pick) small i { font-style: normal; color: var(--violet); }
 .pick small i { margin-left: 5px; }
@@ -216,12 +227,18 @@ input[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(
 input[type='range']::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 2px 0 #0a1214; }
 
 /* Màn hình hẹp: thanh máu trùm nằm ngay dưới dãy chỉ số, dãy dài ra thì lùi xuống theo (`--under` do hud.ts đặt) */
-@media (max-width: 1240px) {
+@media (max-width: 1279px) {
   #boss { top: max(calc(var(--pad-t) + 74px), calc(var(--under, 0px) + 8px)); transition: opacity .5s, top .25s; }
 }
 @media (max-width: 640px) {
   #tunerRows { grid-template-columns: minmax(0, 1fr); }
   #perks small { display: none; }
+  #perks { gap: 3px; }
+  #perks span { height: 25px; padding: 0 5px 0 2px; }
+  #perks .unique { padding: 0 2px; }
+  #perks .support { gap: 2px; padding-right: 6px; }
+  #perks svg { width: 22px; height: 22px; }
+  #perks .support i { width: 7px; }
   #tuner .main { grid-column: 1 / -1; }
   #clock { left: auto; right: var(--pad-r); top: calc(var(--pad-t) + 84px); translate: none; font-size: 28px; }
   #kills { right: var(--pad-r); top: calc(var(--pad-t) + 50px); height: 30px; font-size: 16px; }

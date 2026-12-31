@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { INSPIRE, LINGER, OVERLOAD, PINPOINT, SKILL, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
 import { SLAM } from '../sim/boss.ts';
-import type { Blade, Enemy, Game, Gem, Knife, Listener } from '../sim/game.ts';
+import type { Blade, Damage, Enemy, Game, Gem, Knife, Listener } from '../sim/game.ts';
 import type { KnifeStats } from '../sim/skill.ts';
 import { PROP_CELL, propsInCell, type Prop } from '../sim/world.ts';
 import { drawBoneArt } from './art-bones.ts';
@@ -22,8 +22,8 @@ const FLY = 24;
 const WISP_Y = 86;
 
 /** Pinpoint và Cường độ màu xanh băng; Overloaded Intensity và Quá tải màu vàng chí mạng; Empower màu tím;
- *  Inspiration và Cảm hứng màu ngọc lục. */
-const GLOW: Record<SupportId, [number, number, number]> = { pinpoint: [0.4, 0.88, 1], overload: [1, 0.76, 0.28], empower: [0.7, 0.48, 1], inspire: [0.3, 0.95, 0.7] };
+ *  Inspiration và Cảm hứng màu ngọc lục; Spellblade và sát thương phép màu xanh lam. */
+const GLOW: Record<SupportId, [number, number, number]> = { pinpoint: [0.4, 0.88, 1], overload: [1, 0.76, 0.28], empower: [0.7, 0.48, 1], inspire: [0.3, 0.95, 0.7], spellblade: [0.36, 0.55, 1] };
 
 type Item =
   | { y: number; kind: 0; ref: Enemy }
@@ -145,10 +145,11 @@ export class View implements Partial<Listener> {
     this.fx.flare(p.x + Math.cos(angle) * 16, p.y - HERO_CHEST + Math.sin(angle) * 16, 1.5, 0.16, [0.4, 0.85, 1]);
   }
 
-  hit(e: Enemy, damage: number, crit: boolean, x: number, y: number, angle: number): void {
+  hit(e: Enemy, damage: Damage, crit: boolean, x: number, y: number, angle: number): void {
     const boss = e.kind === 'boss';
     this.fx.impact(x, y - FLY, angle, crit);
-    this.fx.number(damage, boss ? x : e.x, (boss ? y - 46 : e.y - 62 * e.scale) + 4, crit);
+    if (damage.spell) this.fx.flare(x, y - FLY, 1.5, 0.22, GLOW.spellblade);
+    this.fx.number(damage.physical, damage.spell, boss ? x : e.x, (boss ? y - 46 : e.y - 62 * e.scale) + 4, crit);
     if (crit) this.shake(0.06);
   }
 
@@ -212,9 +213,8 @@ export class View implements Partial<Listener> {
   }
 
   inspire(charges: number, gained: boolean): void {
-    const p = this.g.player;
-    if (!gained) return this.fx.burst(p.x, p.y - WISP_Y, 5, 90, GLOW.inspire);
-    const [x, y] = this.wispAt(charges - 1);
+    const [x, y] = this.wispAt(gained ? charges - 1 : charges);
+    if (!gained) return this.fx.burst(x, y, 4, 80, GLOW.inspire);
     this.fx.flare(x, y, 1.6 + charges * 0.3, 0.4, GLOW.inspire);
     this.fx.burst(x, y, 6 + charges * 2, 210, GLOW.inspire);
   }
@@ -397,7 +397,9 @@ export class View implements Partial<Listener> {
       // Cường độ càng cao thì dao càng lớn
       const size = (1 + n.cast.stats.intensity * 0.12) * grow;
       b.put(art.trail, x, y, n.angle, Math.min(1.05, n.age * 5.5) * (0.6 + (0.4 * n.cast.stats.speed) / SKILL.speed), 0.95 * size);
-      b.tint(0.35, 0.85, 1, 0.55 * fade);
+      // Có Spellblade thì lưỡi dao bọc lửa phép xanh lam
+      if (n.cast.stats.blade) b.tint(...GLOW.spellblade, 0.95 * fade);
+      else b.tint(0.35, 0.85, 1, 0.55 * fade);
       b.put(art.glow, x, y, n.angle, 0.95 * size, 0.6 * size);
       b.glow = 0;
       b.tint(1, 1, 1, fade);
@@ -473,13 +475,15 @@ export class View implements Partial<Listener> {
     return [p.x + k * 13, p.y - WISP_Y + k * k * 1.8 + Math.sin(this.t * 2.6 + i * 1.1) * 2];
   }
 
-  /** Các tầng Cảm hứng: đốm lửa ngọc lục, nhỏ dần theo thời gian còn lại, sắp hết thì nhấp nháy. */
+  /** Các tầng Cảm hứng: đốm lửa ngọc lục. Đốm sắp mất thì nhỏ dần rồi nhấp nháy, các đốm khác vẫn đầy. */
   private drawWisps(b: Batch, dt: number): void {
     const p = this.g.player;
-    const left = p.chargesLeft / INSPIRE.life;
-    const blink = 1 - 0.45 * smoothstep(2.6, 2, p.chargesLeft) * (0.5 + 0.5 * Math.sin(this.t * 13));
+    const left = p.chargesLeft / INSPIRE.decay;
+    const fading = 1 - 0.45 * smoothstep(2.6, 2, p.chargesLeft) * (0.5 + 0.5 * Math.sin(this.t * 13));
     for (let i = 0; i < INSPIRE.stacks; i++) {
-      const want = i < p.charges && !p.dead ? 0.55 + 0.45 * left : 0;
+      const last = i === p.charges - 1;
+      const blink = last ? fading : 1;
+      const want = i < p.charges && !p.dead ? (last ? 0.5 + 0.5 * left : 1) : 0;
       const full = (this.wisps[i] += (want - this.wisps[i]) * approach(14, dt));
       if (full < 0.02) continue;
       const [x, y] = this.wispAt(i);

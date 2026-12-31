@@ -1,4 +1,4 @@
-import { BOSS, BULLET_DAMAGE, ENEMIES, INSPIRE, LEVEL_UP_HEAL, LINGER, MAGE, OVERLOAD, PINPOINT, PLAYER, SKILL, SPAWN, SUPPORT_IDS, SUPPORT_NEEDS, SUPPORT_REST, UPGRADES, xpToNext, type EnemyKind, type SupportId, type UpgradeId } from '../config.ts';
+import { BOSS, BULLET_DAMAGE, ENEMIES, INSPIRE, LEVEL_UP_HEAL, LINGER, MAGE, OVERLOAD, PINPOINT, PLAYER, SKILL, SPAWN, SUPPORT_IDS, SUPPORT_NEEDS, SUPPORT_REST, UPGRADES, xpToNext, type DamageType, type EnemyKind, type SupportId, type UpgradeId } from '../config.ts';
 import { updateBoss, type BossMind, newBossMind } from './boss.ts';
 import { Grid } from './grid.ts';
 import { draftCards, empowered, fanAngles, knifeStats, noUpgrades, picksLeft, ringAngles, type KnifeStats, type Upgrades } from './skill.ts';
@@ -100,10 +100,13 @@ export interface Gem {
   pull: number;
 }
 
+/** Sát thương của một cú đánh, tách theo loại. */
+export type Damage = Record<DamageType, number>;
+
 /** Sự kiện để phần hình ảnh và âm thanh phản ứng; luật chơi không phụ thuộc vào chúng. */
 export interface Listener {
   cast(angle: number, stats: KnifeStats): void;
-  hit(e: Enemy, damage: number, crit: boolean, x: number, y: number, angle: number): void;
+  hit(e: Enemy, damage: Damage, crit: boolean, x: number, y: number, angle: number): void;
   kill(e: Enemy, angle: number): void;
   knifeGone(k: Knife): void;
   gem(value: number): void;
@@ -115,7 +118,7 @@ export interface Listener {
   intensity(stacks: number, gained: boolean): void;
   /** Quá tải vừa nhận thêm (hoặc được làm mới khi đã đầy), hay vừa hết giờ. */
   overload(stacks: number, gained: boolean): void;
-  /** Tương tự cho Cảm hứng. */
+  /** Cảm hứng vừa nhận thêm một tầng (hoặc đã đầy), hay vừa mất một tầng. */
   inspire(charges: number, gained: boolean): void;
   hurt(damage: number): void;
   playerDead(): void;
@@ -177,7 +180,7 @@ export class Game {
     overload: 0,
     overloadLeft: 0,
     spilled: 0,
-    /** Số tầng Cảm hứng, số giây còn lại, và số lần tung chiêu tính vào tầng kế tiếp. */
+    /** Số tầng Cảm hứng, số giây tới lúc mất một tầng, và số lần tung chiêu tính vào tầng kế tiếp. */
     charges: 0,
     chargesLeft: 0,
     chants: 0,
@@ -187,7 +190,7 @@ export class Game {
   /** Số lần đã chọn từng nâng cấp, tách khỏi cấp nhân vật. Cấp có tác dụng thật là `levels`. */
   upgrades = noUpgrades();
   /** Các ngọc đang hỗ trợ Ethereal Knives. */
-  supports: Record<SupportId, boolean> = { pinpoint: false, overload: false, empower: false, inspire: false };
+  supports: Record<SupportId, boolean> = { pinpoint: false, overload: false, empower: false, inspire: false, spellblade: false };
   /** Số lần lên cấp chưa chọn thẻ. */
   pending = 0;
 
@@ -227,8 +230,8 @@ export class Game {
   /** Chỉ số Ethereal Knives ngay lúc này, gồm cả thẻ nâng cấp lẫn ngọc hỗ trợ. */
   get stats(): KnifeStats {
     const { intensity, overload, charges } = this.player;
-    const { pinpoint, inspire } = this.supports;
-    return knifeStats(this.levels, { pinpoint, intensity, overload, inspiration: inspire, charges });
+    const { pinpoint, inspire, spellblade } = this.supports;
+    return knifeStats(this.levels, { pinpoint, intensity, overload, inspiration: inspire, charges, spellblade });
   }
 
   range(a: number, b: number): number {
@@ -341,7 +344,7 @@ export class Game {
     this.on.overload(p.overload, true);
   }
 
-  /** Quá tải và Cảm hứng luôn đếm ngược, hết giờ thì mất sạch. */
+  /** Quá tải hết giờ thì mất sạch. Cảm hứng thì cứ đủ giờ lại mất một tầng, nhận thêm tầng cũng không hoãn được. */
   private updateBuffs(dt: number): void {
     const p = this.player;
     if (p.overload > 0 && (p.overloadLeft -= dt) <= 0) {
@@ -349,8 +352,9 @@ export class Game {
       this.on.overload(0, false);
     }
     if (p.charges > 0 && (p.chargesLeft -= dt) <= 0) {
-      p.charges = p.chargesLeft = 0;
-      this.on.inspire(0, false);
+      p.charges--;
+      p.chargesLeft = p.charges > 0 ? p.chargesLeft + INSPIRE.decay : 0;
+      this.on.inspire(p.charges, false);
     }
   }
 
@@ -359,8 +363,8 @@ export class Game {
     const p = this.player;
     if (++p.chants < INSPIRE.every) return;
     p.chants = 0;
+    if (p.charges === 0) p.chargesLeft = INSPIRE.decay;
     p.charges = Math.min(INSPIRE.stacks, p.charges + 1);
-    p.chargesLeft = INSPIRE.life;
     this.on.inspire(p.charges, true);
   }
 
@@ -493,9 +497,12 @@ export class Game {
 
   private strike(e: Enemy, k: Knife | Blade): void {
     k.cast.hit.add(e.id);
-    const crit = this.rand() < k.cast.stats.critChance;
-    const damage = Math.round(this.range(SKILL.damage[0], SKILL.damage[1]) * k.cast.stats.damage * (crit ? k.cast.stats.critMultiplier : 1));
-    e.hp -= damage;
+    const { critChance, critMultiplier, damage: scale, blade } = k.cast.stats;
+    const crit = this.rand() < critChance;
+    const damage: Damage = { physical: 0, spell: 0 };
+    damage[SKILL.type] = Math.round(this.range(SKILL.damage[0], SKILL.damage[1]) * scale * (crit ? critMultiplier : 1));
+    damage.spell += Math.round(damage.physical * blade);
+    e.hp -= damage.physical + damage.spell;
     e.sinceHit = 0;
     e.hitAngle = k.angle;
     const push = SKILL.knockback / e.mass;

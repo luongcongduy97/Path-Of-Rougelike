@@ -121,6 +121,7 @@ export class Hud {
     if (supports.overload) support('overload', p.overload, OVERLOAD.stacks, `<u style="width:${(p.spilled / OVERLOAD.every) * 100}%"></u>`);
     if (supports.empower) support('empower', 0, 0, `+${EMPOWER.levels}`);
     if (supports.inspire) support('inspire', p.charges, INSPIRE.stacks, '<u></u>');
+    if (supports.spellblade) support('spellblade', 0, 0, plus(s.blade));
     $('perks').innerHTML = html.join('');
     this.chantBar = document.querySelector('#perks .inspire u');
     this.chants = -1;

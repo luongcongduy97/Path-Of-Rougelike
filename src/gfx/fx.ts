@@ -62,6 +62,8 @@ interface Slash {
 
 interface Num {
   text: string;
+  /** Phần sát thương phép, viết nhỏ hơn bên cạnh; rỗng thì không có. */
+  spell: string;
   x: number;
   y: number;
   vx: number;
@@ -104,9 +106,9 @@ export class Fx {
     this.slashes.push({ angle, age: 0, flip, size });
   }
 
-  number(value: number, x: number, y: number, crit: boolean): void {
+  number(value: number, spell: number, x: number, y: number, crit: boolean): void {
     if (this.nums.length > 110) this.nums.shift();
-    this.nums.push({ text: String(value), x: x + rnd(-7, 7), y, vx: rnd(-14, 14), age: 0, crit });
+    this.nums.push({ text: String(value), spell: spell ? String(spell) : '', x: x + rnd(-7, 7), y, vx: rnd(-14, 14), age: 0, crit });
   }
 
   impact(x: number, y: number, angle: number, crit: boolean): void {
@@ -366,8 +368,14 @@ export class Fx {
       if (n.crit) b.tint(1, 0.86, 0.32, a);
       else b.tint(1, 1, 1, a);
       const step = 12.2 * s;
-      const x0 = n.x - ((n.text.length - 1) * step) / 2;
+      const small = s * 0.8;
+      const wide = n.spell ? n.spell.length * 12.2 * small + 3 * s : 0;
+      const x0 = n.x - ((n.text.length - 1) * step + wide) / 2;
       for (let i = 0; i < n.text.length; i++) b.put(this.art.digits[n.text.charCodeAt(i) - 48], x0 + i * step, y, n.crit ? -0.06 : 0, s);
+      if (!n.spell) continue;
+      b.tint(0.52, 0.7, 1, a);
+      const x1 = x0 + (n.text.length - 0.5) * step + 3 * s + 6.1 * small;
+      for (let i = 0; i < n.spell.length; i++) b.put(this.art.digits[n.spell.charCodeAt(i) - 48], x1 + i * 12.2 * small, y + 2.5 * s, 0, small);
     }
     b.reset();
   }

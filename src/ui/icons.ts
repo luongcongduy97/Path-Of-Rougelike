@@ -17,7 +17,8 @@ const star = Array.from({ length: 16 }, (_, i) => {
 }).join(' ');
 
 /** Ngọc hỗ trợ: Pinpoint là tinh thể giữa tâm ngắm, Overloaded Intensity là tinh thể vàng nứt vì tia sét,
- *  Empower là tinh thể tím có hai mũi tên đi lên, Inspiration là tinh thể ngọc lục giữa đôi cánh lông vũ. */
+ *  Empower là tinh thể tím có hai mũi tên đi lên, Inspiration là tinh thể ngọc lục giữa đôi cánh lông vũ,
+ *  Spellblade là lưỡi kiếm trong lửa phép xanh lam. */
 export const SUPPORT_ICONS: Record<SupportId, string> = {
   pinpoint: svg(
     '<circle cx="24" cy="24" r="17.5" fill="#12303c" stroke="#e9b95a" stroke-width="2.5"/>' +
@@ -42,6 +43,12 @@ export const SUPPORT_ICONS: Record<SupportId, string> = {
       '<path d="M24 8l9.5 10-2 12L24 42l-7.5-12-2-12z" fill="#2fb58a" stroke="#0b3a2c" stroke-width="1.5" stroke-linejoin="round"/>' +
       '<path d="M24 8l3.8 11.5h-7.6zM20.2 19.5h7.6L24 42z" fill="#e2fff4"/><path d="M14.5 18l5.7 1.5L24 42l-7.5-12z" fill="#4fe8b6"/>' +
       '<path d="M24 15c.9 6 2.4 7.8 7 9-4.6 1.2-6.1 3-7 9-.9-6-2.4-7.8-7-9 4.6-1.2 6.1-3 7-9z" fill="#0b3a2c"/>',
+  ),
+  spellblade: svg(
+    '<path d="M24 1c3 7 15 11 15 25 0 11-7 20-15 20S9 37 9 26c0-6 3-9 5-13 1 4 3 5 4 6 1-7 3-12 6-18z" fill="#1c2f78" stroke="#e9b95a" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M24 12c2 5 9 8 9 17 0 8-4 13-9 13s-9-5-9-12c0-4 2-6 3-8 1 2 2 3 3 3 0-5 1-9 3-13z" fill="#6c95ff"/>' +
+      '<path d="M24 6l4 6v19h-8V12z" fill="#e0e9ff" stroke="#0f1c4a" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 6v25h-4V12z" fill="#b9ccff"/>' +
+      '<path d="M15.5 31h17l-1.5 4h-14z" fill="#e9b95a" stroke="#0f1c4a" stroke-width="1.3" stroke-linejoin="round"/><path d="M22 35h4v8h-4z" fill="#8a5a2c" stroke="#0f1c4a" stroke-width="1.3"/>',
   ),
 };
 

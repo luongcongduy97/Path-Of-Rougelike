@@ -16,6 +16,7 @@ export interface FxArt {
   overload: Sprite;
   empower: Sprite;
   inspire: Sprite;
+  spellblade: Sprite;
   /** Một tầng Quá tải. */
   bolt: Sprite;
   /** Một tầng Cảm hứng. */
@@ -127,6 +128,10 @@ export function drawFxArt(at: Atlas): FxArt {
       crystal(['#2fb58a', '#4fe8b6', '#e2fff4', '#b4ffe4', '#1c7a5e'])(c);
       fill(c, 'M0,-7.4 C0.7,-2.4 1.8,-1 5,0 C1.8,1 0.7,2.4 0,7.4 C-0.7,2.4 -1.8,1 -5,0 C-1.8,-1 -0.7,-2.4 0,-7.4Z', '#0b3a2c');
     }, { outline: 1.2, outlineColor: '#0b3a2c' }),
+    spellblade: at.add([-9, -13, 9, 13], 5, (c) => {
+      crystal(['#3f68d8', '#6c95ff', '#e0e9ff', '#b9ccff', '#2a459c'])(c);
+      fill(c, 'M0,-8.6 L1.9,2.4 L-1.9,2.4Z M-3.8,2.4 L3.8,2.4 L3.2,4.2 L-3.2,4.2Z M-0.9,4.2 L0.9,4.2 L0.9,7.6 L-0.9,7.6Z', '#0f1c4a');
+    }, { outline: 1.2, outlineColor: '#0f1c4a' }),
     wisp: at.add([-7, -11, 7, 9], 5, (c) => {
       fill(c, 'M0.6,-10 C1.6,-5.6 5.6,-3 5.4,1.8 C5.2,5.6 2.6,7.6 0,7.6 C-2.6,7.6 -5.2,5.6 -5.4,1.8 C-5.6,-2 -1.4,-4.4 0.6,-10Z', '#4fe8b6');
       fill(c, 'M0.3,-4.4 C1,-1.8 3.2,-0.4 3,2.2 C2.8,4.6 1.4,5.6 0,5.6 C-1.4,5.6 -2.8,4.6 -3,2.2 C-3.2,0 -0.8,-1.2 0.3,-4.4Z', '#e2fff4');

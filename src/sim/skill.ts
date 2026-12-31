@@ -1,4 +1,4 @@
-import { CRIT_POWER, DRAFT, EMPOWER, INSPIRE, OVERLOAD, PINPOINT, SKILL, UPGRADES, type DamageType, type UpgradeId } from '../config.ts';
+import { CRIT_POWER, DRAFT, EMPOWER, INSPIRE, OVERLOAD, PINPOINT, SKILL, SPELLBLADE, UPGRADES, type DamageType, type SkillKind, type UpgradeId } from '../config.ts';
 
 const IDS = Object.keys(UPGRADES) as UpgradeId[];
 
@@ -18,6 +18,8 @@ export interface KnifeStats {
   knives: number;
   /** Hệ số nhân sát thương. */
   damage: number;
+  /** Mỗi cú đánh gây thêm sát thương phép bằng bao nhiêu phần sát thương vật lý (ngọc Spellblade). */
+  blade: number;
   /** Số tầng Cường độ lúc phóng (ngọc Pinpoint). */
   intensity: number;
   critChance: number;
@@ -43,18 +45,23 @@ export interface Support {
   overload: number;
   inspiration: boolean;
   charges: number;
+  spellblade: boolean;
 }
 
-const BARE: Support = { pinpoint: false, intensity: 0, overload: 0, inspiration: false, charges: 0 };
+const BARE: Support = { pinpoint: false, intensity: 0, overload: 0, inspiration: false, charges: 0, spellblade: false };
 
 /** Hệ số tăng riêng cho từng loại sát thương. */
 export const typeBonus = (type: DamageType, charges: number) => 1 + (type === 'spell' ? charges * INSPIRE.spell : 0);
 
+/** Phần sát thương phép Spellblade thêm vào mỗi cú đánh, đã tính Cảm hứng. Chiêu diện rộng và hào quang thì không có. */
+export const bladeShare = (kind: SkillKind, charges: number) => (kind === 'hit' ? SPELLBLADE.share * typeBonus('spell', charges) : 0);
+
 /** `u` là cấp thật, đã tính ngọc Empower. */
-export function knifeStats(u: Upgrades, { pinpoint, intensity, overload, inspiration, charges } = BARE): KnifeStats {
+export function knifeStats(u: Upgrades, { pinpoint, intensity, overload, inspiration, charges, spellblade } = BARE): KnifeStats {
   return {
     knives: Math.max(1, 1 + u.knives * UPGRADES.knives.step + (pinpoint ? PINPOINT.knives - intensity : 0)),
     damage: (1 + u.damage * UPGRADES.damage.step) * (pinpoint ? (1 - PINPOINT.less) * (1 + intensity * PINPOINT.more) : 1) * typeBonus(SKILL.type, charges),
+    blade: spellblade ? bladeShare(SKILL.kind, charges) : 0,
     intensity,
     critChance: Math.min(1, SKILL.critChance + u.crit * UPGRADES.crit.step + overload * OVERLOAD.crit + charges * INSPIRE.crit),
     critMultiplier: SKILL.critMultiplier + u.crit * CRIT_POWER + overload * OVERLOAD.power,

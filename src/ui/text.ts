@@ -1,4 +1,4 @@
-import { CRIT_POWER, EMPOWER, INSPIRE, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
+import { CRIT_POWER, EMPOWER, INSPIRE, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPELLBLADE, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
 import { knifeStats, type Upgrades } from '../sim/skill.ts';
 
 // Mọi chữ hiện ra trên màn hình nằm ở đây.
@@ -134,9 +134,18 @@ const vi: Strings = {
       short: `Tung chiêu nhanh hơn ${share(INSPIRE.haste)}. Cứ ${INSPIRE.every} lần tung chiêu được 1 tầng Cảm hứng`,
       rules: [
         `Tốc độ tung chiêu ${percent(INSPIRE.haste)}.`,
-        `Cứ tung chiêu ${INSPIRE.every} lần thì nhận 1 tầng Cảm hứng, tối đa ${INSPIRE.stacks}. Kéo dài ${INSPIRE.life} giây, nhận thêm tầng thì tính lại từ đầu.`,
+        `Cứ tung chiêu ${INSPIRE.every} lần thì nhận 1 tầng Cảm hứng, tối đa ${INSPIRE.stacks}. Cứ ${INSPIRE.decay} giây thì mất 1 tầng, dù có tung chiêu hay không.`,
         `Mỗi tầng: ${percent(INSPIRE.crit)} tỉ lệ chí mạng, ${percent(INSPIRE.spell)} sát thương phép. Đủ ${INSPIRE.stacks} tầng: ${percent(INSPIRE.crit * INSPIRE.stacks)} và ${percent(INSPIRE.spell * INSPIRE.stacks)}.`,
-        ...(SKILL.type === 'spell' ? [] : [`Phi Đao Hư Ảo gây ${viType} nên không hưởng phần sát thương phép.`]),
+        ...(SKILL.type === 'spell' ? [] : [`Phi Đao Hư Ảo gây ${viType}, chỉ hưởng phần sát thương phép khi có Ngọc Kiếm Phép.`]),
+      ],
+    },
+    spellblade: {
+      name: 'Ngọc Kiếm Phép',
+      short: `Mỗi cú đánh thêm sát thương phép bằng ${share(SPELLBLADE.share)} sát thương vật lý`,
+      rules: [
+        `Mỗi cú đánh của Phi Đao Hư Ảo gây thêm sát thương phép bằng ${share(SPELLBLADE.share)} sát thương vật lý của nó, tính cả nâng cấp và chí mạng.`,
+        'Phần sát thương phép này được Ngọc Cảm Hứng tăng thêm.',
+        'Chỉ dành cho chiêu đánh trúng từng mục tiêu, không áp dụng cho chiêu diện rộng hay hào quang.',
       ],
     },
   },
@@ -225,9 +234,18 @@ const en: Strings = {
       short: `${percent(INSPIRE.haste)} cast speed. Every ${INSPIRE.every} casts grant an Inspiration Charge`,
       rules: [
         `${percent(INSPIRE.haste)} cast speed.`,
-        `Every ${INSPIRE.every} casts grant 1 Inspiration Charge, up to ${INSPIRE.stacks}. Lasts ${INSPIRE.life} seconds. Gaining another charge restarts the timer.`,
+        `Every ${INSPIRE.every} casts grant 1 Inspiration Charge, up to ${INSPIRE.stacks}. Lose 1 charge every ${INSPIRE.decay} seconds, whether you cast or not.`,
         `Each charge: ${percent(INSPIRE.crit)} critical strike chance, ${percent(INSPIRE.spell)} spell damage. At ${INSPIRE.stacks} charges: ${percent(INSPIRE.crit * INSPIRE.stacks)} and ${percent(INSPIRE.spell * INSPIRE.stacks)}.`,
-        ...(SKILL.type === 'spell' ? [] : [`Ethereal Knives deals ${enType}, so the spell damage does not apply to it.`]),
+        ...(SKILL.type === 'spell' ? [] : [`Ethereal Knives deals ${enType}, so the spell damage only applies to it with Spellblade.`]),
+      ],
+    },
+    spellblade: {
+      name: 'Spellblade',
+      short: `Each hit adds spell damage equal to ${share(SPELLBLADE.share)} of its physical damage`,
+      rules: [
+        `Each hit of Ethereal Knives deals extra spell damage equal to ${share(SPELLBLADE.share)} of its physical damage, after upgrades and critical strikes.`,
+        'Spell damage from Inspiration increases it.',
+        'Only works with skills that hit. Area and aura skills do not benefit.',
       ],
     },
   },
