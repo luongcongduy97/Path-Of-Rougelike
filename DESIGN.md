@@ -38,6 +38,7 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 | 22 | Chia sát thương thành 2 loại: vật lý và phép. Ethereal Knives là sát thương vật lý | Xong |
 | 23 | Ngọc Spellblade (chi tiết bên dưới) | Xong |
 | 24 | Kỹ năng Frostblink, có như một lựa chọn trong lần nâng cấp đầu tiên (chi tiết bên dưới) | Xong, chờ chủ dự án chơi thử nhận xét |
+| 25 | Hiệu ứng Chill khi gây sát thương băng: kẻ địch chậm cả tốc độ đánh lẫn tốc độ di chuyển (chi tiết bên dưới) | Xong, chờ chủ dự án chơi thử nhận xét |
 
 **Ethereal Knives, theo lời chủ dự án:**
 
@@ -84,6 +85,14 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 - Tốc độ cast mặc định 3 giây.
 - Các nâng cấp: sát thương băng; độ rộng vùng băng; tốc độ cast giảm phụ thuộc vào quái normal, rare, unique trong khu vực; độ xa khi dịch chuyển.
 
+**Chill (trạng thái lạnh), theo tài liệu chủ dự án đưa,** kèm lời dặn tinh chỉnh cho hợp game hiện tại:
+
+- Đòn gây sát thương băng thì gây lạnh, dù có chí mạng hay không. Chỉ sát thương băng mới gây lạnh. Mặt đất đóng băng cũng gây lạnh mà không cần gây sát thương.
+- Kéo dài 2 giây.
+- Mức chậm E = 1/2 × (D / T)^0,4 × (1 + M). D là sát thương băng, T là ngưỡng trạng thái của kẻ địch (thường bằng máu tối đa), M là phần tăng hiệu quả làm lạnh, mặc định 0.
+- Thấp nhất 5%, yếu hơn thì bỏ. Cao nhất 30%.
+- Lạnh độc lập với Đóng băng (Freeze). Game chưa có Freeze.
+
 Bản đầu tiên yêu cầu kỹ năng có 20 cấp, mỗi cấp tự thêm 1 dao. Yêu cầu 10 và 11 đã thay cho cách đó.
 
 ## 2. Những điều Claude tự quyết
@@ -125,11 +134,15 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 - Frostblink tự tung như Ethereal Knives, vì người chơi chỉ bấm di chuyển (yêu cầu 3). Hướng dịch chuyển là hướng đang chạy. Đứng yên thì giữ chiêu lại, không có quái trong vùng băng ở cả hai đầu thì cũng giữ.
 - Người chơi không tự chọn lúc dịch chuyển, nên game tự tìm chỗ đáp an toàn: lệch tối đa khoảng 23° và ngắn hơn tối đa 30%, không rơi trúng quái, đạn hay vòng đỏ của boss, kể cả khi chạy tiếp 0,4 giây. Không có chỗ nào an toàn thì giữ chiêu. Chỗ đáp luôn trong màn hình. Dịch chuyển không kèm bất tử.
 - Thẻ Frostblink luôn có trong lần chọn đầu tiên của ván, đứng đầu. Bỏ qua thì các lần sau thẻ vẫn có thể ra như thẻ thường. Bốn nâng cấp của nó chỉ ra sau khi đã học, và cũng tối đa 15 lần mỗi loại.
-- Sát thương của Frostblink đến từ cú nổ băng ở hai đầu, mỗi quái dính một lần mỗi lượt. Mặt đất đóng băng không gây sát thương mà làm quái (cả boss) đi chậm 40% trong 3 giây. Không có chí mạng, không đẩy lùi.
+- Sát thương của Frostblink đến từ cú nổ băng ở hai đầu, mỗi quái dính một lần mỗi lượt. Mặt đất đóng băng nằm lại 3 giây, không gây sát thương mà làm lạnh quái, cả boss. Không có chí mạng, không đẩy lùi.
+- Công thức Chill giữ nguyên như tài liệu vì hợp sẵn với máu quái trong game. Chỗ duy nhất đổi con số: mặt đất đóng băng làm chậm 20% thay vì 10%, vì 10% gần như không nhìn ra.
+- Ngưỡng trạng thái bằng máu tối đa cho mọi quái, kể cả boss. Chưa cần hạ ngưỡng cho boss: khi chưa nâng gì, boss thứ nhất vẫn bị chậm 13%, tới con boss thứ chín mới không bị lạnh nữa.
+- "Tốc độ đánh" của từng loại: pháp sư niệm lâu hơn và bắn thưa hơn; boss báo trước lâu hơn, các loạt đạn thưa ra, cả vòng đòn kéo dài; quái cận chiến chạm trúng rồi phải nghỉ lâu hơn mới đánh tiếp. Đạn đã bắn ra thì bay như thường.
+- Nhiều nguồn lạnh không cộng dồn, chỉ nguồn mạnh nhất có tác dụng; nguồn mạnh hết trước thì nguồn yếu hơn tiếp tục. Tốc độ hạ xuống và hồi lại dần trong khoảng 0,2 giây cho khỏi giật.
 - Quái thường là walker, runner, mage. Quái hiếm là guard. Độc nhất là boss. Chưa có quái hiếm riêng.
 - "Trong khu vực" là hai vùng băng lúc dịch chuyển, đếm cả con chết vì cú đó. Mỗi con làm lần hồi chiêu đó nhanh hơn, cộng dồn với nhau: 3 giây chia cho (1 + tổng). Dù đông quái tới đâu cũng không ngắn hơn 1 giây.
 - Sát thương băng thuộc sát thương phép, loại diện rộng: hưởng phần sát thương phép của Inspiration, không hưởng Spellblade. Mỗi lần dịch chuyển tính là một lần tung chiêu cho Inspiration. Empower cộng 3 cấp cho cả nâng cấp của Frostblink.
-- Mặc định là tiếng Việt. Tên dịch: Con đường Rougelike, Phi Đao Hư Ảo (Ethereal Knives), Vòng Lưỡi Đao (Ring of Blades), Lưỡi Đao Lưu Lại (Lingering Blades), Ngọc Nhất Điểm (Pinpoint), Cường độ (Intensity), Ngọc Cường Độ Quá Tải (Overloaded Intensity, gọi tắt số tầng là Quá tải), Ngọc Cường Hoá (Empower), Ngọc Cảm Hứng (Inspiration, số tầng gọi là Cảm hứng), Ngọc Kiếm Phép (Spellblade), Dịch Chuyển Băng Giá (Frostblink). Tên boss bản tiếng Anh là Bone King.
+- Mặc định là tiếng Việt. Tên dịch: Con đường Rougelike, Phi Đao Hư Ảo (Ethereal Knives), Vòng Lưỡi Đao (Ring of Blades), Lưỡi Đao Lưu Lại (Lingering Blades), Ngọc Nhất Điểm (Pinpoint), Cường độ (Intensity), Ngọc Cường Độ Quá Tải (Overloaded Intensity, gọi tắt số tầng là Quá tải), Ngọc Cường Hoá (Empower), Ngọc Cảm Hứng (Inspiration, số tầng gọi là Cảm hứng), Ngọc Kiếm Phép (Spellblade), Dịch Chuyển Băng Giá (Frostblink), Lạnh (Chill). Tên boss bản tiếng Anh là Bone King.
 
 ## 3. Vòng chơi
 
@@ -162,6 +175,16 @@ Tất cả nằm trong `src/config.ts`, trừ đòn của boss ở `src/sim/boss
 | Hồi chiêu nhanh hơn, mỗi quái thường / hiếm / độc nhất trong vùng băng | 3% / 8% / 20% | 45% / 120% / 300% |
 | Độ xa | +6% | +90% |
 
+**Chill:** 2 giây, từ 5% tới 30%. Mặt đất đóng băng 20%. Mức chậm của một cú Frostblink trung bình:
+
+| Kẻ địch | Chưa nâng | Nâng sát thương băng 5 lần | 15 lần |
+| --- | --- | --- | --- |
+| mage ở phút 2:30 | 30% | chết | chết |
+| guard ở phút 2:30 | 30% | 30% | chết |
+| guard ở phút 10 | 19% | 26% | 30% |
+| Boss lần 1 (2000 máu) | 13% | 18% | 24% |
+| Boss lần 2 (4600 máu) | 9% | 13% | 17% |
+
 **Pinpoint so với khi chưa có ngọc:**
 
 | Tầng Cường độ | Số dao | Sát thương mỗi dao |
@@ -179,7 +202,7 @@ Tất cả nằm trong `src/config.ts`, trừ đòn của boss ở `src/sim/boss
 | 2 | +3% | +1 |
 | 3 | +4,5% | +1,5 |
 
-**Empower:** +3 cấp cho sát thương, chí mạng, tốc độ tung chiêu, tốc độ dao, xuyên thấu và thêm dao.
+**Empower:** +3 cấp cho sát thương, chí mạng, tốc độ tung chiêu, tốc độ dao, xuyên thấu, thêm dao, và bốn nâng cấp của Frostblink.
 
 **Inspiration:** +10% tốc độ tung chiêu. Cứ 20 lần tung chiêu được 1 tầng Cảm hứng, tối đa 5. Cứ 10 giây mất 1 tầng. Mỗi tầng +8% tỉ lệ chí mạng và +5% sát thương phép.
 
@@ -235,7 +258,9 @@ Khi nổi giận, thời gian đi bộ còn 60% và đi nhanh hơn 35%.
 
 **Cảm giác đánh:** quái loé trắng, giật người và bị đẩy lùi khi trúng dao. Khi chết thì vỡ thành từng mảnh xương nảy trên đất theo hướng dao. Có số sát thương, tia sáng, rung màn hình nhẹ, và chuyển động chậm khi hạ boss hoặc khi thua.
 
-**Frostblink:** chỗ đi để lại bóng băng của nhân vật tan dần, một vệt sáng rút về chỗ đến. Gai băng đâm lên khắp hai vùng rồi lún xuống, mặt băng nứt nằm lại 3 giây. Vùng vẽ ra đúng bằng vùng có tác dụng. Quái bị lạnh thì xương ngả xanh. Ô Frostblink dưới thanh máu có lớp phủ quét vòng báo thời gian hồi.
+**Frostblink:** chỗ đi để lại bóng băng của nhân vật tan dần, một vệt sáng rút về chỗ đến. Gai băng đâm lên khắp hai vùng rồi lún xuống, mặt băng nứt nằm lại 3 giây. Vùng vẽ ra đúng bằng vùng có tác dụng. Ô Frostblink dưới thanh máu có lớp phủ quét vòng báo thời gian hồi.
+
+**Lạnh:** xương ngả xanh, càng lạnh càng đậm, bông tuyết rơi lả tả từ người, động tác chậm theo đúng mức lạnh. Boss bị lạnh thì cạnh tên có ghi phần trăm. Bảng tạm dừng có mục giải thích khi đã học Frostblink.
 
 **Cường độ:** ba tinh thể nhỏ xếp vòng cung dưới chân nhân vật, sáng lên khi tích được tầng. Đang di chuyển thì tinh thể trên cùng vơi dần rồi tắt. Càng nhiều tầng thì dao càng to. Dãy chỉ số dưới thanh máu cũng hiện số tầng, cùng số dao và sát thương thật lúc đó.
 
@@ -297,7 +322,9 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 **Cách gây sát thương:** `SKILL.kind` là `'hit'`, `'area'` hoặc `'aura'`. Spellblade hỏi qua `bladeShare(kind, ...)`, nên chiêu diện rộng hay hào quang chỉ cần khai báo đúng loại là tự không được cộng.
 
-**Frostblink nằm ở đâu:** con số ở `FROSTBLINK` và `LANDING` trong `config.ts`, chỉ số lấy qua `game.frost` (là `null` khi chưa học), luật ở `updateBlink`, `landing`, `isSafe`, `chill` trong `game.ts`.
+**Frostblink nằm ở đâu:** con số ở `FROSTBLINK` và `LANDING` trong `config.ts`, chỉ số lấy qua `game.frost` (là `null` khi chưa học), luật ở `updateBlink`, `landing`, `isSafe` trong `game.ts`.
+
+**Chill nằm ở đâu:** con số ở `CHILL` trong `config.ts`, công thức ở `chillEffect` trong `skill.ts` (tham số `more` là M), luật ở `hitCold` và `updateChill` trong `game.ts`. Chiêu nào gây sát thương băng thì gọi `hitCold` là tự làm lạnh. Tốc độ hành động của quái là `e.pace`: mọi đồng hồ đánh của quái và boss phải nhân `dt` với nó. Dáng điệu của quái vẽ theo `t - e.lag` để chậm theo mà không nhảy góc.
 
 **Thêm một kỹ năng Blink khác:** dùng chung `player.blinkCooldown` và `player.blinkWait` là tự chia sẻ hồi chiêu. Nhớ làm mất sạch Cường độ như trong `updateBlink`.
 
@@ -305,7 +332,7 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 ## 7. Tình trạng
 
-**Đã kiểm tra:** 62 test luật chơi đều đạt. Frostblink đã thử trong trình duyệt trên cỡ màn hình máy tính và điện thoại, kể cả khi nâng tối đa và có đủ năm viên ngọc. Năm viên ngọc đã thử trong trình duyệt từ lúc rơi, nhặt, tích tầng tới mất tầng. Rơi ngẫu nhiên thử trên 150 ván giả lập: ra nhiều thứ tự khác nhau, không ván nào Overloaded Intensity ra trước Pinpoint. Thanh máu trùm không đè lên dãy chỉ số ở mọi bề ngang từ 320 tới 1600. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Khi nâng tối đa tốc độ tung chiêu và số dao, có cả hai thẻ độc nhất và khoảng 240 dao nằm trên sân, phần tính toán vẫn khoảng 1 ms mỗi khung hình.
+**Đã kiểm tra:** 68 test luật chơi đều đạt. Chill đã thử trong trình duyệt trên cỡ màn hình máy tính và điện thoại; test đo được pháp sư, boss và quái cận chiến đều đánh chậm lại đúng 30% khi lạnh 30%. Frostblink đã thử trong trình duyệt trên cỡ màn hình máy tính và điện thoại, kể cả khi nâng tối đa và có đủ năm viên ngọc. Năm viên ngọc đã thử trong trình duyệt từ lúc rơi, nhặt, tích tầng tới mất tầng. Rơi ngẫu nhiên thử trên 150 ván giả lập: ra nhiều thứ tự khác nhau, không ván nào Overloaded Intensity ra trước Pinpoint. Thanh máu trùm không đè lên dãy chỉ số ở mọi bề ngang từ 320 tới 1600. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Khi nâng tối đa tốc độ tung chiêu và số dao, có cả hai thẻ độc nhất và khoảng 240 dao nằm trên sân, phần tính toán vẫn khoảng 1 ms mỗi khung hình.
 
 **Độ trâu trước và sau yêu cầu 19,** đo bằng cùng một bot chọn thẻ ngẫu nhiên, mỗi ván 8 phút (bản cũ 12 ván, bản mới 48 ván, đã có rơi ngọc ngẫu nhiên):
 
@@ -332,6 +359,8 @@ Boss thứ hai từng là 59 giây khi boss đầu luôn rơi Pinpoint; giờ nh
 | Lấy Frostblink, mọi thẻ chọn bừa | 10/16 | 100 giây | 2,6 |
 
 Tức là bản thân cú dịch chuyển không gây hại, nhưng thẻ băng chen vào chỗ thẻ dao thì boss lâu chết hơn. Ngay sau khi đáp (0,4 giây) bot trúng đòn ít hơn mức bình thường (0,9% so với 1,8%). Quái đứng gần thì bot dịch chuyển khoảng 4 giây một lần, vì có lúc phải chờ chỗ an toàn.
+
+**Chill:** bot chơi 14 ván mỗi cách, trước và sau khi có Chill, số lần trúng đòn và thời gian hạ boss không khác nhau rõ rệt, chênh lệch nằm trong mức dao động giữa các lần đo. Tức là Chill không làm game dễ hẳn đi.
 
 **Pinpoint:** bot né liên tục nên hơn 90% thời gian ở 0 tầng, tức là gần như chỉ hưởng phần thêm 3 dao. Với một mục tiêu như boss thì 3 tầng luôn hơn, vì mỗi lượt mục tiêu chỉ dính một dao. Với đám đông, tổng sát thương của 0 tầng cao hơn khi chưa có ngọc mà dưới 5 dao, từ trên 5 dao thì 3 tầng cao hơn.
 
@@ -361,6 +390,7 @@ Tức là bản thân cú dịch chuyển không gây hại, nhưng thẻ băng 
 
 Mới nhất ở trên. Mỗi dòng ghi điều đã đổi và lý do.
 
+- **01/01/2027:** Thêm trạng thái lạnh (Chill) cho mọi sát thương băng. Mặt đất đóng băng trước đây chỉ làm chậm bước đi 40%, giờ dùng chung trạng thái lạnh: 20% cho cả đi lẫn đánh.
 - **01/01/2027:** Thêm kỹ năng thứ hai Frostblink cùng bốn nâng cấp, ra trong lần chọn đầu tiên. Quái có thêm bậc thường, hiếm, độc nhất. Dòng gợi ý trên bảng chọn thẻ không còn ghi riêng Phi Đao Hư Ảo vì thẻ giờ thuộc hai kỹ năng.
 - **31/12/2026:** Inspiration còn 20 lần tung chiêu mỗi tầng, và cứ 10 giây mất 1 tầng thay vì mất hết, theo chủ dự án chốt. Thêm ngọc Spellblade, hiện riêng số sát thương phép. Dãy chỉ số trên điện thoại thu nhỏ lại, ngọc trong bảng tạm dừng xếp hai cột trên màn hình rộng.
 - **31/12/2026:** Boss rơi ngọc ngẫu nhiên. Thêm ngọc Inspiration và hai loại sát thương. Sửa nhịp tung chiêu trước đây bị làm tròn theo khung hình, làm hao bớt tốc độ tung chiêu. Bảng chỉnh nâng cấp xếp các nút gạt thành hai cột.

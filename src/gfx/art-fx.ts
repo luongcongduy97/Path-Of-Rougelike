@@ -30,6 +30,7 @@ export interface FxArt {
   warn: Sprite;
   ice: Sprite;
   shard: Sprite;
+  flake: Sprite;
   digits: Sprite[];
 }
 
@@ -208,6 +209,15 @@ export function drawFxArt(at: Atlas): FxArt {
       });
       line(c, 'M-1,-40 L-1.6,-20 L-2.2,1', '#ffffff', 0.9);
     }, { outline: 1, outlineColor: '#12445c' }),
+    // Bông tuyết rơi từ quái đang bị lạnh
+    flake: at.add([-8, -8, 8, 8], 4, (c) => {
+      const arm = (i: number) => {
+        const a = (i / 6) * Math.PI * 2;
+        const at = (r: number, off: number) => `${Math.cos(a + off) * r},${Math.sin(a + off) * r}`;
+        return `M0,0 L${at(7, 0)} M${at(3.6, 0)} L${at(6, 0.45)} M${at(3.6, 0)} L${at(6, -0.45)}`;
+      };
+      line(c, Array.from({ length: 6 }, (_, i) => arm(i)).join(' '), '#fff', 1.3);
+    }),
     digits: [...'0123456789'].map((d) =>
       at.add([-8, -12, 8, 12], 3.4, (c) => {
         c.font = '800 21px "Be Vietnam Pro", system-ui, sans-serif';

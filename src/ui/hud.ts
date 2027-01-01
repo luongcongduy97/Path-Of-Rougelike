@@ -52,7 +52,9 @@ export class Hud {
   private readonly level = new Text('level');
   private readonly clock = new Text('clock');
   private readonly kills = new Text('killCount');
+  private readonly bossChill = new Text('bossChill');
   private bossOn = false;
+  private bossCold = false;
   /** Vạch đếm số lần tung chiêu dưới ô ngọc Inspiration; dãy chỉ số vẽ lại thì đổi theo. */
   private chantBar: HTMLElement | null = null;
   private chants = -1;
@@ -93,6 +95,13 @@ export class Hud {
       this.bossOn = on;
       $('boss').classList.toggle('on', on);
       if (on) this.bossHp.value = this.bossLag.value = 0;
+    }
+    const cold = boss !== null && boss.chill > 0;
+    // Hết lạnh thì giữ nguyên chữ để nó mờ dần đi
+    if (cold) this.bossChill.set(t.chilled(boss.chill));
+    if (cold !== this.bossCold) {
+      this.bossCold = cold;
+      $('bossChill').classList.toggle('on', cold);
     }
     if (boss || this.bossHp.value > 0.001) {
       const k = boss ? Math.max(0, boss.hp / boss.maxHp) : 0;

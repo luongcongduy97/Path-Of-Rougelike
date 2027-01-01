@@ -1,4 +1,4 @@
-import { CRIT_POWER, EMPOWER, FROSTBLINK, INSPIRE, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPELLBLADE, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
+import { CHILL, CRIT_POWER, EMPOWER, FROSTBLINK, INSPIRE, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPELLBLADE, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
 import { knifeStats, type Upgrades } from '../sim/skill.ts';
 
 // Mọi chữ hiện ra trên màn hình nằm ở đây.
@@ -40,6 +40,10 @@ interface Strings {
   newSkill: string;
   upgrades: Record<UpgradeId, UpgradeText>;
   supports: Record<SupportId, SupportText>;
+  /** Giải thích trạng thái lạnh trong bảng tạm dừng. */
+  chill: { name: string; rules: string[] };
+  /** Hiện cạnh tên boss khi nó đang bị lạnh. */
+  chilled: (x: number) => string;
   bossRise: string;
   bossRage: string;
   bossDown: string;
@@ -108,10 +112,10 @@ const vi: Strings = {
     linger: { name: 'Lưỡi Đao Lưu Lại', effect: 'Dao nằm lại nơi trúng địch hoặc nơi xa nhất nó bay tới', value: () => '' },
     frostblink: {
       name: 'Dịch Chuyển Băng Giá',
-      effect: `Cứ ${FROSTBLINK.cooldown} giây, dịch chuyển theo hướng đang chạy. Gây sát thương và đóng băng mặt đất ở cả hai đầu`,
+      effect: `Cứ ${FROSTBLINK.cooldown} giây, dịch chuyển theo hướng đang chạy. Gây sát thương, làm lạnh kẻ địch và đóng băng mặt đất ở cả hai đầu`,
       value: () => '',
     },
-    frostDamage: { name: 'Sát thương băng', effect: `${percent(UPGRADES.frostDamage.step)} sát thương mỗi lần dịch chuyển`, value: gain('frostDamage') },
+    frostDamage: { name: 'Sát thương băng', effect: `${percent(UPGRADES.frostDamage.step)} sát thương mỗi lần dịch chuyển, làm lạnh mạnh hơn`, value: gain('frostDamage') },
     frostArea: { name: 'Mở rộng vùng băng', effect: `${percent(UPGRADES.frostArea.step)} độ rộng của cả hai vùng băng`, value: gain('frostArea') },
     frostRecovery: {
       name: 'Hồi dịch chuyển',
@@ -120,6 +124,16 @@ const vi: Strings = {
     },
     frostDistance: { name: 'Dịch chuyển xa hơn', effect: `${percent(UPGRADES.frostDistance.step)} quãng dịch chuyển`, value: gain('frostDistance') },
   },
+  chill: {
+    name: 'Trạng thái lạnh',
+    rules: [
+      `Sát thương băng làm kẻ địch lạnh trong ${CHILL.life} giây: đi chậm lại và đánh chậm lại.`,
+      `Chậm từ ${share(CHILL.min)} tới ${share(CHILL.max)}, tuỳ đòn băng mạnh cỡ nào so với máu tối đa của kẻ địch. Đòn quá yếu thì không làm lạnh.`,
+      `Đứng trên mặt đất đóng băng cũng bị lạnh, chậm ${share(CHILL.ground)}.`,
+      'Lạnh không cộng dồn, chỉ mức mạnh nhất có tác dụng.',
+    ],
+  },
+  chilled: (x) => `Lạnh ${share(x)}`,
   supports: {
     pinpoint: {
       name: 'Ngọc Nhất Điểm',
@@ -223,10 +237,10 @@ const en: Strings = {
     linger: { name: 'Lingering Blades', effect: 'Knives stay where they hit an enemy, or at the farthest point they reach', value: () => '' },
     frostblink: {
       name: 'Frostblink',
-      effect: `Every ${FROSTBLINK.cooldown} seconds, teleport the way you are running. Damages enemies and leaves chilled ground at both ends`,
+      effect: `Every ${FROSTBLINK.cooldown} seconds, teleport the way you are running. Damages and chills enemies, leaves chilled ground at both ends`,
       value: () => '',
     },
-    frostDamage: { name: 'Cold Damage', effect: `${percent(UPGRADES.frostDamage.step)} damage per blink`, value: gain('frostDamage') },
+    frostDamage: { name: 'Cold Damage', effect: `${percent(UPGRADES.frostDamage.step)} damage per blink, stronger Chill`, value: gain('frostDamage') },
     frostArea: { name: 'Frost Area', effect: `${percent(UPGRADES.frostArea.step)} width of both chilled areas`, value: gain('frostArea') },
     frostRecovery: {
       name: 'Blink Recovery',
@@ -235,6 +249,16 @@ const en: Strings = {
     },
     frostDistance: { name: 'Blink Distance', effect: `${percent(UPGRADES.frostDistance.step)} teleport distance`, value: gain('frostDistance') },
   },
+  chill: {
+    name: 'Chill',
+    rules: [
+      `Cold damage chills enemies for ${CHILL.life} seconds: they move and attack more slowly.`,
+      `Slows by ${share(CHILL.min)} to ${share(CHILL.max)}, based on the cold damage compared to the enemy's maximum life. Hits that are too weak do not chill.`,
+      `Standing on chilled ground also chills, slowing by ${share(CHILL.ground)}.`,
+      'Chills do not stack. Only the strongest applies.',
+    ],
+  },
+  chilled: (x) => `Chilled ${share(x)}`,
   supports: {
     pinpoint: {
       name: 'Pinpoint',

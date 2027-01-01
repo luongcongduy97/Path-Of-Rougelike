@@ -280,6 +280,13 @@ export class Fx {
     }
   }
 
+  /** Bông tuyết lả tả rơi khỏi quái đang bị lạnh. */
+  flake(x: number, y: number, size: number): void {
+    this.add(this.art.flake, x, y, rnd(0.6, 1.1), {
+      vx: rnd(-10, 10), vy: rnd(14, 34), rot: rnd(0, TAU), spin: rnd(-2.5, 2.5), size0: size * rnd(0.6, 1), size1: size * 0.25, r: 0.8, g: 0.97, b: 1,
+    });
+  }
+
   ember(x: number, y: number, color: [number, number, number]): void {
     this.add(this.art.disc, x, y, rnd(0.6, 1.3), {
       vx: rnd(-18, 18), vy: -rnd(24, 80), size0: rnd(0.12, 0.3), size1: 0, r: color[0], g: color[1], b: color[2], glow: 1,

@@ -15,7 +15,7 @@ import { Pacer } from './pacer.ts';
 import { Game, type Listener } from './sim/game.ts';
 import { Draft } from './ui/draft.ts';
 import { $, clockText, Hud } from './ui/hud.ts';
-import { SUPPORT_ICONS } from './ui/icons.ts';
+import { CHILL_ICON, SUPPORT_ICONS } from './ui/icons.ts';
 import { savedLang, setLang, t, type Lang } from './ui/text.ts';
 import { Tuner } from './ui/tuner.ts';
 
@@ -59,7 +59,7 @@ async function boot(): Promise<void> {
     cast: (a, s) => (view.cast(a, s), sfx.cast(s.knives)),
     hit: (e, d, c, x, y, a) => (view.hit(e, d, c, x, y, a), sfx.hit(c)),
     blink: (from, to) => (view.blink(from, to), sfx.blink()),
-    freeze: (e, d) => view.freeze(e, d),
+    cold: (e, d) => view.cold(e, d),
     kill(e, a) {
       view.kill(e, a);
       if (e.kind !== 'boss') return sfx.kill();
@@ -174,13 +174,11 @@ async function boot(): Promise<void> {
     $('resumeBtn').textContent = kind === 'win' ? t.endless : t.resume;
     $('restartBtn').classList.toggle('main', kind === 'dead');
     $('settings').hidden = kind !== 'pause';
-    $('gems').innerHTML = SUPPORT_IDS.filter((id) => game.supports[id])
-      .map((id) => {
-        const { name, rules } = t.supports[id];
-        const open = kind === 'win' && id === freshGem ? 'open' : '';
-        return `<details class="${id}" ${open}><summary>${SUPPORT_ICONS[id]}<b>${name}</b></summary><ul>${rules.map((s) => `<li>${s}</li>`).join('')}</ul></details>`;
-      })
-      .join('');
+    const note = (cls: string, icon: string, { name, rules }: { name: string; rules: string[] }, open = false) =>
+      `<details class="${cls}" ${open ? 'open' : ''}><summary>${icon}<b>${name}</b></summary><ul>${rules.map((s) => `<li>${s}</li>`).join('')}</ul></details>`;
+    const notes = SUPPORT_IDS.filter((id) => game.supports[id]).map((id) => note(id, SUPPORT_ICONS[id], t.supports[id], kind === 'win' && id === freshGem));
+    if (game.frost) notes.push(note('chill', CHILL_ICON, t.chill));
+    $('gems').innerHTML = notes.join('');
     const rows: [string, string][] = [[t.time, clockText(game.time)], [t.kills, String(game.kills)], [t.levelWord, String(game.player.level)]];
     $('stats').replaceChildren(
       ...rows.map(([k, v]) => {

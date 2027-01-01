@@ -60,6 +60,14 @@ export const SUPPORT_ICONS: Record<SupportId, string> = {
   ),
 };
 
+/** Trạng thái lạnh: bông tuyết. */
+export const CHILL_ICON = svg(
+  `<g stroke-linecap="round" fill="none"><g stroke="#12445c" stroke-width="6.5">${'@'}</g><g stroke="#c4f5ff" stroke-width="3">${'@'}</g></g>`.replaceAll(
+    '@',
+    Array.from({ length: 6 }, (_, i) => `<path transform="rotate(${i * 60} 24 24)" d="M24 24V5M24 12l-5-5M24 12l5-5"/>`).join(''),
+  ),
+);
+
 export const ICONS: Record<UpgradeId, string> = {
   damage: svg(`<polygon points="${star}" fill="#d2293f" stroke="#4d0d1b" stroke-width="1.5" stroke-linejoin="round"/>${blade(23, 26, 32, 1.05)}`),
   crit: svg(`<path d="M24 1l5 18 18 5-18 5-5 18-5-18-18-5 18-5z" fill="#ffcf4a" stroke="#6b4312" stroke-width="1.5" stroke-linejoin="round"/>${blade(17, 27, 42, 0.95)}${blade(31, 27, -42, 0.95)}`),

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FROSTBLINK, INSPIRE, LINGER, OVERLOAD, PINPOINT, SKILL, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
+import { CHILL, FROSTBLINK, INSPIRE, LINGER, OVERLOAD, PINPOINT, SKILL, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
 import { SLAM } from '../sim/boss.ts';
 import type { Blade, Damage, Enemy, Game, Gem, Ice, Knife, Listener } from '../sim/game.ts';
 import type { KnifeStats } from '../sim/skill.ts';
@@ -171,7 +171,7 @@ export class View implements Partial<Listener> {
     this.shake(0.22);
   }
 
-  freeze(e: Enemy, damage: number): void {
+  cold(e: Enemy, damage: number): void {
     const boss = e.kind === 'boss';
     this.fx.flare(e.x, e.y - 24 * e.scale, boss ? 3 : 1.2, 0.24, [0.4, 0.75, 0.85]);
     this.fx.number(0, damage, e.x, e.y - (boss ? 90 : 62 * e.scale) + 4, false);
@@ -179,7 +179,7 @@ export class View implements Partial<Listener> {
 
   kill(e: Enemy, angle: number): void {
     const boss = e.kind === 'boss';
-    const collect = (sink: Parameters<typeof drawBones>[0]) => drawBones(sink, this.bones, e, this.g.bossMind, this.t, 200);
+    const collect = (sink: Parameters<typeof drawBones>[0]) => drawBones(sink, this.bones, e, this.g.bossMind, this.t - e.lag, 200);
     this.fx.shatter(collect, e.y, angle, boss ? 260 : 190, boss ? 4.5 : 1.35);
     this.fx.killBurst(e.x, e.y, 30 * e.scale, angle, boss ? 3 : 1);
     if (!boss) return this.shake(0.035);
@@ -406,11 +406,12 @@ export class View implements Partial<Listener> {
         b.flash = (1 - smoothstep(0, boss ? 0.09 : 0.14, e.sinceHit)) * (boss ? 0.55 : 0.95);
         if (e.rise > 0) b.clip = e.y + 3;
         // Bị lạnh thì xương ngả xanh
-        const cold = (1 - e.pace) / FROSTBLINK.slow;
+        const cold = Math.sqrt(clamp01((1 - e.pace) / CHILL.max));
         b.tint(1 - cold * 0.45, 1 - cold * 0.14, 1);
-        drawBones(b, this.bones, e, g.bossMind, this.t, Math.hypot(e.x - p.x, e.y - p.y));
+        if (Math.random() < dt * cold * (boss ? 14 : 2.5)) this.fx.flake(e.x + (Math.random() - 0.5) * 34 * e.scale, e.y - (0.15 + Math.random() * 0.75) * 64 * e.scale, boss ? 1.1 : 0.75);
+        drawBones(b, this.bones, e, g.bossMind, this.t - e.lag, Math.hypot(e.x - p.x, e.y - p.y));
         b.flash = 0;
-        drawBoneGlow(b, art, e, g.bossMind, this.t);
+        drawBoneGlow(b, art, e, g.bossMind, this.t - e.lag);
       } else if (it.kind === 1) this.drawProp(b, it.ref);
       else if (it.kind === 2) this.fx.drawDebris(b, it.ref);
       else if (it.kind === 4) this.drawBlade(b, it.ref);

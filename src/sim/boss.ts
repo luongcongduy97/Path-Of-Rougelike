@@ -51,6 +51,7 @@ const due = (t: number, from: number, every: number, max: number) =>
 export function updateBoss(g: Game, b: Enemy, m: BossMind, dt: number): void {
   const p = g.player;
   b.sinceHit += dt;
+  b.rest -= dt * b.pace;
   if (b.rise > 0) {
     b.rise = Math.max(0, b.rise - dt);
     return;
@@ -74,7 +75,8 @@ export function updateBoss(g: Game, b: Enemy, m: BossMind, dt: number): void {
 
   b.turn += (b.face - b.turn) * (1 - Math.exp(-dt * 8));
 
-  m.t += dt;
+  // Bị lạnh thì cả đòn đánh chậm lại: báo trước lâu hơn, các loạt đạn thưa ra
+  m.t += dt * b.pace;
   let want = 0;
   switch (m.attack) {
     case 'walk':
@@ -134,7 +136,7 @@ export function updateBoss(g: Game, b: Enemy, m: BossMind, dt: number): void {
   b.x += (b.vx + b.kx) * dt;
   b.y += (b.vy + b.ky) * dt;
   b.walked += Math.hypot(b.vx, b.vy) * dt;
-  if (d < b.radius + 10) g.damagePlayer(b.damage);
+  if (d < b.radius + 10) g.bite(b);
 
   const length = ATTACK_TIME[m.attack] * (m.attack === 'walk' && rage ? 0.6 : 1);
   if (m.t < length) return;

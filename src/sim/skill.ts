@@ -1,4 +1,4 @@
-import { CRIT_POWER, DRAFT, EMPOWER, FROSTBLINK, INSPIRE, OVERLOAD, PINPOINT, SKILL, SPELLBLADE, UPGRADES, type DamageType, type Rank, type SkillKind, type UpgradeId } from '../config.ts';
+import { CHILL, CRIT_POWER, DRAFT, EMPOWER, FROSTBLINK, INSPIRE, OVERLOAD, PINPOINT, SKILL, SPELLBLADE, UPGRADES, type DamageType, type Rank, type SkillKind, type UpgradeId } from '../config.ts';
 
 const IDS = Object.keys(UPGRADES) as UpgradeId[];
 
@@ -114,6 +114,13 @@ export function frostStats(u: Upgrades, charges = 0): FrostStats | null {
 export function frostCooldown(s: FrostStats, ranks: Rank[]): number {
   const faster = ranks.reduce((sum, r) => sum + s.recovery[r], 0);
   return Math.max(FROSTBLINK.minCooldown, FROSTBLINK.cooldown / (1 + faster));
+}
+
+/** Mức chậm do một đòn băng gây ra, 0 là quá yếu nên không bị lạnh. `threshold` là máu tối đa của quái,
+ *  `more` là phần tăng hiệu quả làm lạnh của người đánh. */
+export function chillEffect(damage: number, threshold: number, more = 0): number {
+  const effect = CHILL.scale * (damage / threshold) ** CHILL.power * (1 + more);
+  return effect < CHILL.min ? 0 : Math.min(CHILL.max, effect);
 }
 
 const isOpen = (u: Upgrades, id: UpgradeId) => {

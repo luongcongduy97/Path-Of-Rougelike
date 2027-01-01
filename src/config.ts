@@ -53,12 +53,24 @@ export const FROSTBLINK = {
   /** Bán kính ngang của vùng băng ở điểm đi và điểm đến. Trên mặt đất nó bẹp theo chiều dọc. */
   radius: 90,
   distance: 150,
-  /** Mặt đất đóng băng tồn tại bao nhiêu giây, và làm quái đi chậm lại bao nhiêu phần. */
+  /** Mặt đất đóng băng tồn tại bao nhiêu giây. Nó làm lạnh quái, xem `CHILL.ground`. */
   life: 3,
-  slow: 0.4,
   /** Mỗi lần nâng hồi chiêu: tốc độ hồi tăng thêm cho từng con quái trong vùng băng lúc dịch chuyển. */
   recovery: { normal: 0.03, rare: 0.08, unique: 0.2 } satisfies Record<Rank, number>,
 };
+/** Lạnh (Chill): mọi sát thương băng đều gây ra, làm quái chậm cả tốc độ đi lẫn tốc độ đánh.
+ *  Mức chậm = `scale` × (sát thương băng / máu tối đa)^`power`, xem `chillEffect`. */
+export const CHILL = {
+  life: 2,
+  scale: 0.5,
+  power: 0.4,
+  /** Yếu hơn `min` thì không bị lạnh, mạnh cỡ nào cũng không quá `max`. */
+  min: 0.05,
+  max: 0.3,
+  /** Mức chậm khi đứng trên mặt đất đóng băng, không cần gây sát thương. */
+  ground: 0.2,
+};
+
 /** Chọn chỗ đáp cho Frostblink: thử lần lượt từng góc lệch so với hướng chạy, mỗi góc thử từng phần
  *  của quãng dịch chuyển, rồi lấy chỗ an toàn đầu tiên. An toàn là giữ nguyên hướng
  *  chạy thêm `ahead` giây nữa vẫn cách mép quái ít nhất `room` và không đụng viên đạn nào. */

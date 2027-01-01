@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BOSS, DRAFT, EMPOWER, ENEMIES, FROSTBLINK, INSPIRE, LINGER, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPAWN, SPELLBLADE, SUPPORT_IDS, UPGRADES, xpToNext, type EnemyKind, type SupportId, type UpgradeId } from '../src/config.ts';
+import { BOSS, CHILL, DRAFT, EMPOWER, ENEMIES, FROSTBLINK, INSPIRE, LINGER, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPAWN, SPELLBLADE, SUPPORT_IDS, UPGRADES, xpToNext, type EnemyKind, type SupportId, type UpgradeId } from '../src/config.ts';
 import { Game, mulberry32, type Damage, type Enemy, type Ice, type Listener } from '../src/sim/game.ts';
-import { bladeShare, draftCards, fanAngles, frostCooldown, frostStats, knifeStats, noUpgrades, picksLeft, ringAngles, typeBonus } from '../src/sim/skill.ts';
+import { bladeShare, chillEffect, draftCards, fanAngles, frostCooldown, frostStats, knifeStats, noUpgrades, picksLeft, ringAngles, typeBonus } from '../src/sim/skill.ts';
 import { inZone } from '../src/sim/world.ts';
 
 const quiet = (over: Partial<Listener> = {}): Listener =>
   ({
     cast() {}, hit() {}, kill() {}, knifeGone() {}, gem() {}, level() {}, upgrade() {}, support() {}, intensity() {}, overload() {}, inspire() {}, hurt() {}, playerDead() {},
-    blink() {}, freeze() {}, shoot() {}, rise() {}, bossRoar() {}, bossSlam() {}, bossPhase() {}, ...over,
+    blink() {}, cold() {}, shoot() {}, rise() {}, bossRoar() {}, bossSlam() {}, bossPhase() {}, ...over,
   });
 
 /** Game đứng yên, không tự sinh quái, để đặt tình huống bằng tay. */
@@ -726,7 +726,7 @@ function blinker(up: Partial<Record<UpgradeId, number>>, at: [EnemyKind, number,
   const frozen: BlinkRun['frozen'] = new Map();
   const g: Game = arena({
     blink: (from, to) => blinks.push({ from: { ...from }, to: { ...to }, wait: g.player.blinkCooldown }),
-    freeze: (e, d) => frozen.set(e.id, [...(frozen.get(e.id) ?? []), d]),
+    cold: (e, d) => frozen.set(e.id, [...(frozen.get(e.id) ?? []), d]),
   });
   Object.assign(g.upgrades, { frostblink: 1, ...up });
   g.player.cooldown = 1e9;
@@ -869,7 +869,7 @@ test('Mặt đất đóng băng làm quái đi chậm lại, ra khỏi băng th�
   e.speed = 60;
   g.ice.push({ x: 400, y: 0, r: 100, age: 0 });
   for (let i = 0; i < 60; i++) g.update(DT);
-  assert.ok(Math.abs(Math.hypot(e.vx, e.vy) - 60 * (1 - FROSTBLINK.slow)) < 1, String(e.vx));
+  assert.ok(Math.abs(Math.hypot(e.vx, e.vy) - 60 * (1 - CHILL.ground)) < 1, String(e.vx));
   for (let i = 0; i < 180; i++) g.update(DT);
   assert.equal(g.ice.length, 0);
   assert.ok(Math.abs(Math.hypot(e.vx, e.vy) - 60) < 1, String(e.vx));
@@ -907,4 +907,119 @@ test('Frostblink là sát thương phép diện rộng: hưởng Inspiration và
   const before = r.g.player.chants;
   r.g.update(DT);
   assert.equal(r.g.player.chants, before + 1);
+});
+
+// --- Trạng thái lạnh --------------------------------------------------------------
+
+test('Lạnh: mức chậm theo sát thương băng so với máu tối đa, sàn 5% và trần 30%', () => {
+  near(chillEffect(100, 1000), 0.5 * 0.1 ** 0.4);
+  near(chillEffect(100, 1000, 0.5), 0.5 * 0.1 ** 0.4 * 1.5);
+  assert.equal(chillEffect(1000, 1000), 0.3);
+  assert.equal(chillEffect(1, 1000), 0);
+  // Ngay trên và ngay dưới sàn
+  const floor = 1000 * (CHILL.min / CHILL.scale) ** (1 / CHILL.power);
+  assert.ok(chillEffect(floor * 1.01, 1000) >= 0.05);
+  assert.equal(chillEffect(floor * 0.99, 1000), 0);
+  // Boss đầu bị lạnh thấy rõ ngay cả khi chưa nâng gì, và nâng sát thương băng thì lạnh hơn
+  const boss = chillEffect(FROSTBLINK.damage[0], ENEMIES.boss.hp);
+  assert.ok(boss > 0.1 && boss < 0.2, String(boss));
+  assert.ok(chillEffect(FROSTBLINK.damage[0] * 4, ENEMIES.boss.hp) > boss * 1.5);
+});
+
+test('Lạnh: Frostblink làm lạnh 2 giây rồi hết, dao vật lý và sát thương phép của Spellblade thì không', () => {
+  const r = blinker({}, [['walker', -60, 0]], 300);
+  const e = r.g.enemies[0];
+  r.g.update(DT);
+  r.g.ice.length = 0; // bỏ mặt đất đóng băng để chỉ còn phần do sát thương
+  r.g.move.x = 0;
+  const want = chillEffect(r.frozen.get(e.id)![0], 300);
+  assert.ok(want > 0.2);
+  for (let i = 0; i < 60; i++) r.g.update(DT);
+  near(e.chill, want);
+  assert.ok(Math.abs(e.pace - (1 - want)) < 0.01);
+  for (let i = 0; i < 58; i++) r.g.update(DT);
+  assert.ok(e.chill > 0);
+  for (let i = 0; i < 4; i++) r.g.update(DT);
+  assert.equal(e.chill, 0);
+  for (let i = 0; i < 60; i++) r.g.update(DT);
+  assert.ok(e.pace > 0.999);
+
+  const g = arena();
+  g.setSupport('spellblade', true);
+  g.spawn('walker', 100, 0);
+  Object.assign(g.enemies[0], { hp: 1e4, maxHp: 100, speed: 0, mass: 1e9 });
+  for (let i = 0; i < 90; i++) g.update(DT);
+  assert.ok(g.enemies[0].hp < 1e4);
+  assert.deepEqual(g.enemies[0].chills, []);
+  assert.equal(g.enemies[0].pace, 1);
+});
+
+test('Lạnh: không cộng dồn, lần mạnh hết trước thì lần yếu hơn tiếp tục', () => {
+  const g = arena();
+  g.player.cooldown = 1e9;
+  g.spawn('walker', 400, 0);
+  const e = g.enemies[0];
+  e.chills.push({ effect: 0.25, left: 0.5 }, { effect: 0.1, left: 1 });
+  g.update(DT);
+  assert.equal(e.chill, 0.25);
+  for (let i = 0; i < 45; i++) g.update(DT);
+  assert.equal(e.chill, 0.1);
+  g.ice.push({ x: e.x, y: e.y, r: 100, age: 0 });
+  g.update(DT);
+  assert.equal(e.chill, CHILL.ground);
+  g.ice.length = 0;
+  for (let i = 0; i < 30; i++) g.update(DT);
+  assert.equal(e.chill, 0);
+});
+
+/** Giữ con quái lạnh ở mức `effect` mãi mãi. */
+const keepCold = (e: Enemy, effect: number) => {
+  e.pace = 1 - effect;
+  if (effect) e.chills.push({ effect, left: 1e9 });
+};
+
+test('Lạnh làm pháp sư bắn thưa hơn đúng tỉ lệ', () => {
+  const shots = (effect: number) => {
+    let n = 0;
+    const g = arena({ shoot: () => n++ });
+    g.player.cooldown = 1e9;
+    g.spawn('mage', 250, 0);
+    keepCold(g.enemies[0], effect);
+    for (let i = 0; i < 60 * 400; i++) g.update(DT);
+    return n;
+  };
+  const ratio = shots(0.3) / shots(0);
+  assert.ok(Math.abs(ratio - 0.7) < 0.03, String(ratio));
+});
+
+test('Lạnh làm đòn của boss chậm lại: báo trước lâu hơn và vòng đòn dài hơn', () => {
+  const slamAt = (effect: number) => {
+    let at = 0;
+    const g = arena({ bossSlam: () => (at ||= g.time) });
+    g.player.cooldown = 1e9;
+    g.spawnBoss();
+    Object.assign(g.boss!, { rise: 0 });
+    keepCold(g.boss!, effect);
+    for (let i = 0; i < 60 * 8 && !at; i++) g.update(DT);
+    return at;
+  };
+  const ratio = slamAt(0) / slamAt(0.3);
+  assert.ok(Math.abs(ratio - 0.7) < 0.02, String(ratio));
+});
+
+test('Lạnh làm quái cận chiến đánh thưa hơn, quái không lạnh thì giữ nhịp cũ', () => {
+  const bites = (effect: number) => {
+    let n = 0;
+    const g = arena({ hurt: () => n++ });
+    g.player.cooldown = 1e9;
+    g.spawn('walker', 5, 0);
+    Object.assign(g.enemies[0], { speed: 0 });
+    keepCold(g.enemies[0], effect);
+    for (let i = 0; i < 60 * 60; i++) g.update(DT);
+    return n;
+  };
+  const normal = bites(0);
+  assert.ok(Math.abs(normal - 60 / 0.55) <= 4, String(normal));
+  const ratio = bites(0.3) / normal;
+  assert.ok(Math.abs(ratio - 0.7) < 0.03, String(ratio));
 });
