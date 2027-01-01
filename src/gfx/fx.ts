@@ -280,6 +280,19 @@ export class Fx {
     }
   }
 
+  /** Khối băng vỡ: mảnh băng văng ra, nảy trên đất rồi tan. */
+  iceBreak(x: number, y: number, h: number, n: number, power: number): void {
+    this.add(this.art.glow, x, y - h * 0.5, 0.22, { size0: 1.5 * power, size1: 0.3, r: 0.6, g: 0.92, b: 1, glow: 1 });
+    for (let i = 0; i < n; i++) {
+      const a = rnd(0, TAU);
+      const v = rnd(50, 200) * power;
+      this.add(this.art.shard, x + rnd(-10, 10), y + rnd(-4, 4), rnd(0.45, 0.85), {
+        h: rnd(0.15, 1) * h, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6, vh: rnd(40, 230) * power, gravity: 780,
+        rot: rnd(0, TAU), spin: rnd(-14, 14), size0: rnd(0.18, 0.44) * power, size1: 0.08,
+      });
+    }
+  }
+
   /** Bông tuyết lả tả rơi khỏi quái đang bị lạnh. */
   flake(x: number, y: number, size: number): void {
     this.add(this.art.flake, x, y, rnd(0.6, 1.1), {

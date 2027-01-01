@@ -15,7 +15,7 @@ import { Pacer } from './pacer.ts';
 import { Game, type Listener } from './sim/game.ts';
 import { Draft } from './ui/draft.ts';
 import { $, clockText, Hud } from './ui/hud.ts';
-import { CHILL_ICON, SUPPORT_ICONS } from './ui/icons.ts';
+import { CHILL_ICON, FREEZE_ICON, SUPPORT_ICONS } from './ui/icons.ts';
 import { savedLang, setLang, t, type Lang } from './ui/text.ts';
 import { Tuner } from './ui/tuner.ts';
 
@@ -59,9 +59,15 @@ async function boot(): Promise<void> {
     cast: (a, s) => (view.cast(a, s), sfx.cast(s.knives)),
     hit: (e, d, c, x, y, a) => (view.hit(e, d, c, x, y, a), sfx.hit(c)),
     blink: (from, to) => (view.blink(from, to), sfx.blink()),
-    cold: (e, d) => view.cold(e, d),
+    cold: (e, d, c) => view.cold(e, d, c),
+    freeze(e) {
+      view.freeze(e);
+      if (e.hp > 0) sfx.freeze();
+    },
+    thaw: (e) => (view.thaw(e), sfx.shatter()),
     kill(e, a) {
       view.kill(e, a);
+      if (e.frozen > 0) sfx.shatter();
       if (e.kind !== 'boss') return sfx.kill();
       sfx.bossDeath();
       slowDown(0.85, 1.9);
@@ -192,7 +198,7 @@ async function boot(): Promise<void> {
     const note = (cls: string, icon: string, { name, rules }: { name: string; rules: string[] }, open = false) =>
       `<details class="${cls}" ${open ? 'open' : ''}><summary>${icon}<b>${name}</b></summary><ul>${rules.map((s) => `<li>${s}</li>`).join('')}</ul></details>`;
     const notes = SUPPORT_IDS.filter((id) => game.supports[id]).map((id) => note(id, SUPPORT_ICONS[id], t.supports[id], kind === 'win' && id === freshGem));
-    if (game.frost) notes.push(note('chill', CHILL_ICON, t.chill));
+    if (game.frost) notes.push(note('chill', CHILL_ICON, t.chill), note('freeze', FREEZE_ICON, t.freeze));
     $('gems').innerHTML = notes.join('');
     const rows: [string, string][] = [[t.time, clockText(game.time)], [t.kills, String(game.kills)], [t.levelWord, String(game.player.level)]];
     $('stats').replaceChildren(

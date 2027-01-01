@@ -1,4 +1,4 @@
-import { CHILL, CRIT_POWER, EMPOWER, FROSTBLINK, INSPIRE, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPELLBLADE, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
+import { CHILL, CRIT_POWER, EMPOWER, FREEZE, FROSTBLINK, INSPIRE, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPELLBLADE, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
 import { chillCost, knifeStats, type Upgrades } from '../sim/skill.ts';
 
 // Mọi chữ hiện ra trên màn hình nằm ở đây.
@@ -46,6 +46,8 @@ interface Strings {
   chill: { name: string; rules: string[] };
   /** Hiện cạnh tên boss khi nó đang bị lạnh. */
   chilled: (x: number) => string;
+  freeze: { name: string; rules: string[] };
+  frozen: (x: number) => string;
   bossRise: string;
   bossRage: string;
   bossDown: string;
@@ -119,7 +121,7 @@ const vi: Strings = {
     linger: { name: 'Lưỡi Đao Lưu Lại', effect: 'Dao nằm lại nơi trúng địch hoặc nơi xa nhất nó bay tới', value: () => '' },
     frostblink: {
       name: 'Dịch Chuyển Băng Giá',
-      effect: `Cứ ${FROSTBLINK.cooldown} giây, dịch chuyển theo hướng đang chạy. Gây sát thương, làm lạnh kẻ địch và đóng băng mặt đất ở cả hai đầu`,
+      effect: `Cứ ${FROSTBLINK.cooldown} giây, dịch chuyển theo hướng đang chạy. Gây sát thương, làm lạnh hoặc đóng băng kẻ địch ở cả hai đầu, để lại bề mặt băng giá`,
       value: () => 'Sát thương băng',
     },
     frostDamage: { name: 'Sát thương băng', effect: `${percent(UPGRADES.frostDamage.step)} sát thương mỗi lần dịch chuyển, làm lạnh mạnh hơn`, value: gain('frostDamage') },
@@ -138,11 +140,21 @@ const vi: Strings = {
       'Đòn băng lấy đi càng nhiều phần máu tối đa thì kẻ địch càng chậm:',
       ...chillSteps.map((e, i) => `Mất ${share(chillCost(e))} máu${i === chillSteps.length - 1 ? ' trở lên' : ''}: chậm ${share(e)}${i === chillSteps.length - 1 ? ', mức cao nhất' : ''}.`),
       `Mất dưới ${vi1(chillCost(CHILL.min) * 100)}% máu thì không bị lạnh.`,
-      `Đứng trên mặt đất đóng băng thì chậm ${share(CHILL.ground)}, rời khỏi là hết. Mức này không tuỳ vào sát thương băng.`,
+      `Đứng trên bề mặt băng giá thì chậm ${share(CHILL.ground)}, rời khỏi là hết. Mức này không tuỳ vào sát thương băng.`,
       'Lạnh không cộng dồn, chỉ mức mạnh nhất có tác dụng.',
     ],
   },
   chilled: (x) => `Lạnh ${share(x)}`,
+  freeze: {
+    name: 'Trạng thái đóng băng',
+    rules: [
+      'Đòn băng chí mạng làm kẻ địch đóng băng: đứng cứng, không di chuyển và không đánh được.',
+      `Dịch Chuyển Băng Giá có ${share(FROSTBLINK.critChance)} tỉ lệ chí mạng, tính riêng cho từng kẻ địch. Quá tải và Cảm hứng làm tăng tỉ lệ này.`,
+      `Cứ mất 10% máu thì đóng băng ${vi1(FREEZE.perPercent * 10)} giây, lâu nhất ${FREEZE.max} giây. Đòn lấy dưới ${vi1(FREEZE.min / FREEZE.perPercent)}% máu thì không đóng băng được.`,
+      `Trùm không đứng cứng hẳn mà chậm ${share(FREEZE.unique)}.`,
+    ],
+  },
+  frozen: (x) => `Đóng băng ${share(x)}`,
   supports: {
     pinpoint: {
       name: 'Ngọc Nhất Điểm',
@@ -249,7 +261,7 @@ const en: Strings = {
     linger: { name: 'Lingering Blades', effect: 'Knives stay where they hit an enemy, or at the farthest point they reach', value: () => '' },
     frostblink: {
       name: 'Frostblink',
-      effect: `Every ${FROSTBLINK.cooldown} seconds, teleport the way you are running. Damages and chills enemies, leaves chilled ground at both ends`,
+      effect: `Every ${FROSTBLINK.cooldown} seconds, teleport the way you are running. Damages, chills or freezes enemies at both ends and leaves chilled ground`,
       value: () => 'Cold damage',
     },
     frostDamage: { name: 'Cold Damage', effect: `${percent(UPGRADES.frostDamage.step)} damage per blink, stronger Chill`, value: gain('frostDamage') },
@@ -273,6 +285,16 @@ const en: Strings = {
     ],
   },
   chilled: (x) => `Chilled ${share(x)}`,
+  freeze: {
+    name: 'Freeze',
+    rules: [
+      'Critical strikes with cold damage freeze enemies: they cannot move or attack.',
+      `Frostblink has ${share(FROSTBLINK.critChance)} critical strike chance, rolled for each enemy. Overloaded Intensity and Inspiration Charges raise it.`,
+      `Freezes for ${en1(FREEZE.perPercent * 10)} seconds per 10% of maximum life dealt, up to ${FREEZE.max} seconds. Hits below ${en1(FREEZE.min / FREEZE.perPercent)}% of life do not freeze.`,
+      `Bosses are not stopped completely. They are slowed by ${share(FREEZE.unique)}.`,
+    ],
+  },
+  frozen: (x) => `Frozen ${share(x)}`,
   supports: {
     pinpoint: {
       name: 'Pinpoint',

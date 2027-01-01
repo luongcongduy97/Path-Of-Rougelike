@@ -31,6 +31,7 @@ export interface FxArt {
   ice: Sprite;
   shard: Sprite;
   flake: Sprite;
+  block: Sprite;
   digits: Sprite[];
 }
 
@@ -217,6 +218,19 @@ export function drawFxArt(at: Atlas): FxArt {
         return `M0,0 L${at(7, 0)} M${at(3.6, 0)} L${at(6, 0.45)} M${at(3.6, 0)} L${at(6, -0.45)}`;
       };
       line(c, Array.from({ length: 6 }, (_, i) => arm(i)).join(' '), '#fff', 1.3);
+    }),
+    // Khối băng trong suốt bọc quanh quái bị đóng băng, chân ở (0, 0)
+    block: at.add([-31, -86, 31, 8], 3, (c) => {
+      const body = 'M-21,5 L-27,-16 L-24,-46 L-14,-70 L1,-82 L16,-72 L25,-46 L28,-14 L21,5 L2,7Z';
+      fill(c, body, ramp(c, -20, -80, 20, 6, 'rgba(222,249,255,.62)', 'rgba(140,218,242,.42)', 'rgba(92,178,214,.6)'));
+      over(c, () => {
+        fill(c, 'M-30,8 L-27,-16 L-24,-46 L-14,-70 L-9,-44 L-12,-14 L-9,8Z', 'rgba(240,253,255,.34)');
+        fill(c, 'M30,8 L28,-14 L25,-46 L16,-72 L12,-42 L15,-12 L11,8Z', 'rgba(38,112,150,.3)');
+        line(c, 'M-14,-70 L-9,-44 L-12,-14 L-9,7 M16,-72 L12,-42 L15,-12 L11,7 M-9,-44 L12,-42 M-12,-14 L15,-12', 'rgba(232,252,255,.5)', 1.2);
+        line(c, 'M-19,-50 L-20,-30 M-5,-68 L2,-73 M19,-34 L20,-22', '#ffffff', 2.6);
+      });
+      line(c, body, '#12445c', 3.4);
+      line(c, body, '#dcf8ff', 1.7);
     }),
     digits: [...'0123456789'].map((d) =>
       at.add([-8, -12, 8, 12], 3.4, (c) => {

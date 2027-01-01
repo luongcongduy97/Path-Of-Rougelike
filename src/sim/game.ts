@@ -1,7 +1,7 @@
-import { BOSS, BULLET_DAMAGE, CHILL, ENEMIES, FROSTBLINK, INSPIRE, LANDING, LEVEL_UP_HEAL, LINGER, MAGE, OVERLOAD, PINPOINT, PLAYER, SKILL, SPAWN, SUPPORT_IDS, SUPPORT_NEEDS, SUPPORT_REST, SUPPORT_SKILL, UPGRADES, xpToNext, type DamageType, type EnemyKind, type SkillId, type SupportId, type UpgradeId } from '../config.ts';
+import { BOSS, BULLET_DAMAGE, CHILL, ENEMIES, FREEZE, FROSTBLINK, INSPIRE, LANDING, LEVEL_UP_HEAL, LINGER, MAGE, OVERLOAD, PINPOINT, PLAYER, SKILL, SPAWN, SUPPORT_IDS, SUPPORT_NEEDS, SUPPORT_REST, SUPPORT_SKILL, UPGRADES, xpToNext, type DamageType, type EnemyKind, type SkillId, type SupportId, type UpgradeId } from '../config.ts';
 import { SLAM, updateBoss, type BossMind, newBossMind } from './boss.ts';
 import { Grid } from './grid.ts';
-import { chillEffect, draftCards, empowered, fanAngles, frostCooldown, frostStats, knifeStats, noUpgrades, picksLeft, ringAngles, type FrostStats, type KnifeStats, type Upgrades } from './skill.ts';
+import { chillEffect, draftCards, empowered, fanAngles, freezeTime, frostCooldown, frostStats, knifeStats, noUpgrades, picksLeft, ringAngles, type FrostStats, type KnifeStats, type Upgrades } from './skill.ts';
 import { inZone, pushOutOfProps, type Zone } from './world.ts';
 
 export interface Enemy {
@@ -47,10 +47,15 @@ export interface Enemy {
   chills: { effect: number; left: number }[];
   /** Mức lạnh đang chịu: 0,3 là chậm 30%. */
   chill: number;
-  /** Hệ số tốc độ đi và đánh, tiến dần tới 1 - `chill`. */
+  /** Còn bị đóng băng bao nhiêu giây, và lần đóng băng này dài bao nhiêu. */
+  frozen: number;
+  frozenTotal: number;
+  /** Hệ số tốc độ đi và đánh, tiến dần tới 1 - `chill`. Đóng băng thì về 0, riêng boss thì còn một nửa. */
   pace: number;
   /** Động tác đã trễ bao nhiêu giây so với quái bình thường vì bị lạnh. */
   lag: number;
+  /** Khoảng cách tới người chơi dùng cho tư thế, đứng lại khi bị đóng băng. */
+  gap: number;
   dead: boolean;
 }
 
@@ -82,7 +87,7 @@ export interface Blade {
   cast: Cast;
 }
 
-/** Mặt đất đóng băng do Frostblink để lại. */
+/** Bề mặt băng giá do Frostblink để lại. */
 export interface Ice extends Zone {
   age: number;
 }
@@ -125,7 +130,10 @@ export interface Listener {
   /** Nhân vật vừa dịch chuyển từ vùng băng này sang vùng băng kia. */
   blink(from: Ice, to: Ice): void;
   /** Quái dính sát thương băng. */
-  cold(e: Enemy, damage: number): void;
+  cold(e: Enemy, damage: number, crit: boolean): void;
+  /** Quái vừa bị đóng băng, và vừa hết đóng băng mà còn sống. */
+  freeze(e: Enemy): void;
+  thaw(e: Enemy): void;
   kill(e: Enemy, angle: number): void;
   knifeGone(k: Knife): void;
   gem(value: number): void;
@@ -262,7 +270,7 @@ export class Game {
 
   /** Chỉ số Frostblink ngay lúc này, hoặc `null` khi chưa học. */
   get frost(): FrostStats | null {
-    return frostStats(this.levels, this.player.charges);
+    return frostStats(this.levels, this.player.charges, this.player.overload);
   }
 
   range(a: number, b: number): number {
@@ -574,8 +582,9 @@ export class Game {
     // Mỗi con chỉ dính một lần, dù đứng trong cả hai vùng
     for (const e of targets) {
       const end = inZone(to, e, e.radius) ? to : from;
-      const damage = Math.round(this.range(FROSTBLINK.damage[0], FROSTBLINK.damage[1]) * stats.damage);
-      this.hitCold(e, damage, Math.atan2(e.y - end.y, e.x - end.x));
+      const crit = this.rand() < stats.critChance;
+      const damage = Math.round(this.range(FROSTBLINK.damage[0], FROSTBLINK.damage[1]) * stats.damage * (crit ? stats.critMultiplier : 1));
+      this.hitCold(e, damage, crit, Math.atan2(e.y - end.y, e.x - end.x));
     }
   }
 
@@ -623,16 +632,22 @@ export class Game {
     if (this.boss) this.updateChill(this.boss, dt);
   }
 
-  // --- Sát thương băng và trạng thái lạnh -----------------------------------
+  // --- Sát thương băng, trạng thái lạnh và đóng băng ------------------------
 
-  /** Mọi chiêu gây sát thương băng đều đi qua đây, nên đều làm lạnh được. */
-  private hitCold(e: Enemy, damage: number, angle: number): void {
+  /** Mọi chiêu gây sát thương băng đều đi qua đây: luôn có thể làm lạnh, và chí mạng thì có thể đóng băng. */
+  private hitCold(e: Enemy, damage: number, crit: boolean, angle: number): void {
     e.hp -= damage;
     e.sinceHit = 0;
     e.hitAngle = angle;
     const effect = chillEffect(damage, e.maxHp);
     if (effect > 0) e.chills.push({ effect, left: CHILL.life });
-    this.on.cold(e, damage);
+    const freeze = crit ? freezeTime(damage, e.maxHp) : 0;
+    this.on.cold(e, damage, crit);
+    // Đang bị đóng băng mà dính lần nữa thì lấy lần còn dài hơn
+    if (freeze > e.frozen) {
+      e.frozen = e.frozenTotal = freeze;
+      this.on.freeze(e);
+    }
     if (e.hp <= 0) this.kill(e, angle);
   }
 
@@ -644,7 +659,12 @@ export class Game {
       c.left -= dt;
     }
     if (e.chills.some((c) => c.left <= 0)) e.chills = e.chills.filter((c) => c.left > 0);
-    e.pace += (1 - e.chill - e.pace) * (1 - Math.exp(-dt * 10));
+    if (e.frozen > 0) {
+      // Đông cứng ngay lập tức; tan băng rồi thì mới nhanh dần lên
+      e.pace = Math.min(e.pace, ENEMIES[e.kind].rank === 'unique' ? 1 - FREEZE.unique : 0);
+      e.frozen = Math.max(0, e.frozen - dt);
+      if (e.frozen === 0) this.on.thaw(e);
+    } else e.pace += (1 - e.chill - e.pace) * (1 - Math.exp(-dt * 10));
     e.lag += dt * (1 - e.pace);
   }
 
@@ -854,6 +874,9 @@ export class Game {
       chill: 0,
       pace: 1,
       lag: 0,
+      frozen: 0,
+      frozenTotal: 0,
+      gap: Math.hypot(this.player.x - x, this.player.y - y),
       dead: false,
     };
   }
@@ -912,7 +935,6 @@ export class Game {
       // Vừa chết vì Frostblink trong khung hình này, chưa kịp dọn khỏi danh sách
       if (e.dead) continue;
       e.sinceHit += dt;
-      e.sinceShot += dt;
       if (e.rise > 0) {
         e.rise = Math.max(0, e.rise - dt);
         continue;
@@ -930,7 +952,19 @@ export class Game {
       dy /= d;
       this.updateChill(e, dt);
       const act = dt * e.pace;
+      if (act === 0) {
+        // Đông cứng: giữ nguyên tư thế giữa chừng bước đi, chỉ còn trượt theo lực đẩy
+        e.x += e.kx * dt;
+        e.y += e.ky * dt;
+        e.kx *= decay;
+        e.ky *= decay;
+        this.separate(e, i, dt);
+        pushOutOfProps(e, e.radius * 0.6);
+        continue;
+      }
       e.rest -= act;
+      e.sinceShot += act;
+      e.gap += (d - e.gap) * (1 - Math.exp(-act * 14));
       let want = p.dead || !this.running ? 0 : e.speed;
       if (e.kind === 'mage' && this.running) want = this.updateMage(e, dx, dy, d, act);
       want *= e.pace;

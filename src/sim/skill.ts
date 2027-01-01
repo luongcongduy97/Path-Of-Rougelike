@@ -1,4 +1,4 @@
-import { CHILL, CRIT_POWER, DRAFT, EMPOWER, FROSTBLINK, INSPIRE, OVERLOAD, PINPOINT, SKILL, SPELLBLADE, UPGRADES, type DamageType, type Rank, type SkillKind, type UpgradeId } from '../config.ts';
+import { CHILL, CRIT_POWER, DRAFT, EMPOWER, FREEZE, FROSTBLINK, INSPIRE, OVERLOAD, PINPOINT, SKILL, SPELLBLADE, UPGRADES, type DamageType, type Rank, type SkillKind, type UpgradeId } from '../config.ts';
 
 const IDS = Object.keys(UPGRADES) as UpgradeId[];
 
@@ -90,6 +90,8 @@ export function ringAngles(knives: number): number[] {
 export interface FrostStats {
   /** Hệ số nhân sát thương. */
   damage: number;
+  critChance: number;
+  critMultiplier: number;
   /** Bán kính ngang của mỗi vùng băng. */
   radius: number;
   distance: number;
@@ -97,13 +99,16 @@ export interface FrostStats {
   recovery: Record<Rank, number>;
 }
 
-/** Chỉ số Frostblink, hoặc `null` khi chưa học kỹ năng này. `u` là cấp thật, `charges` là số tầng Cảm hứng. */
-export function frostStats(u: Upgrades, charges = 0): FrostStats | null {
+/** Chỉ số Frostblink, hoặc `null` khi chưa học kỹ năng này. `u` là cấp thật.
+ *  Cảm hứng (`charges`) và Quá tải (`overload`) là hiệu ứng trên người nhân vật nên tính cho cả kỹ năng này. */
+export function frostStats(u: Upgrades, charges = 0, overload = 0): FrostStats | null {
   if (!u.frostblink) return null;
   const picks = u.frostRecovery * UPGRADES.frostRecovery.step;
   const { normal, rare, unique } = FROSTBLINK.recovery;
   return {
     damage: (1 + u.frostDamage * UPGRADES.frostDamage.step) * typeBonus(FROSTBLINK.type, charges),
+    critChance: Math.min(1, FROSTBLINK.critChance + overload * OVERLOAD.crit + charges * INSPIRE.crit),
+    critMultiplier: FROSTBLINK.critMultiplier + overload * OVERLOAD.power,
     radius: FROSTBLINK.radius * (1 + u.frostArea * UPGRADES.frostArea.step),
     distance: FROSTBLINK.distance * (1 + u.frostDistance * UPGRADES.frostDistance.step),
     recovery: { normal: normal * picks, rare: rare * picks, unique: unique * picks },
@@ -123,7 +128,13 @@ export function chillEffect(damage: number, threshold: number, more = 0): number
   return effect < CHILL.min ? 0 : Math.min(CHILL.max, effect);
 }
 
-/** Chiều ngược lại: muốn chậm `effect` thì đòn băng phải lấy đi bao nhiêu phần máu tối đa. */
+/** Số giây đóng băng do một đòn băng chí mạng, 0 là quá yếu nên không đóng băng được. */
+export function freezeTime(damage: number, threshold: number): number {
+  const time = (damage / threshold) * 100 * FREEZE.perPercent;
+  return time < FREEZE.min ? 0 : Math.min(FREEZE.max, time);
+}
+
+/** Chiều ngược lại của `chillEffect`: muốn chậm `effect` thì đòn băng phải lấy đi bao nhiêu phần máu tối đa. */
 export const chillCost = (effect: number) => (effect / CHILL.scale) ** (1 / CHILL.power);
 
 const isOpen = (u: Upgrades, id: UpgradeId) => {

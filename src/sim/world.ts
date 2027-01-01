@@ -5,7 +5,7 @@ export const PROP_CELL = 230;
 /** Vòng tròn nằm trên mặt đất trông bẹp đi chừng này lần theo chiều dọc. */
 export const SQUASH = 1.35;
 
-/** Vùng tròn trên mặt đất: boss giáng kiếm, mặt đất đóng băng. */
+/** Vùng tròn trên mặt đất: boss giáng kiếm, bề mặt băng giá. */
 export interface Zone {
   x: number;
   y: number;

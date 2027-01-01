@@ -62,10 +62,10 @@ function walk(phase: number, stride: number, amount: number): void {
   P.kneeF = 0.12 + smoothstep(-0.1, 1, -c) * 1.05 * amount;
 }
 
-function poseMinion(e: Enemy, t: number, dist: number): void {
+function poseMinion(e: Enemy, t: number): void {
   const phase = e.walked * (e.kind === 'runner' ? 0.09 : 0.102) + e.seed * 40;
   const moving = clamp01(Math.hypot(e.vx, e.vy) / (e.speed * 0.8));
-  const near = smoothstep(90, 34, dist);
+  const near = smoothstep(90, 34, e.gap);
   walk(phase, e.kind === 'runner' ? 0.85 : 0.5, moving);
   P.lift = 0;
   P.cape = 0;
@@ -203,14 +203,14 @@ function poseBoss(e: Enemy, m: BossMind, t: number): void {
 }
 
 /** Dựng và vẽ một bộ xương. `sink` là màn hình hoặc bộ gom mảnh vỡ. */
-export function drawBones(sink: Sink, art: EnemyArt, e: Enemy, mind: BossMind, t: number, dist: number): void {
+export function drawBones(sink: Sink, art: EnemyArt, e: Enemy, mind: BossMind, t: number): void {
   const set = art[e.kind];
   const boss = e.kind === 'boss';
   if (boss) poseBoss(e, mind, t);
-  else poseMinion(e, t, dist);
+  else poseMinion(e, t);
 
-  // Giật người khi trúng đòn, vươn tay khi trồi lên
-  const hit = Math.exp(-e.sinceHit * (boss ? 12 : 8)) * (boss ? 0.16 : 1);
+  // Giật người khi trúng đòn (càng lạnh càng ít giật, đông cứng thì không), vươn tay khi trồi lên
+  const hit = Math.exp(-e.sinceHit * (boss ? 12 : 8)) * (boss ? 0.16 : 1) * e.pace;
   const dir = Math.cos(e.hitAngle) * e.face >= 0 ? 1 : -1;
   P.lean += dir * hit * 0.55;
   P.head += dir * hit * 0.5;

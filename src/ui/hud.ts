@@ -1,4 +1,4 @@
-import { EMPOWER, FROSTBLINK, INSPIRE, OVERLOAD, PINPOINT, PLAYER, SKILL, UPGRADES, xpToNext, type SupportId, type UpgradeId } from '../config.ts';
+import { EMPOWER, FREEZE, FROSTBLINK, INSPIRE, OVERLOAD, PINPOINT, PLAYER, SKILL, UPGRADES, xpToNext, type SupportId, type UpgradeId } from '../config.ts';
 import { approach } from '../gfx/ease.ts';
 import type { Game } from '../sim/game.ts';
 import { ICONS, SUPPORT_ICONS } from './icons.ts';
@@ -96,9 +96,9 @@ export class Hud {
       $('boss').classList.toggle('on', on);
       if (on) this.bossHp.value = this.bossLag.value = 0;
     }
-    const cold = boss !== null && boss.chill > 0;
+    const cold = boss !== null && (boss.chill > 0 || boss.frozen > 0);
     // Hết lạnh thì giữ nguyên chữ để nó mờ dần đi
-    if (cold) this.bossChill.set(t.chilled(boss.chill));
+    if (cold) this.bossChill.set(boss.frozen > 0 ? t.frozen(FREEZE.unique) : t.chilled(boss.chill));
     if (cold !== this.bossCold) {
       this.bossCold = cold;
       $('bossChill').classList.toggle('on', cold);

@@ -68,6 +68,13 @@ export const CHILL_ICON = svg(
   ),
 );
 
+/** Trạng thái đóng băng: đầu lâu nằm trong khối băng. */
+export const FREEZE_ICON = svg(
+  `<g transform="translate(0 3)">${bone(24)}</g>` +
+    '<path d="M11 43 6 26 10 11 24 4 38 11 42 26 37 43z" fill="#8fdcf3" fill-opacity=".5" stroke="#12445c" stroke-width="4" stroke-linejoin="round"/>' +
+    '<path d="M11 43 6 26 10 11 24 4 38 11 42 26 37 43z" fill="none" stroke="#dcf8ff" stroke-width="2" stroke-linejoin="round"/><path d="M12 15v9M19 9l6-2" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>',
+);
+
 export const ICONS: Record<UpgradeId, string> = {
   ethereal: svg(
     '<path d="M7 30A19 19 0 0 1 41 30" fill="none" stroke="#e9b95a" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 5"/>' +

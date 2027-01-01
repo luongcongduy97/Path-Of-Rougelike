@@ -95,6 +95,24 @@ export class Sfx {
     }
   }
 
+  /** Đóng băng: tiếng băng kết lại, vút lên rồi chặn đứng. */
+  freeze(): void {
+    if (!this.ready('freeze', 0.12)) return;
+    this.hiss('highpass', 2600, 8200, 1.4, 0.2, 0.26);
+    this.tone('triangle', 1250, 2700, 0.11, 0.11);
+    this.tone('sine', 3100, 3050, 0.3, 0.05, 0.08);
+  }
+
+  /** Khối băng vỡ: loạt tiếng leng keng cao, rơi dần. */
+  shatter(): void {
+    if (!this.ready('shatter', 0.07)) return;
+    this.hiss('highpass', 6400, 3000, 1, 0.14, 0.24);
+    for (let i = 0; i < 4; i++) {
+      const f = 1700 + Math.random() * 2600;
+      this.tone('triangle', f, f * 0.82, 0.07, 0.07, i * 0.022 + Math.random() * 0.012);
+    }
+  }
+
   hit(crit: boolean): void {
     if (!this.ready('hit', 0.028)) return;
     this.hiss('bandpass', 2600 + Math.random() * 900, 900, 2.4, 0.07, 0.3);

@@ -50,10 +50,13 @@ export const FROSTBLINK = {
   /** Đông quái tới đâu thì hồi chiêu cũng không ngắn hơn mức này. */
   minCooldown: 1,
   damage: [90, 120] as const,
+  /** Chí mạng tính riêng cho từng kẻ địch trúng đòn. Đòn băng chí mạng thì đóng băng, xem `FREEZE`. */
+  critChance: 0.12,
+  critMultiplier: 1.8,
   /** Bán kính ngang của vùng băng ở điểm đi và điểm đến. Trên mặt đất nó bẹp theo chiều dọc. */
   radius: 120,
   distance: 150,
-  /** Mặt đất đóng băng tồn tại bao nhiêu giây. Nó làm lạnh quái, xem `CHILL.ground`. */
+  /** Bề mặt băng giá tồn tại bao nhiêu giây. Nó làm lạnh quái, xem `CHILL.ground`. */
   life: 3,
   /** Mỗi lần nâng hồi chiêu: tốc độ hồi tăng thêm cho từng con quái trong vùng băng lúc dịch chuyển. */
   recovery: { normal: 0.03, rare: 0.08, unique: 0.2 } satisfies Record<Rank, number>,
@@ -67,8 +70,19 @@ export const CHILL = {
   /** Yếu hơn `min` thì không bị lạnh, mạnh cỡ nào cũng không quá `max`. */
   min: 0.05,
   max: 0.3,
-  /** Mức chậm khi đứng trên mặt đất đóng băng. Không tuỳ sát thương, và không tính là chill do người chơi gây ra. */
+  /** Mức chậm khi đứng trên bề mặt băng giá. Không tuỳ sát thương, và không tính là chill do người chơi gây ra. */
   ground: 0.2,
+};
+
+/** Đóng băng (Freeze): chỉ đòn băng chí mạng gây ra. Kẻ địch đứng cứng, không đi và không đánh được. */
+export const FREEZE = {
+  /** Số giây đóng băng cho mỗi 1% máu tối đa bị đòn đó lấy đi. */
+  perPercent: 0.06,
+  /** Ngắn hơn `min` thì không đóng băng, mạnh cỡ nào cũng không quá `max` giây. */
+  min: 0.3,
+  max: 3,
+  /** Kẻ địch độc nhất (boss) không bị chặn đứng hẳn, chỉ chậm đi chừng này. */
+  unique: 0.5,
 };
 
 /** Chọn chỗ đáp cho Frostblink: thử lần lượt từng góc lệch so với hướng chạy, mỗi góc thử từng phần

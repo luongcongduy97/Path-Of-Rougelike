@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BOSS, CHILL, DRAFT, EMPOWER, ENEMIES, FROSTBLINK, INSPIRE, LINGER, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPAWN, SPELLBLADE, SKILL_IDS, SUPPORT_IDS, UPGRADES, xpToNext, type EnemyKind, type SupportId, type UpgradeId } from '../src/config.ts';
+import { BOSS, CHILL, DRAFT, EMPOWER, ENEMIES, FREEZE, FROSTBLINK, INSPIRE, LINGER, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPAWN, SPELLBLADE, SKILL_IDS, SUPPORT_IDS, UPGRADES, xpToNext, type EnemyKind, type SupportId, type UpgradeId } from '../src/config.ts';
 import { Game, mulberry32, type Damage, type Enemy, type Ice, type Listener } from '../src/sim/game.ts';
-import { bladeShare, chillCost, chillEffect, draftCards, fanAngles, frostCooldown, frostStats, knifeStats, noUpgrades, picksLeft, ringAngles, typeBonus } from '../src/sim/skill.ts';
+import { bladeShare, chillCost, chillEffect, draftCards, fanAngles, freezeTime, frostCooldown, frostStats, knifeStats, noUpgrades, picksLeft, ringAngles, typeBonus } from '../src/sim/skill.ts';
 import { inZone } from '../src/sim/world.ts';
 
 const quiet = (over: Partial<Listener> = {}): Listener =>
   ({
     cast() {}, hit() {}, kill() {}, knifeGone() {}, gem() {}, level() {}, upgrade() {}, support() {}, intensity() {}, overload() {}, inspire() {}, hurt() {}, playerDead() {},
-    blink() {}, cold() {}, shoot() {}, rise() {}, bossRoar() {}, bossSlam() {}, bossPhase() {}, ...over,
+    blink() {}, cold() {}, freeze() {}, thaw() {}, shoot() {}, rise() {}, bossRoar() {}, bossSlam() {}, bossPhase() {}, ...over,
   });
 
 /** Mới vào ván với Ethereal Knives, chưa nâng gì. */
@@ -866,7 +866,7 @@ test('Frostblink: luôn đáp trong màn hình dù nâng quãng dịch chuyển 
   }
 });
 
-test('Mặt đất đóng băng làm quái đi chậm lại, ra khỏi băng thì đi lại bình thường', () => {
+test('Bề mặt băng giá làm quái đi chậm lại, ra khỏi băng thì đi lại bình thường', () => {
   const g = arena();
   g.player.cooldown = 1e9;
   g.spawn('walker', 400, 0);
@@ -952,7 +952,7 @@ test('Lạnh: Frostblink làm lạnh 2 giây rồi hết, dao vật lý và sát
   const r = blinker({}, [['walker', -60, 0]], 300);
   const e = r.g.enemies[0];
   r.g.update(DT);
-  r.g.ice.length = 0; // bỏ mặt đất đóng băng để chỉ còn phần do sát thương
+  r.g.ice.length = 0; // bỏ bề mặt băng giá để chỉ còn phần do sát thương
   r.g.move.x = 0;
   const want = chillEffect(r.frozen.get(e.id)![0], 300);
   assert.ok(want > 0.2);
@@ -1104,7 +1104,7 @@ test('chưa có Ethereal Knives thì boss không rơi ngọc chỉ dành cho nó
   assert.deepEqual([...seen].sort(), ['inspire', 'pinpoint', 'spellblade']);
 });
 
-test('mặt đất đóng băng: hiện mức chậm ngay khi bước lên, rời khỏi là hết, không tính là chill do đòn đánh', () => {
+test('bề mặt băng giá: hiện mức chậm ngay khi bước lên, rời khỏi là hết, không tính là chill do đòn đánh', () => {
   const g = arena();
   g.player.cooldown = 1e9;
   g.spawnBoss();
@@ -1122,7 +1122,7 @@ test('mặt đất đóng băng: hiện mức chậm ngay khi bước lên, rờ
   assert.equal(b.chill, 0);
 });
 
-test('mặt đất đóng băng làm chậm cả tốc độ đánh, và không tuỳ sát thương băng', () => {
+test('bề mặt băng giá làm chậm cả tốc độ đánh, và không tuỳ sát thương băng', () => {
   const shots = (ice: boolean, frostDamage: number) => {
     let n = 0;
     const g = arena({ shoot: () => n++ });
@@ -1138,4 +1138,128 @@ test('mặt đất đóng băng làm chậm cả tốc độ đánh, và không 
     const ratio = shots(true, frostDamage) / normal;
     assert.ok(Math.abs(ratio - (1 - CHILL.ground)) < 0.03, String(ratio));
   }
+});
+
+// --- Đóng băng --------------------------------------------------------------------
+
+/** Ép mọi lần gieo ra cùng một số: 0 thì luôn chí mạng, 0.99 thì không bao giờ. */
+const rig = (g: Game, roll: number) => Object.assign(g, { rand: () => roll });
+
+/** Một cú Frostblink vào con quái có `hp` máu đứng ngay cạnh, rồi đứng yên. */
+function frostHit(hp: number, roll: number, kind: EnemyKind = 'walker', on: Partial<Listener> = {}) {
+  const r = blinker({}, [[kind, -60, 0]], hp);
+  Object.assign(r.g.on, on);
+  rig(r.g, roll);
+  r.g.update(DT);
+  r.g.move.x = 0;
+  r.g.ice.length = 0;
+  return { g: r.g, e: r.g.enemies[0], damage: r.frozen.get(r.g.enemies[0].id)![0] };
+}
+
+test('Đóng băng: thời gian theo phần máu mất đi, tối thiểu 0,3 giây và tối đa 3 giây', () => {
+  near(freezeTime(100, 1000), 0.6);
+  near(freezeTime(50, 1000), 0.3);
+  assert.equal(freezeTime(49, 1000), 0);
+  assert.equal(freezeTime(500, 1000), 3);
+  assert.equal(freezeTime(5000, 1000), 3);
+});
+
+test('Đóng băng: chỉ đòn băng chí mạng mới gây ra, còn lạnh thì đòn nào cũng có', () => {
+  const crit = frostHit(1000, 0);
+  near(crit.damage, Math.round(FROSTBLINK.damage[0] * FROSTBLINK.critMultiplier));
+  assert.ok(crit.e.frozen > 0.9);
+  assert.ok(crit.e.chills.length === 1);
+  const plain = frostHit(1000, 0.99);
+  assert.equal(plain.e.frozen, 0);
+  assert.ok(plain.e.chills.length === 1);
+
+  // Dao chí mạng, kể cả khi có sát thương phép của Spellblade, không đóng băng ai
+  const g = arena();
+  g.setSupport('spellblade', true);
+  rig(g, 0);
+  g.spawn('walker', 100, 0);
+  Object.assign(g.enemies[0], { hp: 1e5, maxHp: 30, speed: 0, mass: 1e9 });
+  for (let i = 0; i < 60; i++) g.update(DT);
+  assert.ok(g.enemies[0].hp < 1e5);
+  assert.equal(g.enemies[0].frozen, 0);
+});
+
+test('Đóng băng: quái đứng cứng, không đi, không đánh, động tác dừng hẳn; hết giờ thì hoạt động lại', () => {
+  let thawed = 0;
+  let hurt = 0;
+  const { g, e } = frostHit(300, 0, 'walker', { thaw: () => thawed++, hurt: () => hurt++ });
+  assert.equal(e.frozen, e.frozenTotal - DT);
+  near(e.frozenTotal, FREEZE.max);
+  Object.assign(e, { speed: 60, x: g.player.x + 10, y: g.player.y });
+  const at = { x: e.x, y: e.y, walked: e.walked, vx: e.vx };
+  const pose = g.time - e.lag;
+  for (let i = 0; i < 170; i++) g.update(DT);
+  assert.ok(e.frozen > 0);
+  assert.deepEqual({ x: e.x, y: e.y, walked: e.walked, vx: e.vx }, at);
+  assert.ok(Math.abs(g.time - e.lag - pose) < 1e-6);
+  assert.equal(hurt, 0);
+  for (let i = 0; i < 40; i++) g.update(DT);
+  assert.equal(thawed, 1);
+  assert.equal(e.frozen, 0);
+  assert.ok(hurt > 0);
+  assert.ok(e.pace > 0.5);
+});
+
+test('Đóng băng: pháp sư đang niệm thì dừng giữa chừng, tan băng mới bắn tiếp', () => {
+  let shots = 0;
+  const { g, e } = frostHit(400, 0, 'mage', { shoot: () => shots++ });
+  e.casting = 0.3;
+  e.speed = 0;
+  while (e.frozen > 0) {
+    g.update(DT);
+    assert.equal(e.casting, 0.3);
+  }
+  assert.equal(shots, 0);
+  for (let i = 0; i < 60; i++) g.update(DT);
+  assert.equal(shots, 1);
+});
+
+test('Đóng băng: boss không đứng cứng mà chậm đi một nửa', () => {
+  const g = arena();
+  Object.assign(g.upgrades, { ethereal: 0, frostblink: 1, frostDamage: 10 });
+  g.spawnBoss();
+  const b = g.boss!;
+  Object.assign(b, { rise: 0, x: -60, y: 0 });
+  rig(g, 0);
+  g.move.x = 1;
+  g.update(DT);
+  assert.ok(b.frozen > 1, String(b.frozen));
+  near(b.pace, 1 - FREEZE.unique);
+  const t = g.bossMind.t;
+  for (let i = 0; i < 30; i++) g.update(DT);
+  assert.ok(Math.abs(g.bossMind.t - t - 0.5 * (1 - FREEZE.unique)) < 1e-6);
+});
+
+test('Đóng băng: dính lần nữa thì lấy lần còn dài hơn, không cộng dồn', () => {
+  const { g, e } = frostHit(1000, 0);
+  const hit = (d: number, crit: boolean) => (g as unknown as { hitCold(e: Enemy, d: number, c: boolean, a: number): void }).hitCold(e, d, crit, 0);
+  const before = e.frozen;
+  hit(60, true);
+  assert.equal(e.frozen, before);
+  hit(300, true);
+  near(e.frozen, 1.8);
+  hit(900, false);
+  near(e.frozen, 1.8);
+});
+
+test('Đóng băng: tỉ lệ chí mạng của Frostblink tính riêng từng kẻ địch, được Cảm hứng và Quá tải tăng thêm', () => {
+  const s = frostStats({ ...noUpgrades(), frostblink: 1 }, INSPIRE.stacks, OVERLOAD.stacks)!;
+  near(s.critChance, FROSTBLINK.critChance + 0.4 + 0.045);
+  near(s.critMultiplier, FROSTBLINK.critMultiplier + 1.5);
+  let frozen = 0;
+  let hits = 0;
+  const r = blinker({}, Array.from({ length: 12 }, (_, i) => ['walker', -50 - (i % 4) * 9, (i % 3) * 20 - 20] as [EnemyKind, number, number]), 400);
+  Object.assign(r.g.on, { cold: () => hits++, freeze: () => frozen++ });
+  for (let i = 0; i < 300; i++) {
+    for (const e of r.g.enemies) Object.assign(e, { hp: 1e9, frozen: 0, x: r.g.player.x - 60, y: r.g.player.y });
+    r.g.player.blinkCooldown = 0;
+    r.g.update(DT);
+  }
+  assert.ok(hits > 2000, String(hits));
+  assert.ok(Math.abs(frozen / hits - FROSTBLINK.critChance) < 0.025, String(frozen / hits));
 });

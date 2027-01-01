@@ -171,18 +171,29 @@ export class View implements Partial<Listener> {
     this.shake(0.22);
   }
 
-  cold(e: Enemy, damage: number): void {
+  cold(e: Enemy, damage: number, crit: boolean): void {
     const boss = e.kind === 'boss';
-    this.fx.flare(e.x, e.y - 24 * e.scale, boss ? 3 : 1.2, 0.24, [0.4, 0.75, 0.85]);
-    this.fx.number(0, damage, e.x, e.y - (boss ? 90 : 62 * e.scale) + 4, false);
+    this.fx.flare(e.x, e.y - 24 * e.scale, (boss ? 3 : 1.2) * (crit ? 1.4 : 1), 0.24, [0.4, 0.75, 0.85]);
+    this.fx.number(0, damage, e.x, e.y - (boss ? 90 : 62 * e.scale) + 4, crit);
+  }
+
+  freeze(e: Enemy): void {
+    if (e.hp <= 0) return;
+    this.fx.burst(e.x, e.y - 30 * e.scale, e.kind === 'boss' ? 22 : 8, e.kind === 'boss' ? 420 : 190, [0.7, 0.95, 1]);
+    this.shake(e.kind === 'boss' ? 0.3 : 0.05);
+  }
+
+  thaw(e: Enemy): void {
+    this.fx.iceBreak(e.x, e.y, 60 * e.scale, e.kind === 'boss' ? 16 : 7, e.kind === 'boss' ? 1.7 : 0.9);
   }
 
   kill(e: Enemy, angle: number): void {
     const boss = e.kind === 'boss';
-    const collect = (sink: Parameters<typeof drawBones>[0]) => drawBones(sink, this.bones, e, this.g.bossMind, this.t - e.lag, 200);
+    const collect = (sink: Parameters<typeof drawBones>[0]) => drawBones(sink, this.bones, e, this.g.bossMind, this.t - e.lag);
     this.fx.shatter(collect, e.y, angle, boss ? 260 : 190, boss ? 4.5 : 1.35);
     this.fx.killBurst(e.x, e.y, 30 * e.scale, angle, boss ? 3 : 1);
-    if (!boss) return this.shake(0.035);
+    if (e.frozen > 0) this.fx.iceBreak(e.x, e.y, 60 * e.scale, boss ? 30 : 13, boss ? 2.2 : 1.15);
+    if (!boss) return this.shake(e.frozen > 0 ? 0.08 : 0.035);
     this.shake(1);
     for (let i = 0; i < 4; i++) this.fx.shock(e.x, e.y - 70, 7 + i * 5, 0.7 + i * 0.28, i % 2 ? [1, 0.9, 0.6] : [1, 0.4, 0.3]);
     this.fx.flare(e.x, e.y - 70, 14, 1.1, [1, 0.6, 0.35]);
@@ -409,9 +420,10 @@ export class View implements Partial<Listener> {
         const cold = Math.sqrt(clamp01((1 - e.pace) / CHILL.max));
         b.tint(1 - cold * 0.45, 1 - cold * 0.14, 1);
         if (Math.random() < dt * cold * (boss ? 14 : 2.5)) this.fx.flake(e.x + (Math.random() - 0.5) * 34 * e.scale, e.y - (0.15 + Math.random() * 0.75) * 64 * e.scale, boss ? 1.1 : 0.75);
-        drawBones(b, this.bones, e, g.bossMind, this.t - e.lag, Math.hypot(e.x - p.x, e.y - p.y));
+        drawBones(b, this.bones, e, g.bossMind, this.t - e.lag);
         b.flash = 0;
         drawBoneGlow(b, art, e, g.bossMind, this.t - e.lag);
+        if (e.frozen > 0) this.drawFrozen(b, e);
       } else if (it.kind === 1) this.drawProp(b, it.ref);
       else if (it.kind === 2) this.fx.drawDebris(b, it.ref);
       else if (it.kind === 4) this.drawBlade(b, it.ref);
@@ -496,6 +508,24 @@ export class View implements Partial<Listener> {
     if (up <= 0) return;
     const size = k.size * Math.sqrt(z.r / 90);
     b.put(this.art.shard, z.x + Math.cos(k.a) * k.d * z.r, y, Math.cos(k.a) * 0.3 + k.lean, size * lerp(0.7, 1, up) * (i % 2 ? 1 : -1), size * up);
+  }
+
+  /** Quái đông cứng trong một khối băng, sắp tan thì rung lên. Boss vẫn cử động được nên chỉ bị băng bám quanh chân. */
+  private drawFrozen(b: Batch, e: Enemy): void {
+    const grow = outBack(clamp01((e.frozenTotal - e.frozen) / 0.14));
+    const loose = 1 - smoothstep(0, 0.4, e.frozen);
+    const shake = Math.sin(this.t * 70 + e.seed * 9) * loose;
+    if (e.kind !== 'boss') {
+      b.alpha = 0.95;
+      b.put(this.art.block, e.x + shake * 1.4, e.y + 1, shake * 0.03, e.scale * 1.2 * lerp(0.8, 1, grow), e.scale * 1.06 * grow);
+      b.alpha = 1;
+      return;
+    }
+    for (let i = 0; i < 9; i++) {
+      const k = i / 8 - 0.5;
+      const size = (1.5 - Math.abs(k) * 1.1 + (i % 3) * 0.24) * grow * (1 - loose * 0.35);
+      b.put(this.art.shard, e.x + k * 124 + shake * 1.5, e.y + 9 - Math.abs(k) * 22 + (i % 2) * 5, k * 0.9, size * (i % 2 ? 1 : -1), size);
+    }
   }
 
   private drawClawGlow(b: Batch): void {
