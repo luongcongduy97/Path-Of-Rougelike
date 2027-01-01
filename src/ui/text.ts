@@ -1,5 +1,5 @@
 import { CHILL, CRIT_POWER, EMPOWER, FREEZE, FROSTBLINK, INSPIRE, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPELLBLADE, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
-import { chillCost, knifeStats, type Upgrades } from '../sim/skill.ts';
+import { chillCost, frostStats, knifeStats, type Upgrades } from '../sim/skill.ts';
 
 // Mọi chữ hiện ra trên màn hình nằm ở đây.
 // Bản tiếng Việt dịch hết, kể cả tên chiêu. Bản tiếng Anh giữ đúng tên chủ dự án đặt.
@@ -85,6 +85,10 @@ const crit = (u: Upgrades) => `${Math.round(knifeStats(u).critChance * 100)}% ×
 /** Tên loại sát thương của chiêu, ghép vào giữa câu. */
 const viType = { physical: 'sát thương vật lý', spell: 'sát thương phép' }[SKILL.type];
 const enType = { physical: 'physical damage', spell: 'spell damage' }[SKILL.type];
+const frostCrit = (u: Upgrades) => {
+  const s = frostStats({ ...u, frostblink: 1 })!;
+  return `${Math.round(s.critChance * 100)}% ×${s.critMultiplier.toFixed(1)}`;
+};
 const gain = (id: UpgradeId) => (u: Upgrades) => percent(u[id] * UPGRADES[id].step);
 /** Các mốc ví dụ trong mục giải thích trạng thái lạnh. */
 const chillSteps = [0.1, 0.2, CHILL.max];
@@ -125,6 +129,7 @@ const vi: Strings = {
       value: () => 'Sát thương băng',
     },
     frostDamage: { name: 'Sát thương băng', effect: `${percent(UPGRADES.frostDamage.step)} sát thương mỗi lần dịch chuyển, làm lạnh mạnh hơn`, value: gain('frostDamage') },
+    frostCrit: { name: 'Chí mạng băng', effect: `${percent(UPGRADES.frostCrit.step)} tỉ lệ, ${percent(CRIT_POWER)} sát thương chí mạng. Chí mạng thì đóng băng`, value: (u) => frostCrit(u).replaceAll('.', ',') },
     frostArea: { name: 'Mở rộng vùng băng', effect: `${percent(UPGRADES.frostArea.step)} độ rộng của cả hai vùng băng`, value: gain('frostArea') },
     frostRecovery: {
       name: 'Hồi dịch chuyển',
@@ -149,7 +154,7 @@ const vi: Strings = {
     name: 'Trạng thái đóng băng',
     rules: [
       'Đòn băng chí mạng làm kẻ địch đóng băng: đứng cứng, không di chuyển và không đánh được.',
-      `Dịch Chuyển Băng Giá có ${share(FROSTBLINK.critChance)} tỉ lệ chí mạng, tính riêng cho từng kẻ địch. Quá tải và Cảm hứng làm tăng tỉ lệ này.`,
+      `Dịch Chuyển Băng Giá khởi đầu có ${share(FROSTBLINK.critChance)} tỉ lệ chí mạng, tính riêng cho từng kẻ địch. Chí mạng băng, Quá tải và Cảm hứng làm tăng tỉ lệ này.`,
       `Cứ mất 10% máu thì đóng băng ${vi1(FREEZE.perPercent * 10)} giây, lâu nhất ${FREEZE.max} giây. Đòn lấy dưới ${vi1(FREEZE.min / FREEZE.perPercent)}% máu thì không đóng băng được.`,
       `Trùm không đứng cứng hẳn mà chậm ${share(FREEZE.unique)}.`,
     ],
@@ -265,6 +270,7 @@ const en: Strings = {
       value: () => 'Cold damage',
     },
     frostDamage: { name: 'Cold Damage', effect: `${percent(UPGRADES.frostDamage.step)} damage per blink, stronger Chill`, value: gain('frostDamage') },
+    frostCrit: { name: 'Cold Critical Strike', effect: `${percent(UPGRADES.frostCrit.step)} chance, ${percent(CRIT_POWER)} critical damage. Critical strikes freeze`, value: frostCrit },
     frostArea: { name: 'Frost Area', effect: `${percent(UPGRADES.frostArea.step)} width of both chilled areas`, value: gain('frostArea') },
     frostRecovery: {
       name: 'Blink Recovery',
@@ -289,7 +295,7 @@ const en: Strings = {
     name: 'Freeze',
     rules: [
       'Critical strikes with cold damage freeze enemies: they cannot move or attack.',
-      `Frostblink has ${share(FROSTBLINK.critChance)} critical strike chance, rolled for each enemy. Overloaded Intensity and Inspiration Charges raise it.`,
+      `Frostblink starts with ${share(FROSTBLINK.critChance)} critical strike chance, rolled for each enemy. Cold Critical Strike, Overloaded Intensity and Inspiration Charges raise it.`,
       `Freezes for ${en1(FREEZE.perPercent * 10)} seconds per 10% of maximum life dealt, up to ${FREEZE.max} seconds. Hits below ${en1(FREEZE.min / FREEZE.perPercent)}% of life do not freeze.`,
       `Bosses are not stopped completely. They are slowed by ${share(FREEZE.unique)}.`,
     ],

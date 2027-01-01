@@ -145,6 +145,7 @@ export class Hud {
     if (frost) {
       html.push(chip(['frostblink', '<i id="blinkDial"></i>']));
       if (frost.damage > 1) html.push(chip(['frostDamage', plus(frost.damage - 1)]));
+      if (frost.critChance > FROSTBLINK.critChance) html.push(chip(['frostCrit', `${t.num(frost.critChance * 100)}%<small>×${t.num(frost.critMultiplier)}</small>`]));
       if (u.frostArea) html.push(chip(['frostArea', plus(frost.radius / FROSTBLINK.radius - 1)]));
       if (u.frostRecovery) html.push(chip(['frostRecovery', String(u.frostRecovery)]));
       if (u.frostDistance) html.push(chip(['frostDistance', plus(frost.distance / FROSTBLINK.distance - 1)]));

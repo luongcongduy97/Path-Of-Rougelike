@@ -107,8 +107,8 @@ export function frostStats(u: Upgrades, charges = 0, overload = 0): FrostStats |
   const { normal, rare, unique } = FROSTBLINK.recovery;
   return {
     damage: (1 + u.frostDamage * UPGRADES.frostDamage.step) * typeBonus(FROSTBLINK.type, charges),
-    critChance: Math.min(1, FROSTBLINK.critChance + overload * OVERLOAD.crit + charges * INSPIRE.crit),
-    critMultiplier: FROSTBLINK.critMultiplier + overload * OVERLOAD.power,
+    critChance: Math.min(1, FROSTBLINK.critChance + u.frostCrit * UPGRADES.frostCrit.step + overload * OVERLOAD.crit + charges * INSPIRE.crit),
+    critMultiplier: FROSTBLINK.critMultiplier + u.frostCrit * CRIT_POWER + overload * OVERLOAD.power,
     radius: FROSTBLINK.radius * (1 + u.frostArea * UPGRADES.frostArea.step),
     distance: FROSTBLINK.distance * (1 + u.frostDistance * UPGRADES.frostDistance.step),
     recovery: { normal: normal * picks, rare: rare * picks, unique: unique * picks },

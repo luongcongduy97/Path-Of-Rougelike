@@ -98,6 +98,7 @@ export const ICONS: Record<UpgradeId, string> = {
       '<path d="M8 15C13 5 20 3 27 6" fill="none" stroke="#e9b95a" stroke-width="3.2" stroke-linecap="round"/><path d="M24.5 11.5 34 9.5 27.5 1.5z" fill="#e9b95a" stroke="#6b4312" stroke-width="1" stroke-linejoin="round"/>',
   ),
   frostDamage: svg(`<polygon points="${star}" fill="#d2293f" stroke="#4d0d1b" stroke-width="1.5" stroke-linejoin="round"/>${crystal(24, 25.5, 24, 1.12)}`),
+  frostCrit: svg(`<path d="M24 1l5 18 18 5-18 5-5 18-5-18-18-5 18-5z" fill="#ffcf4a" stroke="#6b4312" stroke-width="1.5" stroke-linejoin="round"/>${crystal(17, 27, -34, 0.72)}${crystal(31, 27, 34, 0.72)}${crystal(24, 25, 0, 1)}`),
   frostArea: svg(
     `${ice(24, 27, 15)}${crystal(24, 20, 0, 0.9)}` +
       '<g fill="#e9b95a" stroke="#6b4312" stroke-width="1" stroke-linejoin="round"><path d="M1 27l7-6v12z"/><path d="M47 27l-7-6v12z"/><path d="M24 46l-6-7h12z"/></g>',

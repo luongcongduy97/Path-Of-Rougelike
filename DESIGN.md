@@ -42,6 +42,7 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 | 26 | Khi vào game được chọn 1 trong 2 kỹ năng: Ethereal Knives hoặc Frostblink | Xong |
 | 27 | Khi lên cấp, mỗi nâng cấp ghi rõ nó thuộc kỹ năng nào | Xong |
 | 28 | Đòn băng chí mạng có thể gây Đóng băng (Freeze) (chi tiết bên dưới) | Xong, chờ chủ dự án chơi thử nhận xét |
+| 29 | Nâng cấp chí mạng cho Frostblink | Xong |
 
 **Ethereal Knives, theo lời chủ dự án:**
 
@@ -86,7 +87,7 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 - Dịch chuyển đến một vị trí, gây sát thương lên kẻ địch và tạo ra vùng mặt đất đóng băng tại cả điểm đi và điểm đến.
 - Chia sẻ thời gian hồi chiêu với các kỹ năng dịch chuyển (Blink) khác.
 - Tốc độ cast mặc định 3 giây.
-- Các nâng cấp: sát thương băng; độ rộng vùng băng; tốc độ cast giảm phụ thuộc vào quái normal, rare, unique trong khu vực; độ xa khi dịch chuyển.
+- Các nâng cấp: sát thương băng; độ rộng vùng băng; tốc độ cast giảm phụ thuộc vào quái normal, rare, unique trong khu vực; độ xa khi dịch chuyển. Sau đó thêm chí mạng băng.
 
 **Chill (trạng thái lạnh), theo tài liệu chủ dự án đưa,** kèm lời dặn tinh chỉnh cho hợp game hiện tại:
 
@@ -117,6 +118,10 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 
 - Đòn chí mạng gây sát thương băng có thể gây Đóng băng.
 - Bị đóng băng thì đông cứng hoàn toàn: không di chuyển, không dùng kỹ năng. Kẻ địch không thể bị làm chậm hoàn toàn thì vẫn dính, nhưng chỉ giảm mạnh tốc độ hành động.
+- Đòn băng chí mạng luôn đóng băng (100%). Đòn băng thường thì tuỳ chỉ số "tỉ lệ đóng băng". Loại sát thương khác mặc định không góp vào.
+- Kéo dài 0,06 giây cho mỗi 1% ngưỡng trạng thái mà đòn đó gây ra. Dưới 0,3 giây (5%) thì bỏ, tối đa 3 giây (50%). Ví dụ 2.000.000 máu thì cần ít nhất 100.000 sát thương băng.
+- Chỉ số tăng thời gian đóng băng hoặc thời gian trạng thái bất lợi tính trước mốc 0,3 giây. Chỉ số đổi tốc độ hết hạn của trạng thái bất lợi thì không, chỉ đổi thời gian thực tế.
+- Đóng băng và lạnh là hai trạng thái riêng, miễn nhiễm cái này không che được cái kia.
 - Kháng băng và các hiệu ứng giảm sát thương băng làm giảm sát thương băng phải chịu.
 - Kỹ năng gây hoặc tác động tới sát thương băng mang thẻ "Ngọc Băng" (Cold Gem).
 - Có hiệu ứng chuyển loại sát thương khác thành sát thương băng.
@@ -171,11 +176,11 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 - Ngưỡng trạng thái bằng máu tối đa cho mọi quái, kể cả boss. Chưa cần hạ ngưỡng cho boss: khi chưa nâng gì, boss thứ nhất vẫn bị chậm 15%, tới khoảng con boss thứ mười bốn mới không bị lạnh nữa.
 - "Tốc độ đánh" của từng loại: pháp sư niệm lâu hơn và bắn thưa hơn; boss báo trước lâu hơn, các loạt đạn thưa ra, cả vòng đòn kéo dài; quái cận chiến chạm trúng rồi phải nghỉ lâu hơn mới đánh tiếp. Đạn đã bắn ra thì bay như thường.
 - Nhiều nguồn lạnh không cộng dồn, chỉ nguồn mạnh nhất có tác dụng; nguồn mạnh hết trước thì nguồn yếu hơn tiếp tục. Tốc độ hạ xuống và hồi lại dần trong khoảng 0,2 giây cho khỏi giật.
-- Frostblink giờ có chí mạng, vì không có thì không thể đóng băng ai: 12% và gấp 1,8, bằng Ethereal Knives. Gieo riêng cho từng kẻ địch như dao. Quá tải và Cảm hứng là hiệu ứng trên người nhân vật nên tăng chí mạng cho cả Frostblink. Thẻ "Chí mạng" thì vẫn chỉ của Ethereal Knives.
-- Thời gian đóng băng lấy theo Path of Exile, vì tài liệu không ghi: 0,06 giây cho mỗi 1% máu tối đa mất đi, dưới 0,3 giây thì bỏ, tối đa 3 giây. Dính lần nữa thì lấy lần còn dài hơn.
+- Frostblink giờ có chí mạng, vì không có thì không thể đóng băng ai: 12% và gấp 1,8, bằng Ethereal Knives. Gieo riêng cho từng kẻ địch như dao. Quá tải và Cảm hứng là hiệu ứng trên người nhân vật nên tăng chí mạng cho cả Frostblink. Thẻ "Chí mạng" chỉ của Ethereal Knives, thẻ "Chí mạng băng" chỉ của Frostblink, mức tăng bằng nhau: +4% tỉ lệ và +0,1 mức nhân.
+- Dính đóng băng lần nữa thì lấy lần còn dài hơn.
 - Boss thuộc loại không thể bị chặn đứng: đóng băng thì chậm 50%. Muốn đóng băng boss thì một đòn phải lấy ít nhất 5% máu của nó.
 - Bị đóng băng thì cũng không gây sát thương khi chạm vào. Vẫn bị đẩy lùi.
-- Chưa làm kháng băng, thẻ "Ngọc Băng" và chuyển loại sát thương: mới có một kỹ năng băng, nên kháng băng chỉ như tăng máu riêng với Frostblink, còn hai thứ kia chưa có gì để tác động.
+- Chưa làm kháng băng, thẻ "Ngọc Băng" và chuyển loại sát thương: mới có một kỹ năng băng, nên kháng băng chỉ như tăng máu riêng với Frostblink, còn hai thứ kia chưa có gì để tác động. Tương tự, game chưa có thứ gì tăng tỉ lệ đóng băng cho đòn thường, tăng thời gian đóng băng hay đổi tốc độ hết hạn.
 - Trong game, chilled ground gọi là "bề mặt băng giá" theo cách gọi mới của chủ dự án, để khỏi nhầm với trạng thái đóng băng.
 - Quái thường là walker, runner, mage. Quái hiếm là guard. Độc nhất là boss. Chưa có quái hiếm riêng.
 - "Trong khu vực" là hai vùng băng lúc dịch chuyển, đếm cả con chết vì cú đó. Mỗi con làm lần hồi chiêu đó nhanh hơn, cộng dồn với nhau: 3 giây chia cho (1 + tổng). Dù đông quái tới đâu cũng không ngắn hơn 1 giây.
@@ -209,6 +214,7 @@ Tất cả nằm trong `src/config.ts`, trừ đòn của boss ở `src/sim/boss
 | Nâng cấp | Mỗi lần nâng | Đủ 15 lần |
 | --- | --- | --- |
 | Sát thương băng | +25% | +375% |
+| Chí mạng băng, cũng là tỉ lệ đóng băng | +4% tỉ lệ, +0,1 mức nhân | 72%, gấp 3,3 |
 | Độ rộng vùng băng | +6% bán kính | +90% |
 | Hồi chiêu nhanh hơn, mỗi quái thường / hiếm / độc nhất trong vùng băng | 3% / 8% / 20% | 45% / 120% / 300% |
 | Độ xa | +6% | +90% |
@@ -249,7 +255,7 @@ Tất cả nằm trong `src/config.ts`, trừ đòn của boss ở `src/sim/boss
 | 2 | +3% | +1 |
 | 3 | +4,5% | +1,5 |
 
-**Empower:** +3 cấp cho sát thương, chí mạng, tốc độ tung chiêu, tốc độ dao, xuyên thấu, thêm dao, và bốn nâng cấp của Frostblink.
+**Empower:** +3 cấp cho sát thương, chí mạng, tốc độ tung chiêu, tốc độ dao, xuyên thấu, thêm dao, và năm nâng cấp của Frostblink.
 
 **Inspiration:** +10% tốc độ tung chiêu. Cứ 20 lần tung chiêu được 1 tầng Cảm hứng, tối đa 5. Cứ 10 giây mất 1 tầng. Mỗi tầng +8% tỉ lệ chí mạng và +5% sát thương phép.
 
@@ -385,7 +391,7 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 ## 7. Tình trạng
 
-**Đã kiểm tra:** 83 test luật chơi đều đạt. Bảng chọn kỹ năng và nhãn trên thẻ đã xem trên máy tính, điện thoại dọc (từ 360 điểm ảnh) và điện thoại ngang. Chill đã thử trong trình duyệt trên cỡ màn hình máy tính và điện thoại; test đo được pháp sư, boss và quái cận chiến đều đánh chậm lại đúng 30% khi lạnh 30%. Frostblink đã thử trong trình duyệt trên cỡ màn hình máy tính và điện thoại, kể cả khi nâng tối đa và có đủ năm viên ngọc. Năm viên ngọc đã thử trong trình duyệt từ lúc rơi, nhặt, tích tầng tới mất tầng. Rơi ngẫu nhiên thử trên 150 ván giả lập: ra nhiều thứ tự khác nhau, không ván nào Overloaded Intensity ra trước Pinpoint. Thanh máu trùm không đè lên dãy chỉ số ở mọi bề ngang từ 320 tới 1600. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Khi nâng tối đa tốc độ tung chiêu và số dao, có cả hai thẻ độc nhất và khoảng 240 dao nằm trên sân, phần tính toán vẫn khoảng 1 ms mỗi khung hình.
+**Đã kiểm tra:** 86 test luật chơi đều đạt. Bảng chọn kỹ năng và nhãn trên thẻ đã xem trên máy tính, điện thoại dọc (từ 360 điểm ảnh) và điện thoại ngang. Chill đã thử trong trình duyệt trên cỡ màn hình máy tính và điện thoại; test đo được pháp sư, boss và quái cận chiến đều đánh chậm lại đúng 30% khi lạnh 30%. Frostblink đã thử trong trình duyệt trên cỡ màn hình máy tính và điện thoại, kể cả khi nâng tối đa và có đủ năm viên ngọc. Năm viên ngọc đã thử trong trình duyệt từ lúc rơi, nhặt, tích tầng tới mất tầng. Rơi ngẫu nhiên thử trên 150 ván giả lập: ra nhiều thứ tự khác nhau, không ván nào Overloaded Intensity ra trước Pinpoint. Thanh máu trùm không đè lên dãy chỉ số ở mọi bề ngang từ 320 tới 1600. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Khi nâng tối đa tốc độ tung chiêu và số dao, có cả hai thẻ độc nhất và khoảng 240 dao nằm trên sân, phần tính toán vẫn khoảng 1 ms mỗi khung hình.
 
 **Độ trâu trước và sau yêu cầu 19,** đo bằng cùng một bot chọn thẻ ngẫu nhiên, mỗi ván 8 phút (bản cũ 12 ván, bản mới 48 ván, đã có rơi ngọc ngẫu nhiên):
 
@@ -416,7 +422,7 @@ Chỉ dùng Frostblink là cách chơi khó nhất: phải áp sát quái nên t
 
 Ngay sau khi đáp (0,4 giây) bot trúng đòn ít hơn mức bình thường, nên cú dịch chuyển không đưa người chơi vào chỗ nguy hiểm.
 
-**Freeze:** bot chơi 10 ván mỗi cách khởi đầu, mỗi ván tới lúc hạ boss đầu có khoảng 26 lần đóng băng (64 nếu chỉ dùng Frostblink). Thời gian hạ boss và số lần trúng đòn vẫn trong mức dao động cũ.
+**Freeze:** bot chơi 10 ván mỗi cách khởi đầu, mỗi ván tới lúc hạ boss đầu có khoảng 26 lần đóng băng (64 nếu chỉ dùng Frostblink). Thời gian hạ boss và số lần trúng đòn vẫn trong mức dao động cũ. Dồn mọi lượt vào chí mạng băng (8 ván) thì có 64 tới 191 lần đóng băng mỗi ván, nhưng hạ boss chậm hơn chọn bừa, vì chí mạng tăng sát thương ít hơn thẻ sát thương. Giống như bên dao, nó nên đi kèm sát thương băng.
 
 **Chill:** bot chơi 14 ván mỗi cách, trước và sau khi có Chill, số lần trúng đòn và thời gian hạ boss không khác nhau rõ rệt, chênh lệch nằm trong mức dao động giữa các lần đo. Tức là Chill không làm game dễ hẳn đi.
 
@@ -448,6 +454,7 @@ Ngay sau khi đáp (0,4 giây) bot trúng đòn ít hơn mức bình thường, 
 
 Mới nhất ở trên. Mỗi dòng ghi điều đã đổi và lý do.
 
+- **01/01/2027:** Thêm nâng cấp Chí mạng băng cho Frostblink. Đối chiếu thời gian đóng băng với tài liệu chủ dự án đưa: khớp, không đổi luật.
 - **01/01/2027:** Thêm trạng thái Đóng băng (Freeze) cho đòn băng chí mạng, và cho Frostblink chí mạng được. Đổi tên "mặt đất đóng băng" thành "bề mặt băng giá".
 - **01/01/2027:** Đối chiếu bề mặt băng giá với tài liệu chủ dự án đưa: khớp, không đổi luật. Ghi rõ chỉ số nào ăn vào mặt đất, chỉ số nào không, để dùng khi thêm nâng cấp sau này.
 - **01/01/2027:** Đối chiếu Chill với bảng giá trị mẫu chủ dự án đưa: khớp, không đổi luật. Mục giải thích trong bảng tạm dừng ghi các mốc cụ thể thay cho câu chung chung.

@@ -532,7 +532,7 @@ test('Empower: mọi nâng cấp thường +3 cấp, đủ 15 thì thành 18, th
   assert.equal(EMPOWER.levels, 3);
   const want = {
     damage: 18, crit: 3, haste: 7, speed: 3, pierce: 3, knives: 3, ring: 0, linger: 0,
-    ethereal: 1, frostblink: 0, frostDamage: 3, frostArea: 3, frostRecovery: 3, frostDistance: 3,
+    ethereal: 1, frostblink: 0, frostDamage: 3, frostCrit: 3, frostArea: 3, frostRecovery: 3, frostDistance: 3,
   };
   assert.deepEqual(g.levels, want);
   assert.deepEqual(g.stats, knifeStats(want));
@@ -714,7 +714,7 @@ test('Frostblink: nâng cấp băng chỉ ra sau khi đã học kỹ năng', () 
     for (const id of draftCards(basic(), rand)) assert.ok(!FROST.includes(id), id);
     for (const id of draftCards({ ...basic(), frostblink: 1 }, rand)) seen.add(id);
   }
-  assert.equal(FROST.length, 4);
+  assert.equal(FROST.length, 5);
   for (const id of FROST) assert.ok(seen.has(id), id);
   assert.equal(frostStats({ ...basic(), frostDamage: 5 }), null);
 });
@@ -1262,4 +1262,37 @@ test('Đóng băng: tỉ lệ chí mạng của Frostblink tính riêng từng k
   }
   assert.ok(hits > 2000, String(hits));
   assert.ok(Math.abs(frozen / hits - FROSTBLINK.critChance) < 0.025, String(frozen / hits));
+});
+
+test('Chí mạng băng: mỗi lần nâng cộng cả tỉ lệ lẫn mức nhân, tỉ lệ không quá 100%', () => {
+  const at = (frostCrit: number, charges = 0) => frostStats({ ...noUpgrades(), frostblink: 1, frostCrit }, charges)!;
+  near(at(1).critChance, FROSTBLINK.critChance + 0.04);
+  near(at(1).critMultiplier, FROSTBLINK.critMultiplier + 0.1);
+  near(at(15).critChance, 0.72);
+  assert.equal(at(18, INSPIRE.stacks).critChance, 1);
+  // Nâng của Frostblink không đụng tới dao, và ngược lại
+  near(knifeStats({ ...basic(), frostCrit: 15 }).critChance, SKILL.critChance);
+  near(frostStats({ ...noUpgrades(), frostblink: 1, crit: 15 })!.critChance, FROSTBLINK.critChance);
+});
+
+test('Đóng băng: khớp các mốc trong tài liệu chủ dự án đưa', () => {
+  // 2.000.000 máu cần đúng 100.000 sát thương băng để đạt 0,3 giây; 50% ngưỡng là mức trần 3 giây
+  near(freezeTime(100_000, 2_000_000), 0.3);
+  assert.equal(freezeTime(99_999, 2_000_000), 0);
+  near(freezeTime(1_000_000, 2_000_000), 3);
+  near(freezeTime(20_000 * 20, 2_000_000), 1.2);
+});
+
+test('Đóng băng và lạnh là hai trạng thái riêng: còn cái này không cần có cái kia', () => {
+  const { g, e } = frostHit(300, 0);
+  e.chills.length = 0; // hết lạnh trước
+  g.update(DT);
+  assert.equal(e.chill, 0);
+  assert.ok(e.frozen > 0);
+  assert.equal(e.pace, 0);
+  const cold = frostHit(1e5, 0); // chí mạng nhưng quá yếu: không đóng băng, không lạnh
+  assert.equal(cold.e.frozen, 0);
+  const mid = frostHit(5000, 0); // đủ lạnh nhưng chưa đủ 5% máu để đóng băng
+  assert.equal(mid.e.frozen, 0);
+  assert.ok(mid.e.chill > 0 || mid.e.chills.length > 0);
 });

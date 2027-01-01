@@ -74,7 +74,7 @@ export const CHILL = {
   ground: 0.2,
 };
 
-/** Đóng băng (Freeze): chỉ đòn băng chí mạng gây ra. Kẻ địch đứng cứng, không đi và không đánh được. */
+/** Đóng băng (Freeze): đòn băng chí mạng luôn gây ra, đòn thường thì không. Kẻ địch đứng cứng, không đi và không đánh được. */
 export const FREEZE = {
   /** Số giây đóng băng cho mỗi 1% máu tối đa bị đòn đó lấy đi. */
   perPercent: 0.06,
@@ -97,7 +97,7 @@ export const SKILL_IDS: SkillId[] = ['ethereal', 'frostblink'];
 export type UpgradeId =
   | SkillId
   | 'damage' | 'crit' | 'haste' | 'speed' | 'pierce' | 'knives' | 'ring' | 'linger'
-  | 'frostDamage' | 'frostArea' | 'frostRecovery' | 'frostDistance';
+  | 'frostDamage' | 'frostCrit' | 'frostArea' | 'frostRecovery' | 'frostDistance';
 
 export interface Upgrade {
   step: number;
@@ -133,6 +133,8 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
 
   frostblink: { step: 1, max: 1, skill: true },
   frostDamage: { step: 0.25, max: MAX_PICKS, of: 'frostblink' },
+  /** Tỉ lệ chí mạng, cũng là tỉ lệ đóng băng. Mỗi lần chọn còn cộng `CRIT_POWER` như thẻ của dao. */
+  frostCrit: { step: 0.04, max: MAX_PICKS, of: 'frostblink' },
   frostArea: { step: 0.06, max: MAX_PICKS, of: 'frostblink' },
   /** Nhân với `FROSTBLINK.recovery` theo bậc của từng con quái. */
   frostRecovery: { step: 1, max: MAX_PICKS, of: 'frostblink' },
