@@ -67,7 +67,7 @@ export const CHILL = {
   /** Yếu hơn `min` thì không bị lạnh, mạnh cỡ nào cũng không quá `max`. */
   min: 0.05,
   max: 0.3,
-  /** Mức chậm khi đứng trên mặt đất đóng băng, không cần gây sát thương. */
+  /** Mức chậm khi đứng trên mặt đất đóng băng. Không tuỳ sát thương, và không tính là chill do người chơi gây ra. */
   ground: 0.2,
 };
 

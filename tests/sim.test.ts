@@ -1103,3 +1103,39 @@ test('chưa có Ethereal Knives thì boss không rơi ngọc chỉ dành cho nó
   const seen = new Set(Array.from({ length: 200 }, () => pick(g)));
   assert.deepEqual([...seen].sort(), ['inspire', 'pinpoint', 'spellblade']);
 });
+
+test('mặt đất đóng băng: hiện mức chậm ngay khi bước lên, rời khỏi là hết, không tính là chill do đòn đánh', () => {
+  const g = arena();
+  g.player.cooldown = 1e9;
+  g.spawnBoss();
+  Object.assign(g.boss!, { rise: 0, speed: 0 });
+  const b = g.boss!;
+  g.ice.push({ x: b.x, y: b.y, r: 200, age: -1e9 });
+  g.update(DT);
+  assert.equal(b.chill, CHILL.ground);
+  assert.deepEqual(b.chills, []);
+  for (let i = 0; i < 600; i++) g.update(DT);
+  // Động tác cũng chậm theo đúng mức đó
+  assert.ok(Math.abs(b.lag - 10 * CHILL.ground) < 0.1, String(b.lag));
+  g.ice.length = 0;
+  g.update(DT);
+  assert.equal(b.chill, 0);
+});
+
+test('mặt đất đóng băng làm chậm cả tốc độ đánh, và không tuỳ sát thương băng', () => {
+  const shots = (ice: boolean, frostDamage: number) => {
+    let n = 0;
+    const g = arena({ shoot: () => n++ });
+    Object.assign(g.upgrades, { frostblink: 1, frostDamage });
+    g.player.cooldown = 1e9;
+    g.spawn('mage', 250, 0);
+    if (ice) g.ice.push({ x: 0, y: 0, r: 4000, age: -1e9 });
+    for (let i = 0; i < 60 * 400; i++) g.update(DT);
+    return n;
+  };
+  const normal = shots(false, 0);
+  for (const frostDamage of [0, 15]) {
+    const ratio = shots(true, frostDamage) / normal;
+    assert.ok(Math.abs(ratio - (1 - CHILL.ground)) < 0.03, String(ratio));
+  }
+});
