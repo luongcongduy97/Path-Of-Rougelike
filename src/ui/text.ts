@@ -1,5 +1,5 @@
 import { CHILL, CRIT_POWER, EMPOWER, FROSTBLINK, INSPIRE, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPELLBLADE, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
-import { knifeStats, type Upgrades } from '../sim/skill.ts';
+import { chillCost, knifeStats, type Upgrades } from '../sim/skill.ts';
 
 // Mọi chữ hiện ra trên màn hình nằm ở đây.
 // Bản tiếng Việt dịch hết, kể cả tên chiêu. Bản tiếng Anh giữ đúng tên chủ dự án đặt.
@@ -84,6 +84,8 @@ const crit = (u: Upgrades) => `${Math.round(knifeStats(u).critChance * 100)}% ×
 const viType = { physical: 'sát thương vật lý', spell: 'sát thương phép' }[SKILL.type];
 const enType = { physical: 'physical damage', spell: 'spell damage' }[SKILL.type];
 const gain = (id: UpgradeId) => (u: Upgrades) => percent(u[id] * UPGRADES[id].step);
+/** Các mốc ví dụ trong mục giải thích trạng thái lạnh. */
+const chillSteps = [0.1, 0.2, CHILL.max];
 /** Mức hồi chiêu nhanh hơn cho mỗi con quái, lần lượt theo bậc: thường, hiếm, độc nhất. */
 const ranks = (times: number) => Object.values(FROSTBLINK.recovery).map((x) => Math.round(x * times * 100));
 
@@ -133,7 +135,9 @@ const vi: Strings = {
     name: 'Trạng thái lạnh',
     rules: [
       `Sát thương băng làm kẻ địch lạnh trong ${CHILL.life} giây: đi chậm lại và đánh chậm lại.`,
-      `Chậm từ ${share(CHILL.min)} tới ${share(CHILL.max)}, tuỳ đòn băng mạnh cỡ nào so với máu tối đa của kẻ địch. Đòn quá yếu thì không làm lạnh.`,
+      'Đòn băng lấy đi càng nhiều phần máu tối đa thì kẻ địch càng chậm:',
+      ...chillSteps.map((e, i) => `Mất ${share(chillCost(e))} máu${i === chillSteps.length - 1 ? ' trở lên' : ''}: chậm ${share(e)}${i === chillSteps.length - 1 ? ', mức cao nhất' : ''}.`),
+      `Mất dưới ${vi1(chillCost(CHILL.min) * 100)}% máu thì không bị lạnh.`,
       `Đứng trên mặt đất đóng băng cũng bị lạnh, chậm ${share(CHILL.ground)}.`,
       'Lạnh không cộng dồn, chỉ mức mạnh nhất có tác dụng.',
     ],
@@ -261,7 +265,9 @@ const en: Strings = {
     name: 'Chill',
     rules: [
       `Cold damage chills enemies for ${CHILL.life} seconds: they move and attack more slowly.`,
-      `Slows by ${share(CHILL.min)} to ${share(CHILL.max)}, based on the cold damage compared to the enemy's maximum life. Hits that are too weak do not chill.`,
+      'The larger the share of maximum life a cold hit takes, the stronger the slow:',
+      ...chillSteps.map((e, i) => `${share(chillCost(e))} of life${i === chillSteps.length - 1 ? ' or more' : ''}: slowed by ${share(e)}${i === chillSteps.length - 1 ? ', the maximum' : ''}.`),
+      `Hits below ${en1(chillCost(CHILL.min) * 100)}% of life do not chill.`,
       `Standing on chilled ground also chills, slowing by ${share(CHILL.ground)}.`,
       'Chills do not stack. Only the strongest applies.',
     ],

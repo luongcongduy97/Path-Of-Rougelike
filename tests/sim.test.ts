@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BOSS, CHILL, DRAFT, EMPOWER, ENEMIES, FROSTBLINK, INSPIRE, LINGER, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPAWN, SPELLBLADE, SKILL_IDS, SUPPORT_IDS, UPGRADES, xpToNext, type EnemyKind, type SupportId, type UpgradeId } from '../src/config.ts';
 import { Game, mulberry32, type Damage, type Enemy, type Ice, type Listener } from '../src/sim/game.ts';
-import { bladeShare, chillEffect, draftCards, fanAngles, frostCooldown, frostStats, knifeStats, noUpgrades, picksLeft, ringAngles, typeBonus } from '../src/sim/skill.ts';
+import { bladeShare, chillCost, chillEffect, draftCards, fanAngles, frostCooldown, frostStats, knifeStats, noUpgrades, picksLeft, ringAngles, typeBonus } from '../src/sim/skill.ts';
 import { inZone } from '../src/sim/world.ts';
 
 const quiet = (over: Partial<Listener> = {}): Listener =>
@@ -929,6 +929,23 @@ test('Lạnh: mức chậm theo sát thương băng so với máu tối đa, sà
   const boss = chillEffect(FROSTBLINK.damage[0], ENEMIES.boss.hp);
   assert.ok(boss > 0.1 && boss < 0.2, String(boss));
   assert.ok(chillEffect(FROSTBLINK.damage[0] * 4, ENEMIES.boss.hp) > boss * 1.5);
+});
+
+test('Lạnh: khớp bảng giá trị mẫu chủ dự án đưa', () => {
+  const table = [[5, 0.32], [10, 1.79], [15, 4.93], [20, 10.12], [25, 17.68], [30, 27.89], [35, 41], [40, 57.24]];
+  for (const [effect, life] of table) {
+    assert.ok(Math.abs(chillCost(effect / 100) * 100 - life) < 0.006, `${effect}%`);
+    // Mốc 35% và 40% nằm trên trần của game nên chỉ chậm 30%
+    assert.ok(Math.abs(chillEffect(life, 100) - Math.min(0.3, effect / 100)) < 0.001, `${effect}%`);
+  }
+});
+
+test('Lạnh: phần tăng hiệu quả được nhân trước khi áp sàn và trần', () => {
+  // Tăng 100%: chỉ cần 0,06% máu để bắt đầu lạnh và 4,93% để chạm trần
+  assert.equal(chillEffect(0.055, 100, 1), 0);
+  assert.ok(chillEffect(0.06, 100, 1) >= 0.05);
+  assert.ok(chillEffect(4.9, 100, 1) < 0.3);
+  assert.equal(chillEffect(4.93, 100, 1), 0.3);
 });
 
 test('Lạnh: Frostblink làm lạnh 2 giây rồi hết, dao vật lý và sát thương phép của Spellblade thì không', () => {

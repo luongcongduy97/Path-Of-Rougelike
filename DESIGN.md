@@ -94,6 +94,15 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 - Mức chậm E = 1/2 × (D / T)^0,4 × (1 + M). D là sát thương băng, T là ngưỡng trạng thái của kẻ địch (thường bằng máu tối đa), M là phần tăng hiệu quả làm lạnh, mặc định 0.
 - Thấp nhất 5%, yếu hơn thì bỏ. Cao nhất 30%.
 - Lạnh độc lập với Đóng băng (Freeze). Game chưa có Freeze.
+- Bảng giá trị mẫu, game khớp đúng từng mốc (hai mốc cuối nằm trên trần 30%):
+
+| Mức chậm | 5% | 10% | 15% | 20% | 25% | 30% | 35% | 40% |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sát thương băng so với ngưỡng trạng thái | 0,32% | 1,79% | 4,93% | 10,12% | 17,68% | 27,89% | 41% | 57,24% |
+
+- Phần tăng hiệu quả làm lạnh nhân vào trước khi áp sàn và trần. Ví dụ tăng 100% thì chỉ cần 0,06% để bắt đầu lạnh và 4,93% để chạm trần.
+- Nguồn lạnh không gây sát thương có mức gốc 10% và cũng hưởng phần tăng hiệu quả.
+- Lạnh được gây ra sau khi đòn đánh đã gây sát thương. Nếu nhiều loại sát thương cùng gây lạnh được thì tính trên tổng của chúng.
 
 Bản đầu tiên yêu cầu kỹ năng có 20 cấp, mỗi cấp tự thêm 1 dao. Yêu cầu 10 và 11 đã thay cho cách đó.
 
@@ -140,7 +149,8 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 - Chưa có Ethereal Knives thì nhân vật quay mặt theo hướng chạy thay vì theo kẻ địch gần nhất.
 - Trong bảng chỉnh nâng cấp, kỹ năng duy nhất đang có thì không tắt được, và nút về 0 giữ nguyên kỹ năng.
 - Sát thương của Frostblink đến từ cú nổ băng ở hai đầu, mỗi quái dính một lần mỗi lượt. Mặt đất đóng băng nằm lại 3 giây, không gây sát thương mà làm lạnh quái, cả boss. Không có chí mạng, không đẩy lùi.
-- Công thức Chill giữ nguyên như tài liệu vì hợp sẵn với máu quái trong game. Chỗ duy nhất đổi con số: mặt đất đóng băng làm chậm 20% thay vì 10%, vì 10% gần như không nhìn ra.
+- Công thức Chill giữ nguyên như tài liệu vì hợp sẵn với máu quái trong game. Chỗ duy nhất đổi con số: mặt đất đóng băng làm chậm 20% thay vì 10%, vì 10% gần như không nhìn ra. Chủ dự án đã chơi thử mức này và thấy ổn.
+- Game chưa có thứ gì tăng hiệu quả làm lạnh, và chỉ sát thương băng gây lạnh được, nên hai quy tắc đó hiện chưa có chỗ dùng.
 - Ngưỡng trạng thái bằng máu tối đa cho mọi quái, kể cả boss. Chưa cần hạ ngưỡng cho boss: khi chưa nâng gì, boss thứ nhất vẫn bị chậm 15%, tới khoảng con boss thứ mười bốn mới không bị lạnh nữa.
 - "Tốc độ đánh" của từng loại: pháp sư niệm lâu hơn và bắn thưa hơn; boss báo trước lâu hơn, các loạt đạn thưa ra, cả vòng đòn kéo dài; quái cận chiến chạm trúng rồi phải nghỉ lâu hơn mới đánh tiếp. Đạn đã bắn ra thì bay như thường.
 - Nhiều nguồn lạnh không cộng dồn, chỉ nguồn mạnh nhất có tác dụng; nguồn mạnh hết trước thì nguồn yếu hơn tiếp tục. Tốc độ hạ xuống và hồi lại dần trong khoảng 0,2 giây cho khỏi giật.
@@ -331,7 +341,7 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 **Frostblink nằm ở đâu:** con số ở `FROSTBLINK` và `LANDING` trong `config.ts`, chỉ số lấy qua `game.frost` (là `null` khi chưa học), luật ở `updateBlink`, `landing`, `isSafe` trong `game.ts`.
 
-**Chill nằm ở đâu:** con số ở `CHILL` trong `config.ts`, công thức ở `chillEffect` trong `skill.ts` (tham số `more` là M), luật ở `hitCold` và `updateChill` trong `game.ts`. Chiêu nào gây sát thương băng thì gọi `hitCold` là tự làm lạnh. Tốc độ hành động của quái là `e.pace`: mọi đồng hồ đánh của quái và boss phải nhân `dt` với nó. Dáng điệu của quái vẽ theo `t - e.lag` để chậm theo mà không nhảy góc.
+**Chill nằm ở đâu:** con số ở `CHILL` trong `config.ts`, công thức ở `chillEffect` trong `skill.ts` (tham số `more` là M, chiều ngược lại là `chillCost`), luật ở `hitCold` và `updateChill` trong `game.ts`. Chiêu nào gây sát thương băng thì gọi `hitCold` là tự làm lạnh. Khi thêm thứ tăng hiệu quả làm lạnh: truyền nó vào `more`, và nhân cả vào `CHILL.ground` trong `updateChill` rồi áp cùng trần. Tốc độ hành động của quái là `e.pace`: mọi đồng hồ đánh của quái và boss phải nhân `dt` với nó. Dáng điệu của quái vẽ theo `t - e.lag` để chậm theo mà không nhảy góc.
 
 **Thêm một kỹ năng Blink khác:** dùng chung `player.blinkCooldown` và `player.blinkWait` là tự chia sẻ hồi chiêu. Nhớ làm mất sạch Cường độ như trong `updateBlink`.
 
@@ -339,7 +349,7 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 ## 7. Tình trạng
 
-**Đã kiểm tra:** 72 test luật chơi đều đạt. Bảng chọn kỹ năng và nhãn trên thẻ đã xem trên máy tính, điện thoại dọc (từ 360 điểm ảnh) và điện thoại ngang. Chill đã thử trong trình duyệt trên cỡ màn hình máy tính và điện thoại; test đo được pháp sư, boss và quái cận chiến đều đánh chậm lại đúng 30% khi lạnh 30%. Frostblink đã thử trong trình duyệt trên cỡ màn hình máy tính và điện thoại, kể cả khi nâng tối đa và có đủ năm viên ngọc. Năm viên ngọc đã thử trong trình duyệt từ lúc rơi, nhặt, tích tầng tới mất tầng. Rơi ngẫu nhiên thử trên 150 ván giả lập: ra nhiều thứ tự khác nhau, không ván nào Overloaded Intensity ra trước Pinpoint. Thanh máu trùm không đè lên dãy chỉ số ở mọi bề ngang từ 320 tới 1600. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Khi nâng tối đa tốc độ tung chiêu và số dao, có cả hai thẻ độc nhất và khoảng 240 dao nằm trên sân, phần tính toán vẫn khoảng 1 ms mỗi khung hình.
+**Đã kiểm tra:** 74 test luật chơi đều đạt. Bảng chọn kỹ năng và nhãn trên thẻ đã xem trên máy tính, điện thoại dọc (từ 360 điểm ảnh) và điện thoại ngang. Chill đã thử trong trình duyệt trên cỡ màn hình máy tính và điện thoại; test đo được pháp sư, boss và quái cận chiến đều đánh chậm lại đúng 30% khi lạnh 30%. Frostblink đã thử trong trình duyệt trên cỡ màn hình máy tính và điện thoại, kể cả khi nâng tối đa và có đủ năm viên ngọc. Năm viên ngọc đã thử trong trình duyệt từ lúc rơi, nhặt, tích tầng tới mất tầng. Rơi ngẫu nhiên thử trên 150 ván giả lập: ra nhiều thứ tự khác nhau, không ván nào Overloaded Intensity ra trước Pinpoint. Thanh máu trùm không đè lên dãy chỉ số ở mọi bề ngang từ 320 tới 1600. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Khi nâng tối đa tốc độ tung chiêu và số dao, có cả hai thẻ độc nhất và khoảng 240 dao nằm trên sân, phần tính toán vẫn khoảng 1 ms mỗi khung hình.
 
 **Độ trâu trước và sau yêu cầu 19,** đo bằng cùng một bot chọn thẻ ngẫu nhiên, mỗi ván 8 phút (bản cũ 12 ván, bản mới 48 ván, đã có rơi ngọc ngẫu nhiên):
 
@@ -400,6 +410,7 @@ Ngay sau khi đáp (0,4 giây) bot trúng đòn ít hơn mức bình thường, 
 
 Mới nhất ở trên. Mỗi dòng ghi điều đã đổi và lý do.
 
+- **01/01/2027:** Đối chiếu Chill với bảng giá trị mẫu chủ dự án đưa: khớp, không đổi luật. Mục giải thích trong bảng tạm dừng ghi các mốc cụ thể thay cho câu chung chung.
 - **01/01/2027:** Vào game chọn một trong hai kỹ năng để khởi đầu. Thẻ nâng cấp có nhãn tên kỹ năng. Tăng sát thương và vùng băng của Frostblink để nó tự đứng được khi là kỹ năng duy nhất. Boss không rơi ngọc chỉ dành cho dao khi chưa có dao.
 - **01/01/2027:** Thêm trạng thái lạnh (Chill) cho mọi sát thương băng. Mặt đất đóng băng trước đây chỉ làm chậm bước đi 40%, giờ dùng chung trạng thái lạnh: 20% cho cả đi lẫn đánh.
 - **01/01/2027:** Thêm kỹ năng thứ hai Frostblink cùng bốn nâng cấp, ra trong lần chọn đầu tiên. Quái có thêm bậc thường, hiếm, độc nhất. Dòng gợi ý trên bảng chọn thẻ không còn ghi riêng Phi Đao Hư Ảo vì thẻ giờ thuộc hai kỹ năng.

@@ -117,11 +117,14 @@ export function frostCooldown(s: FrostStats, ranks: Rank[]): number {
 }
 
 /** Mức chậm do một đòn băng gây ra, 0 là quá yếu nên không bị lạnh. `threshold` là máu tối đa của quái,
- *  `more` là phần tăng hiệu quả làm lạnh của người đánh. */
+ *  `more` là phần tăng hiệu quả làm lạnh của người đánh, tính trước khi áp sàn và trần. */
 export function chillEffect(damage: number, threshold: number, more = 0): number {
   const effect = CHILL.scale * (damage / threshold) ** CHILL.power * (1 + more);
   return effect < CHILL.min ? 0 : Math.min(CHILL.max, effect);
 }
+
+/** Chiều ngược lại: muốn chậm `effect` thì đòn băng phải lấy đi bao nhiêu phần máu tối đa. */
+export const chillCost = (effect: number) => (effect / CHILL.scale) ** (1 / CHILL.power);
 
 const isOpen = (u: Upgrades, id: UpgradeId) => {
   const { max, of } = UPGRADES[id];
