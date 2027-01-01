@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BOSS, CHILL, DRAFT, EMPOWER, ENEMIES, FROSTBLINK, INSPIRE, LINGER, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPAWN, SPELLBLADE, SUPPORT_IDS, UPGRADES, xpToNext, type EnemyKind, type SupportId, type UpgradeId } from '../src/config.ts';
+import { BOSS, CHILL, DRAFT, EMPOWER, ENEMIES, FROSTBLINK, INSPIRE, LINGER, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPAWN, SPELLBLADE, SKILL_IDS, SUPPORT_IDS, UPGRADES, xpToNext, type EnemyKind, type SupportId, type UpgradeId } from '../src/config.ts';
 import { Game, mulberry32, type Damage, type Enemy, type Ice, type Listener } from '../src/sim/game.ts';
 import { bladeShare, chillEffect, draftCards, fanAngles, frostCooldown, frostStats, knifeStats, noUpgrades, picksLeft, ringAngles, typeBonus } from '../src/sim/skill.ts';
 import { inZone } from '../src/sim/world.ts';
@@ -11,11 +11,15 @@ const quiet = (over: Partial<Listener> = {}): Listener =>
     blink() {}, cold() {}, shoot() {}, rise() {}, bossRoar() {}, bossSlam() {}, bossPhase() {}, ...over,
   });
 
+/** Mới vào ván với Ethereal Knives, chưa nâng gì. */
+const basic = () => ({ ...noUpgrades(), ethereal: 1 });
+
 /** Game đứng yên, không tự sinh quái, để đặt tình huống bằng tay. */
 function arena(on: Partial<Listener> = {}, knives = 1, seed = 7): Game {
   const g = new Game(quiet(on), seed);
   g.running = true;
   g.godMode = true;
+  g.learn('ethereal');
   g.upgrades.knives = knives - 1;
   g.player.cooldown = 0;
   (g as unknown as { updateSpawns(): void }).updateSpawns = () => {};
@@ -25,8 +29,8 @@ function arena(on: Partial<Listener> = {}, knives = 1, seed = 7): Game {
 const DT = 1 / 60;
 
 test('bắt đầu 1 dao, mỗi lần chọn thêm đúng 1 dao', () => {
-  assert.equal(knifeStats(noUpgrades()).knives, 1);
-  assert.equal(knifeStats({ ...noUpgrades(), knives: 1 }).knives, 2);
+  assert.equal(knifeStats(basic()).knives, 1);
+  assert.equal(knifeStats({ ...basic(), knives: 1 }).knives, 2);
   const g = arena({}, 20);
   g.spawn('boss', 200, 0);
   g.update(DT);
@@ -87,7 +91,7 @@ test('đủ kinh nghiệm thì nhân vật lên cấp, kỹ năng chỉ đổi k
   assert.equal(g.player.level, 3);
   assert.equal(g.player.xp, 2);
   assert.equal(g.pending, 2);
-  assert.deepEqual(g.upgrades, noUpgrades());
+  assert.deepEqual(g.upgrades, basic());
   g.choose('damage');
   assert.equal(g.pending, 1);
   assert.equal(g.upgrades.damage, 1);
@@ -129,7 +133,7 @@ test('xuyên nhiều dao vẫn chỉ gây một lần sát thương mỗi mục 
 test('nâng sát thương và tốc độ dao', () => {
   const [d] = [...volley({ damage: 4 }, 1, 0).values()][0];
   assert.ok(d >= SKILL.damage[0] * 2 && d <= Math.ceil(SKILL.damage[1] * 2 * SKILL.critMultiplier), String(d));
-  assert.ok(Math.abs(knifeStats({ ...noUpgrades(), speed: 2 }).speed - SKILL.speed * (1 + 2 * UPGRADES.speed.step)) < 1e-6);
+  assert.ok(Math.abs(knifeStats({ ...basic(), speed: 2 }).speed - SKILL.speed * (1 + 2 * UPGRADES.speed.step)) < 1e-6);
 });
 
 test('Ring of Blades trải đều dao quanh người, vẫn có một dao nhắm mục tiêu', () => {
@@ -165,8 +169,8 @@ test('Ring of Blades không gây sát thương quanh người: chỉ dao trúng 
 });
 
 test('nâng chí mạng: cộng cả tỉ lệ lẫn mức nhân sát thương', () => {
-  assert.ok(Math.abs(knifeStats({ ...noUpgrades(), crit: 1 }).critChance - SKILL.critChance - UPGRADES.crit.step) < 1e-9);
-  assert.ok(knifeStats({ ...noUpgrades(), crit: UPGRADES.crit.max }).critChance <= 1);
+  assert.ok(Math.abs(knifeStats({ ...basic(), crit: 1 }).critChance - SKILL.critChance - UPGRADES.crit.step) < 1e-9);
+  assert.ok(knifeStats({ ...basic(), crit: UPGRADES.crit.max }).critChance <= 1);
   let crits = 0;
   let hits = 0;
   const g = arena({ hit: (_e, _d, crit) => (hits++, crits += crit ? 1 : 0) });
@@ -196,7 +200,7 @@ test('bốc thẻ: không trùng, nhiều nhất một thẻ độc nhất', () 
   const rand = mulberry32(3);
   const seen = { ring: 0, linger: 0 };
   for (let i = 0; i < 6000; i++) {
-    const c = draftCards(noUpgrades(), rand);
+    const c = draftCards(basic(), rand);
     assert.equal(c.length, DRAFT.cards);
     assert.equal(new Set(c).size, c.length);
     assert.ok(c.filter((id) => UPGRADES[id].unique).length <= 1);
@@ -209,15 +213,15 @@ test('bốc thẻ: không trùng, nhiều nhất một thẻ độc nhất', () 
 
 const ALL = Object.keys(UPGRADES) as UpgradeId[];
 const NORMAL = ALL.filter((id) => !UPGRADES[id].unique && !UPGRADES[id].skill);
-const FROST = ALL.filter((id) => UPGRADES[id].needs === 'frostblink');
+const FROST = ALL.filter((id) => UPGRADES[id].of === 'frostblink');
 
 test('nâng cấp thường tối đa 15 lần, đủ 15 thì thẻ đó không ra nữa', () => {
   const rand = mulberry32(5);
   for (const id of NORMAL) {
     assert.equal(UPGRADES[id].max, MAX_PICKS);
-    const almost = { ...noUpgrades(), frostblink: 1, [id]: 14 };
+    const almost = { ...basic(), frostblink: 1, [id]: 14 };
     assert.ok(Array.from({ length: 200 }, () => draftCards(almost, rand)).some((c) => c.includes(id)), `${id} lần thứ 15 vẫn ra`);
-    const full = { ...noUpgrades(), frostblink: 1, [id]: 15 };
+    const full = { ...basic(), frostblink: 1, [id]: 15 };
     for (let i = 0; i < 400; i++) assert.ok(!draftCards(full, rand).includes(id), `${id} đã đủ 15`);
   }
   assert.equal(MAX_PICKS, 15);
@@ -528,7 +532,7 @@ test('Empower: mọi nâng cấp thường +3 cấp, đủ 15 thì thành 18, th
   assert.equal(EMPOWER.levels, 3);
   const want = {
     damage: 18, crit: 3, haste: 7, speed: 3, pierce: 3, knives: 3, ring: 0, linger: 0,
-    frostblink: 0, frostDamage: 3, frostArea: 3, frostRecovery: 3, frostDistance: 3,
+    ethereal: 1, frostblink: 0, frostDamage: 3, frostArea: 3, frostRecovery: 3, frostDistance: 3,
   };
   assert.deepEqual(g.levels, want);
   assert.deepEqual(g.stats, knifeStats(want));
@@ -686,13 +690,14 @@ test('Spellblade chỉ dành cho chiêu đánh trúng, không cho diện rộng 
 
 test('Frostblink: lần chọn đầu tiên luôn có thẻ này, chỉ nhận một lần', () => {
   for (let seed = 0; seed < 300; seed++) {
-    const first = draftCards(noUpgrades(), mulberry32(seed), true);
+    const first = draftCards(basic(), mulberry32(seed), true);
     assert.equal(first[0], 'frostblink');
     assert.equal(first.length, DRAFT.cards);
     assert.equal(new Set(first).size, DRAFT.cards);
-    assert.ok(!draftCards({ ...noUpgrades(), frostblink: 1 }, mulberry32(seed)).includes('frostblink'));
+    assert.ok(!draftCards({ ...basic(), frostblink: 1 }, mulberry32(seed)).includes('frostblink'));
   }
   const g = new Game(quiet(), 3);
+  g.learn('ethereal');
   g.levelUp();
   g.levelUp();
   assert.ok(g.draft().includes('frostblink'));
@@ -706,12 +711,12 @@ test('Frostblink: nâng cấp băng chỉ ra sau khi đã học kỹ năng', () 
   const rand = mulberry32(9);
   const seen = new Set<UpgradeId>();
   for (let i = 0; i < 500; i++) {
-    for (const id of draftCards(noUpgrades(), rand)) assert.ok(!FROST.includes(id), id);
-    for (const id of draftCards({ ...noUpgrades(), frostblink: 1 }, rand)) seen.add(id);
+    for (const id of draftCards(basic(), rand)) assert.ok(!FROST.includes(id), id);
+    for (const id of draftCards({ ...basic(), frostblink: 1 }, rand)) seen.add(id);
   }
   assert.equal(FROST.length, 4);
   for (const id of FROST) assert.ok(seen.has(id), id);
-  assert.equal(frostStats({ ...noUpgrades(), frostDamage: 5 }), null);
+  assert.equal(frostStats({ ...basic(), frostDamage: 5 }), null);
 });
 
 interface BlinkRun {
@@ -783,7 +788,7 @@ test('Frostblink: đứng yên, không có quái hoặc chưa học thì không 
 });
 
 test('Frostblink: hồi nhanh hơn theo quái thường, hiếm và boss trong vùng băng', () => {
-  const s = frostStats({ ...noUpgrades(), frostblink: 1, frostRecovery: 5 })!;
+  const s = frostStats({ ...basic(), frostblink: 1, frostRecovery: 5 })!;
   const { normal, rare, unique } = FROSTBLINK.recovery;
   assert.ok(normal < rare && rare < unique);
   assert.equal(frostCooldown(s, []), 3);
@@ -791,7 +796,7 @@ test('Frostblink: hồi nhanh hơn theo quái thường, hiếm và boss trong v
   assert.ok(Math.abs(frostCooldown(s, ['normal', 'rare', 'unique']) - 3 / (1 + 5 * (normal + rare + unique))) < 1e-9);
   assert.equal(frostCooldown(s, Array(99).fill('unique')), FROSTBLINK.minCooldown);
   // Chưa nâng thì quái đông cỡ nào cũng vẫn 3 giây
-  assert.equal(frostCooldown(frostStats({ ...noUpgrades(), frostblink: 1 })!, Array(99).fill('rare')), 3);
+  assert.equal(frostCooldown(frostStats({ ...basic(), frostblink: 1 })!, Array(99).fill('rare')), 3);
 
   assert.deepEqual([ENEMIES.walker.rank, ENEMIES.guard.rank, ENEMIES.boss.rank], ['normal', 'rare', 'unique']);
   const r = blinker({ frostRecovery: 5 }, [['walker', -60, 0], ['guard', -60, 40], ['walker', -400, 0]]);
@@ -888,7 +893,7 @@ test('Frostblink làm mất sạch Cường độ, và số đã mất được 
 });
 
 test('Frostblink là sát thương phép diện rộng: hưởng Inspiration và Empower, không hưởng Spellblade', () => {
-  const u = { ...noUpgrades(), frostblink: 1, frostDamage: 4 };
+  const u = { ...basic(), frostblink: 1, frostDamage: 4 };
   near(frostStats(u, 0)!.damage, 2);
   near(frostStats(u, INSPIRE.stacks)!.damage, 2 * 1.25);
   assert.equal(bladeShare(FROSTBLINK.kind, INSPIRE.stacks), 0);
@@ -1022,4 +1027,62 @@ test('Lạnh làm quái cận chiến đánh thưa hơn, quái không lạnh th�
   assert.ok(Math.abs(normal - 60 / 0.55) <= 4, String(normal));
   const ratio = bites(0.3) / normal;
   assert.ok(Math.abs(ratio - 0.7) < 0.03, String(ratio));
+});
+
+// --- Chọn kỹ năng khởi đầu --------------------------------------------------------
+
+/** Vào ván với Frostblink, chưa có dao. */
+function frostStart(on: Partial<Listener> = {}): Game {
+  const g = arena(on);
+  g.upgrades = noUpgrades();
+  g.learn('frostblink');
+  return g;
+}
+
+test('mỗi nâng cấp đều thuộc về đúng một kỹ năng', () => {
+  for (const id of ALL) {
+    const { skill, of } = UPGRADES[id];
+    if (skill) assert.ok((SKILL_IDS as string[]).includes(id) && !of, id);
+    else assert.ok(of && SKILL_IDS.includes(of), id);
+  }
+});
+
+test('khởi đầu bằng Frostblink: không có dao, dịch chuyển dùng được ngay', () => {
+  let casts = 0;
+  let blinks = 0;
+  const g = frostStart({ cast: () => casts++, blink: () => blinks++ });
+  g.spawn('walker', -60, 0);
+  Object.assign(g.enemies[0], { hp: 1e9, maxHp: 1e9, speed: 0 });
+  for (let i = 0; i < 60; i++) g.update(DT);
+  assert.equal(casts, 0);
+  assert.equal(g.player.hasTarget, false);
+  g.move.x = 1;
+  g.update(DT);
+  assert.equal(blinks, 1);
+  g.learn('ethereal');
+  g.move.x = 0;
+  for (let i = 0; i < 60; i++) g.update(DT);
+  assert.ok(casts > 0);
+});
+
+test('lần lên cấp đầu luôn có thẻ học kỹ năng chưa chọn, nâng cấp của kỹ năng chưa học thì không ra', () => {
+  const start = { ...noUpgrades(), frostblink: 1 };
+  for (let seed = 0; seed < 300; seed++) {
+    const first = draftCards(start, mulberry32(seed), true);
+    assert.equal(first[0], 'ethereal');
+    assert.equal(first.length, DRAFT.cards);
+    for (const id of first.slice(1)) assert.equal(UPGRADES[id].of, 'frostblink');
+    for (const id of draftCards(start, mulberry32(seed))) assert.ok(id === 'ethereal' || UPGRADES[id].of === 'frostblink', id);
+  }
+});
+
+test('chưa có Ethereal Knives thì boss không rơi ngọc chỉ dành cho nó', () => {
+  const pick = (g: Game) => (g as unknown as { pickSupport(): SupportId | undefined }).pickSupport();
+  const g = frostStart();
+  for (let i = 0; i < 50; i++) assert.equal(pick(g), 'empower');
+  g.setSupport('empower', true);
+  assert.equal(pick(g), undefined);
+  g.learn('ethereal');
+  const seen = new Set(Array.from({ length: 200 }, () => pick(g)));
+  assert.deepEqual([...seen].sort(), ['inspire', 'pinpoint', 'spellblade']);
 });

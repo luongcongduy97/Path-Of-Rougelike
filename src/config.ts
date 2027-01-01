@@ -49,9 +49,9 @@ export const FROSTBLINK = {
   cooldown: 3,
   /** Đông quái tới đâu thì hồi chiêu cũng không ngắn hơn mức này. */
   minCooldown: 1,
-  damage: [60, 80] as const,
+  damage: [90, 120] as const,
   /** Bán kính ngang của vùng băng ở điểm đi và điểm đến. Trên mặt đất nó bẹp theo chiều dọc. */
-  radius: 90,
+  radius: 120,
   distance: 150,
   /** Mặt đất đóng băng tồn tại bao nhiêu giây. Nó làm lạnh quái, xem `CHILL.ground`. */
   life: 3,
@@ -76,47 +76,53 @@ export const CHILL = {
  *  chạy thêm `ahead` giây nữa vẫn cách mép quái ít nhất `room` và không đụng viên đạn nào. */
 export const LANDING = { angles: [0, 0.2, -0.2, 0.4, -0.4], parts: [1, 0.85, 0.7], room: 30, ahead: 0.4 };
 
+/** Kỹ năng. Vào ván chọn một trong số này, các kỹ năng còn lại học được qua thẻ lên cấp. */
+export type SkillId = 'ethereal' | 'frostblink';
+export const SKILL_IDS: SkillId[] = ['ethereal', 'frostblink'];
+
 export type UpgradeId =
+  | SkillId
   | 'damage' | 'crit' | 'haste' | 'speed' | 'pierce' | 'knives' | 'ring' | 'linger'
-  | 'frostblink' | 'frostDamage' | 'frostArea' | 'frostRecovery' | 'frostDistance';
+  | 'frostDamage' | 'frostArea' | 'frostRecovery' | 'frostDistance';
 
 export interface Upgrade {
   step: number;
   max: number;
   /** Thẻ độc nhất: thỉnh thoảng mới ra, chỉ nhận được một lần. */
   unique?: true;
-  /** Thẻ mở một kỹ năng mới. */
+  /** Thẻ học một kỹ năng. */
   skill?: true;
-  /** Chỉ ra sau khi đã có kỹ năng này. */
-  needs?: UpgradeId;
+  /** Nâng cấp của kỹ năng nào: chỉ ra sau khi đã học, và thẻ có ghi tên kỹ năng đó. */
+  of?: SkillId;
 }
 
 /** Mỗi nâng cấp thường chọn được tối đa chừng này lần, đủ rồi thì thẻ đó không ra nữa.
  *  Ngọc Empower cộng thêm ở ngoài giới hạn này. */
 export const MAX_PICKS = 15;
 
-/** Mỗi lần chọn cộng thêm `step`. Nhóm đầu là của Ethereal Knives, nhóm sau là của Frostblink. */
+/** Mỗi lần chọn cộng thêm `step`. Mỗi kỹ năng đứng đầu nhóm nâng cấp của nó. */
 export const UPGRADES: Record<UpgradeId, Upgrade> = {
-  damage: { step: 0.25, max: MAX_PICKS },
+  ethereal: { step: 1, max: 1, skill: true },
+  damage: { step: 0.25, max: MAX_PICKS, of: 'ethereal' },
   /** Tỉ lệ chí mạng. Mỗi lần chọn còn cộng `CRIT_POWER` vào mức nhân sát thương chí mạng. */
-  crit: { step: 0.04, max: MAX_PICKS },
+  crit: { step: 0.04, max: MAX_PICKS, of: 'ethereal' },
   /** Tốc độ tung chiêu: số lượt mỗi giây. */
-  haste: { step: 0.1, max: MAX_PICKS },
+  haste: { step: 0.1, max: MAX_PICKS, of: 'ethereal' },
   /** Tăng cả tốc độ lẫn tầm bay, nhưng không vượt mép màn hình. */
-  speed: { step: 0.1, max: MAX_PICKS },
-  pierce: { step: 1, max: MAX_PICKS },
-  knives: { step: 1, max: MAX_PICKS },
+  speed: { step: 0.1, max: MAX_PICKS, of: 'ethereal' },
+  pierce: { step: 1, max: MAX_PICKS, of: 'ethereal' },
+  knives: { step: 1, max: MAX_PICKS, of: 'ethereal' },
   /** Ring of Blades: chỉ đổi hướng bay từ hình nón sang hình tròn. */
-  ring: { step: 1, max: 1, unique: true },
+  ring: { step: 1, max: 1, unique: true, of: 'ethereal' },
   /** Lingering Blades: dao nằm lại nơi nó dừng. */
-  linger: { step: 1, max: 1, unique: true },
+  linger: { step: 1, max: 1, unique: true, of: 'ethereal' },
 
   frostblink: { step: 1, max: 1, skill: true },
-  frostDamage: { step: 0.25, max: MAX_PICKS, needs: 'frostblink' },
-  frostArea: { step: 0.06, max: MAX_PICKS, needs: 'frostblink' },
+  frostDamage: { step: 0.25, max: MAX_PICKS, of: 'frostblink' },
+  frostArea: { step: 0.06, max: MAX_PICKS, of: 'frostblink' },
   /** Nhân với `FROSTBLINK.recovery` theo bậc của từng con quái. */
-  frostRecovery: { step: 1, max: MAX_PICKS, needs: 'frostblink' },
-  frostDistance: { step: 0.06, max: MAX_PICKS, needs: 'frostblink' },
+  frostRecovery: { step: 1, max: MAX_PICKS, of: 'frostblink' },
+  frostDistance: { step: 0.06, max: MAX_PICKS, of: 'frostblink' },
 };
 export const CRIT_POWER = 0.1;
 
@@ -128,6 +134,8 @@ export type SupportId = 'pinpoint' | 'overload' | 'empower' | 'inspire' | 'spell
 export const SUPPORT_IDS: SupportId[] = ['pinpoint', 'overload', 'empower', 'inspire', 'spellblade'];
 /** Ngọc chỉ rơi khi đã có một ngọc khác. */
 export const SUPPORT_NEEDS: Partial<Record<SupportId, SupportId>> = { overload: 'pinpoint' };
+/** Ngọc chỉ có ích cho một kỹ năng thì chưa học kỹ năng đó boss không làm rơi. */
+export const SUPPORT_SKILL: Partial<Record<SupportId, SkillId>> = { pinpoint: 'ethereal', overload: 'ethereal', inspire: 'ethereal', spellblade: 'ethereal' };
 
 /** Ngọc nằm trên đất chừng này giây rồi mới bay về nhân vật. */
 export const SUPPORT_REST = 0.9;

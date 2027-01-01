@@ -119,14 +119,16 @@ export class Hud {
   /** Dãy chỉ số dưới thanh máu: Ethereal Knives, ngọc hỗ trợ nó, rồi tới Frostblink. `fresh` là thứ vừa nhận. */
   perks({ levels: u, stats: s, frost, supports, player: p }: Game, fresh?: UpgradeId | SupportId): void {
     const plus = (x: number) => `${x < 0 ? '−' : '+'}${Math.round(Math.abs(x) * 100)}%`;
-    const chips: [UpgradeId, string][] = [['knives', String(s.knives)]];
-    if (u.damage || supports.pinpoint) chips.push(['damage', plus(s.damage - 1)]);
-    if (u.crit || supports.overload || supports.inspire) chips.push(['crit', `${t.num(s.critChance * 100)}%<small>×${t.num(s.critMultiplier)}</small>`]);
-    if (u.haste || supports.inspire) chips.push(['haste', plus(SKILL.interval / s.interval - 1)]);
-    if (u.speed) chips.push(['speed', plus(s.speed / SKILL.speed - 1)]);
-    if (u.pierce) chips.push(['pierce', String(s.pierce)]);
-    if (u.ring) chips.push(['ring', '']);
-    if (u.linger) chips.push(['linger', '']);
+    const chips: [UpgradeId, string][] = [];
+    const knives = u.ethereal > 0;
+    if (knives) chips.push(['knives', String(s.knives)]);
+    if (knives && (u.damage || supports.pinpoint)) chips.push(['damage', plus(s.damage - 1)]);
+    if (knives && (u.crit || supports.overload || supports.inspire)) chips.push(['crit', `${t.num(s.critChance * 100)}%<small>×${t.num(s.critMultiplier)}</small>`]);
+    if (knives && (u.haste || supports.inspire)) chips.push(['haste', plus(SKILL.interval / s.interval - 1)]);
+    if (knives && u.speed) chips.push(['speed', plus(s.speed / SKILL.speed - 1)]);
+    if (knives && u.pierce) chips.push(['pierce', String(s.pierce)]);
+    if (knives && u.ring) chips.push(['ring', '']);
+    if (knives && u.linger) chips.push(['linger', '']);
     const pulse = (id: string) => (id === fresh ? 'pulse' : '');
     const chip = ([id, v]: [UpgradeId, string]) => `<span class="${UPGRADES[id].unique ? 'unique' : UPGRADES[id].skill ? 'skill' : ''} ${pulse(id)}">${ICONS[id]}${v}</span>`;
     const html = chips.map(chip);

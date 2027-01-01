@@ -1,4 +1,4 @@
-import { EMPOWER, SUPPORT_IDS, UPGRADES, type UpgradeId } from '../config.ts';
+import { EMPOWER, SKILL_IDS, SUPPORT_IDS, UPGRADES, type UpgradeId } from '../config.ts';
 import type { Game } from '../sim/game.ts';
 import { $ } from './hud.ts';
 import { ICONS, SUPPORT_ICONS } from './icons.ts';
@@ -60,7 +60,8 @@ export class Tuner {
 
   private all(max: boolean): void {
     this.apply(() => {
-      for (const id of IDS) this.game.setUpgrade(id, max ? UPGRADES[id].max : 0);
+      // Về 0 thì vẫn giữ kỹ năng đang có, để nhân vật không mất hết đòn đánh
+      for (const id of IDS) if (max || !UPGRADES[id].skill) this.game.setUpgrade(id, max ? UPGRADES[id].max : 0);
       for (const id of SUPPORT_IDS) this.game.setSupport(id, max);
     });
   }
@@ -95,11 +96,11 @@ export class Tuner {
     const less = step(-1);
     const more = step(1);
     el.append(value, less, bar, more, count);
-    const { needs } = UPGRADES[id];
+    const { of } = UPGRADES[id];
     this.refresh.push(() => {
       const n = this.game.upgrades[id];
       // Chưa bật kỹ năng thì nâng cấp của nó chưa có tác dụng
-      const off = needs !== undefined && this.game.upgrades[needs] === 0;
+      const off = of !== undefined && this.game.upgrades[of] === 0;
       less.disabled = more.disabled = bar.disabled = off;
       el.classList.toggle('off', off);
       bar.value = String(n);
@@ -118,7 +119,14 @@ export class Tuner {
     box.id = `tune-${id}`;
     box.onchange = () => this.apply(() => set(box.checked));
     el.append(box);
-    this.refresh.push(() => (box.checked = get()));
+    this.refresh.push(() => {
+      box.checked = get();
+      // Kỹ năng duy nhất thì không tắt được, và nâng cấp của kỹ năng chưa có thì không bật được
+      const { skill, of } = UPGRADES[id as UpgradeId] ?? {};
+      const off = of !== undefined && this.game.upgrades[of] === 0;
+      box.disabled = off || (skill === true && box.checked && SKILL_IDS.filter((s) => this.game.upgrades[s]).length === 1);
+      el.classList.toggle('off', off);
+    });
     return el;
   }
 }

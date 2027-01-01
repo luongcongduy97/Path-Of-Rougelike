@@ -69,6 +69,10 @@ export const CHILL_ICON = svg(
 );
 
 export const ICONS: Record<UpgradeId, string> = {
+  ethereal: svg(
+    '<path d="M7 30A19 19 0 0 1 41 30" fill="none" stroke="#e9b95a" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 5"/>' +
+      [-56, 56, -28, 28, 0].map((a) => blade(24 + Math.sin((a * Math.PI) / 180) * 19, 40 - Math.cos((a * Math.PI) / 180) * 19, a, a ? 0.78 : 0.98)).join(''),
+  ),
   damage: svg(`<polygon points="${star}" fill="#d2293f" stroke="#4d0d1b" stroke-width="1.5" stroke-linejoin="round"/>${blade(23, 26, 32, 1.05)}`),
   crit: svg(`<path d="M24 1l5 18 18 5-18 5-5 18-5-18-18-5 18-5z" fill="#ffcf4a" stroke="#6b4312" stroke-width="1.5" stroke-linejoin="round"/>${blade(17, 27, 42, 0.95)}${blade(31, 27, -42, 0.95)}`),
   haste: svg(`<path d="M41 24a17 17 0 1 1-6-13" fill="none" stroke="#e9b95a" stroke-width="3.5" stroke-linecap="round"/><path d="M28.5 11.5 40 14.5 38 3z" fill="#e9b95a" stroke="#6b4312" stroke-width="1" stroke-linejoin="round"/>${blade(24, 26, 0, 1)}`),

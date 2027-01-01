@@ -148,10 +148,25 @@ async function boot(): Promise<void> {
     setMode('play');
   }
 
+  /** Vào ván mới: chọn kỹ năng khởi đầu rồi mới chơi. */
+  function begin(): void {
+    $('panel').hidden = true;
+    view.zoomTarget = 1;
+    view.shift.x = view.shift.y = 0;
+    setMode('choose');
+    draft.start(game, (id) => {
+      game.learn(id);
+      view.upgrade(id);
+      sfx.pick(true);
+      hud.perks(game, id);
+      play();
+    });
+  }
+
   function openDraft(): void {
     setMode('choose');
     // Lên nhiều cấp một lúc thì chọn lần lượt từng cấp
-    draft.show(game.player.level - game.pending + 1, game.draft(), game, (id) => {
+    draft.levelUp(game.player.level - game.pending + 1, game.draft(), game, (id) => {
       setMode('play');
       game.choose(id);
     });
@@ -197,10 +212,10 @@ async function boot(): Promise<void> {
     if (mode === 'play' && !onOver) showPanel('pause');
   };
 
-  $('startBtn').onclick = () => (sfx.unlock(), play());
+  $('startBtn').onclick = () => (sfx.unlock(), begin());
   $('pauseBtn').onclick = pause;
   $('resumeBtn').onclick = () => (sfx.unlock(), play());
-  $('restartBtn').onclick = () => (sfx.unlock(), newGame(), play());
+  $('restartBtn').onclick = () => (sfx.unlock(), newGame(), begin());
   $('optSound').onchange = (e) => (sfx.on = (e.target as HTMLInputElement).checked);
   $('optShake').onchange = (e) => (view.shakeOn = (e.target as HTMLInputElement).checked);
   $('optFps').onchange = (e) => ($('fps').hidden = !(e.target as HTMLInputElement).checked);

@@ -124,8 +124,8 @@ export function chillEffect(damage: number, threshold: number, more = 0): number
 }
 
 const isOpen = (u: Upgrades, id: UpgradeId) => {
-  const { max, needs } = UPGRADES[id];
-  return u[id] < max && (!needs || u[needs] > 0);
+  const { max, of } = UPGRADES[id];
+  return u[id] < max && (!of || u[of] > 0);
 };
 
 /** Còn chọn được bao nhiêu lần nữa, tính gộp mọi nâng cấp, kể cả của kỹ năng chưa học. */
@@ -141,7 +141,7 @@ function shuffle<T>(list: T[], rand: () => number): T[] {
 
 /** Bốc các thẻ cho một lần lên cấp: không trùng nhau, bỏ nâng cấp đã đạt tối đa hoặc của kỹ năng chưa học.
  *  Mỗi lần có nhiều nhất một thẻ độc nhất, và thẻ đã nhận thì không bao giờ ra lại.
- *  Lần chọn đầu tiên (`first`) luôn có thẻ học kỹ năng mới, đứng đầu. */
+ *  Lần lên cấp đầu tiên (`first`) luôn có thẻ học kỹ năng chưa chọn, đứng đầu. */
 export function draftCards(u: Upgrades, rand: () => number, first = false): UpgradeId[] {
   const open = shuffle(IDS.filter((id) => isOpen(u, id)), rand);
   const common = open.filter((id) => !UPGRADES[id].unique);

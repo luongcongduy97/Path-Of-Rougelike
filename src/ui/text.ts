@@ -36,6 +36,8 @@ interface Strings {
   fps: (n: number) => string;
   draftTitle: (level: number) => string;
   draftHint: string;
+  startTitle: string;
+  startHint: string;
   unique: string;
   newSkill: string;
   upgrades: Record<UpgradeId, UpgradeText>;
@@ -88,7 +90,7 @@ const ranks = (times: number) => Object.values(FROSTBLINK.recovery).map((x) => M
 const vi: Strings = {
   num: vi1,
   title: 'Con đường Rougelike',
-  intro: 'Nhân vật tự đánh kẻ địch gần nhất. Bạn chỉ cần di chuyển.',
+  intro: 'Nhân vật tự tung chiêu. Bạn chỉ cần di chuyển.',
   loading: 'Đang tải…',
   start: 'Bắt đầu',
   keys: 'hoặc phím mũi tên. Trên điện thoại: giữ và kéo.',
@@ -99,9 +101,12 @@ const vi: Strings = {
   fps: (n) => `${n} hình/giây`,
   draftTitle: (n) => `Lên cấp ${n}`,
   draftHint: 'Chọn một nâng cấp',
+  startTitle: 'Chọn kỹ năng',
+  startHint: 'Kỹ năng còn lại học được sau, khi lên cấp',
   unique: 'Độc nhất',
   newSkill: 'Kỹ năng mới',
   upgrades: {
+    ethereal: { name: 'Phi Đao Hư Ảo', effect: 'Liên tục phóng dao vào kẻ địch gần nhất trong tầm. Mỗi lượt, một kẻ địch chỉ trúng một dao', value: () => 'Sát thương vật lý' },
     damage: { name: 'Sát thương', effect: `${percent(UPGRADES.damage.step)} ${viType} mỗi dao`, value: (u) => percent(u.damage * UPGRADES.damage.step) },
     crit: { name: 'Chí mạng', effect: `${percent(UPGRADES.crit.step)} tỉ lệ, ${percent(CRIT_POWER)} sát thương chí mạng`, value: (u) => crit(u).replace('.', ',') },
     haste: { name: 'Tốc độ tung chiêu', effect: `${percent(UPGRADES.haste.step)} số lượt phóng dao mỗi giây`, value: (u) => percent(u.haste * UPGRADES.haste.step) },
@@ -113,7 +118,7 @@ const vi: Strings = {
     frostblink: {
       name: 'Dịch Chuyển Băng Giá',
       effect: `Cứ ${FROSTBLINK.cooldown} giây, dịch chuyển theo hướng đang chạy. Gây sát thương, làm lạnh kẻ địch và đóng băng mặt đất ở cả hai đầu`,
-      value: () => '',
+      value: () => 'Sát thương băng',
     },
     frostDamage: { name: 'Sát thương băng', effect: `${percent(UPGRADES.frostDamage.step)} sát thương mỗi lần dịch chuyển, làm lạnh mạnh hơn`, value: gain('frostDamage') },
     frostArea: { name: 'Mở rộng vùng băng', effect: `${percent(UPGRADES.frostArea.step)} độ rộng của cả hai vùng băng`, value: gain('frostArea') },
@@ -213,7 +218,7 @@ const vi: Strings = {
 const en: Strings = {
   num: en1,
   title: 'Path of Rougelike',
-  intro: 'Your hero attacks the nearest enemy automatically. You only move.',
+  intro: 'Your hero uses skills automatically. You only move.',
   loading: 'Loading…',
   start: 'Start',
   keys: 'or arrow keys. On a phone: hold and drag.',
@@ -224,9 +229,12 @@ const en: Strings = {
   fps: (n) => `${n} FPS`,
   draftTitle: (n) => `Level ${n}`,
   draftHint: 'Choose an upgrade',
+  startTitle: 'Choose a skill',
+  startHint: 'You can learn the other one later, by leveling up',
   unique: 'Unique',
   newSkill: 'New skill',
   upgrades: {
+    ethereal: { name: 'Ethereal Knives', effect: 'Keeps throwing knives at the nearest enemy in range. Each throw hits an enemy only once', value: () => 'Physical damage' },
     damage: { name: 'Damage', effect: `${percent(UPGRADES.damage.step)} ${enType} per knife`, value: (u) => percent(u.damage * UPGRADES.damage.step) },
     crit: { name: 'Critical Strike', effect: `${percent(UPGRADES.crit.step)} chance, ${percent(CRIT_POWER)} critical damage`, value: crit },
     haste: { name: 'Cast Speed', effect: `${percent(UPGRADES.haste.step)} casts per second`, value: (u) => percent(u.haste * UPGRADES.haste.step) },
@@ -238,7 +246,7 @@ const en: Strings = {
     frostblink: {
       name: 'Frostblink',
       effect: `Every ${FROSTBLINK.cooldown} seconds, teleport the way you are running. Damages and chills enemies, leaves chilled ground at both ends`,
-      value: () => '',
+      value: () => 'Cold damage',
     },
     frostDamage: { name: 'Cold Damage', effect: `${percent(UPGRADES.frostDamage.step)} damage per blink, stronger Chill`, value: gain('frostDamage') },
     frostArea: { name: 'Frost Area', effect: `${percent(UPGRADES.frostArea.step)} width of both chilled areas`, value: gain('frostArea') },

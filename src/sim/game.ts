@@ -1,4 +1,4 @@
-import { BOSS, BULLET_DAMAGE, CHILL, ENEMIES, FROSTBLINK, INSPIRE, LANDING, LEVEL_UP_HEAL, LINGER, MAGE, OVERLOAD, PINPOINT, PLAYER, SKILL, SPAWN, SUPPORT_IDS, SUPPORT_NEEDS, SUPPORT_REST, UPGRADES, xpToNext, type DamageType, type EnemyKind, type SupportId, type UpgradeId } from '../config.ts';
+import { BOSS, BULLET_DAMAGE, CHILL, ENEMIES, FROSTBLINK, INSPIRE, LANDING, LEVEL_UP_HEAL, LINGER, MAGE, OVERLOAD, PINPOINT, PLAYER, SKILL, SPAWN, SUPPORT_IDS, SUPPORT_NEEDS, SUPPORT_REST, SUPPORT_SKILL, UPGRADES, xpToNext, type DamageType, type EnemyKind, type SkillId, type SupportId, type UpgradeId } from '../config.ts';
 import { SLAM, updateBoss, type BossMind, newBossMind } from './boss.ts';
 import { Grid } from './grid.ts';
 import { chillEffect, draftCards, empowered, fanAngles, frostCooldown, frostStats, knifeStats, noUpgrades, picksLeft, ringAngles, type FrostStats, type KnifeStats, type Upgrades } from './skill.ts';
@@ -421,6 +421,10 @@ export class Game {
 
   private updateSkill(dt: number): void {
     const p = this.player;
+    if (!this.upgrades.ethereal) {
+      p.hasTarget = false;
+      return;
+    }
     p.cooldown -= dt;
     const stats = this.stats;
     const target = this.nearestTarget(stats);
@@ -707,7 +711,8 @@ export class Game {
   private pickSupport(): SupportId | undefined {
     const pool = SUPPORT_IDS.filter((id) => {
       const need = SUPPORT_NEEDS[id];
-      return !this.supports[id] && (!need || this.supports[need]);
+      const skill = SUPPORT_SKILL[id];
+      return !this.supports[id] && (!need || this.supports[need]) && (!skill || this.upgrades[skill] > 0);
     });
     return pool[Math.floor(this.rand() * pool.length)];
   }
@@ -774,6 +779,11 @@ export class Game {
       e.ky += (dy / d) * push;
     }
     this.on.level(p.level);
+  }
+
+  /** Học kỹ năng khởi đầu. Chưa học kỹ năng nào thì nhân vật không có đòn đánh. */
+  learn(id: SkillId): void {
+    this.upgrades[id] = 1;
   }
 
   /** Bốc thẻ cho lần lên cấp đang chờ. Người gọi hiện thẻ rồi báo lại bằng `choose`. */

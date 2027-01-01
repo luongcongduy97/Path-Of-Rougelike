@@ -20,7 +20,7 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 | 4 | Mọi animation mượt ở 60 khung hình mỗi giây, không dùng animation ít khung | Xong, chưa đo trên máy có GPU |
 | 5 | Đánh quái phải có cảm giác thoả mãn | Có, chờ chủ dự án chơi thử nhận xét |
 | 6 | Nhân vật chính là nữ, cầm 2 móng vuốt | Xong |
-| 7 | Bắt đầu với 1 kỹ năng: Ethereal Knives (chi tiết bên dưới) | Xong |
+| 7 | Kỹ năng Ethereal Knives (chi tiết bên dưới) | Xong |
 | 8 | Quái ban đầu là những bộ xương người | Xong |
 | 9 | Có 1 con boss là bộ xương lớn | Xong |
 | 10 | Đánh quái rớt kinh nghiệm. Kinh nghiệm là của **nhân vật**, không phải của kỹ năng | Xong |
@@ -37,8 +37,10 @@ Khi các nguồn mâu thuẫn: yêu cầu ở mục 1 đúng hơn code. Còn v�
 | 21 | Ngọc Inspiration (chi tiết bên dưới) | Xong |
 | 22 | Chia sát thương thành 2 loại: vật lý và phép. Ethereal Knives là sát thương vật lý | Xong |
 | 23 | Ngọc Spellblade (chi tiết bên dưới) | Xong |
-| 24 | Kỹ năng Frostblink, có như một lựa chọn trong lần nâng cấp đầu tiên (chi tiết bên dưới) | Xong, chờ chủ dự án chơi thử nhận xét |
-| 25 | Hiệu ứng Chill khi gây sát thương băng: kẻ địch chậm cả tốc độ đánh lẫn tốc độ di chuyển (chi tiết bên dưới) | Xong, chờ chủ dự án chơi thử nhận xét |
+| 24 | Kỹ năng Frostblink (chi tiết bên dưới). Ban đầu là một lựa chọn trong lần nâng cấp đầu tiên, yêu cầu 26 đã thay | Xong |
+| 25 | Hiệu ứng Chill khi gây sát thương băng: kẻ địch chậm cả tốc độ đánh lẫn tốc độ di chuyển (chi tiết bên dưới) | Xong, chủ dự án đã thử và thấy ổn |
+| 26 | Khi vào game được chọn 1 trong 2 kỹ năng: Ethereal Knives hoặc Frostblink | Xong |
+| 27 | Khi lên cấp, mỗi nâng cấp ghi rõ nó thuộc kỹ năng nào | Xong |
 
 **Ethereal Knives, theo lời chủ dự án:**
 
@@ -115,7 +117,7 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 - Lên cấp hồi 15 máu và đẩy lùi quái xung quanh. Máu tự hồi chậm.
 - Quái chia thành 4 loại. Boss tên Cốt Vương.
 - Hạ boss là thắng, sau đó có thể chơi vô tận.
-- Pinpoint tự gắn vào Ethereal Knives vì mới có một kỹ năng. Ngọc rơi ở chỗ boss chết, nằm trong cột sáng 0,9 giây rồi tự bay về nhân vật. Chơi lại từ đầu thì mất. Mỗi boss rơi đúng một viên trong số chưa có, các viên đủ điều kiện có cơ hội như nhau. Đủ cả năm thì boss không rơi ngọc nữa.
+- Pinpoint tự gắn vào Ethereal Knives. Ngọc rơi ở chỗ boss chết, nằm trong cột sáng 0,9 giây rồi tự bay về nhân vật. Chơi lại từ đầu thì mất. Mỗi boss rơi đúng một viên trong số chưa có, các viên đủ điều kiện có cơ hội như nhau. Đủ cả năm thì boss không rơi ngọc nữa. Chưa học Ethereal Knives thì boss chỉ có thể rơi Empower, vì bốn viên kia chỉ có ích cho dao.
 - Sát thương của Pinpoint nhân sau thẻ nâng cấp: 0,9 × (1 + 0,2 × số tầng), tức 90%, 108%, 126%, 144% khi có 0, 1, 2, 3 tầng.
 - Lượt phóng dùng số tầng đang có rồi mới tích thêm. Đứng yên từ đầu thì các lượt lần lượt thêm 3, 2, 1, 0 dao.
 - Đứng yên là không bấm di chuyển. Đứng yên không làm mất tầng, kể cả khi không có mục tiêu. Các quãng di chuyển ngắn được cộng dồn cho đủ 0,5 giây; phóng một lượt khi đứng yên thì đếm lại từ đầu.
@@ -133,10 +135,13 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 - Quái trâu hơn bằng hai cách: tăng máu gốc, và máu quái thường nhân thêm theo thời gian. Đầu trận giữ gần như cũ, vì tăng ngay từ đầu thì nhân vật chỉ có 1 dao giết không kịp, thiếu kinh nghiệm và sân ngập quái. Để bù lại, quái ra thưa hơn khoảng một phần năm và lên cấp cần ít kinh nghiệm hơn, nên tốc độ lên cấp vẫn như trước.
 - Frostblink tự tung như Ethereal Knives, vì người chơi chỉ bấm di chuyển (yêu cầu 3). Hướng dịch chuyển là hướng đang chạy. Đứng yên thì giữ chiêu lại, không có quái trong vùng băng ở cả hai đầu thì cũng giữ.
 - Người chơi không tự chọn lúc dịch chuyển, nên game tự tìm chỗ đáp an toàn: lệch tối đa khoảng 23° và ngắn hơn tối đa 30%, không rơi trúng quái, đạn hay vòng đỏ của boss, kể cả khi chạy tiếp 0,4 giây. Không có chỗ nào an toàn thì giữ chiêu. Chỗ đáp luôn trong màn hình. Dịch chuyển không kèm bất tử.
-- Thẻ Frostblink luôn có trong lần chọn đầu tiên của ván, đứng đầu. Bỏ qua thì các lần sau thẻ vẫn có thể ra như thẻ thường. Bốn nâng cấp của nó chỉ ra sau khi đã học, và cũng tối đa 15 lần mỗi loại.
+- Kỹ năng không chọn lúc vào game vẫn học được sau: lần lên cấp đầu tiên luôn có thẻ của nó, đứng đầu. Bỏ qua thì các lần sau thẻ vẫn có thể ra như thẻ thường. Nâng cấp của một kỹ năng chỉ ra sau khi đã học kỹ năng đó. Chơi lại từ đầu thì được chọn lại.
+- Frostblink giờ có thể là kỹ năng duy nhất, nên được tăng để tự đứng được: sát thương 60–80 lên 90–120, bán kính vùng băng 90 lên 120. Trước khi tăng, chỉ dùng mỗi Frostblink thì bot hạ được boss 1 trên 10 ván.
+- Chưa có Ethereal Knives thì nhân vật quay mặt theo hướng chạy thay vì theo kẻ địch gần nhất.
+- Trong bảng chỉnh nâng cấp, kỹ năng duy nhất đang có thì không tắt được, và nút về 0 giữ nguyên kỹ năng.
 - Sát thương của Frostblink đến từ cú nổ băng ở hai đầu, mỗi quái dính một lần mỗi lượt. Mặt đất đóng băng nằm lại 3 giây, không gây sát thương mà làm lạnh quái, cả boss. Không có chí mạng, không đẩy lùi.
 - Công thức Chill giữ nguyên như tài liệu vì hợp sẵn với máu quái trong game. Chỗ duy nhất đổi con số: mặt đất đóng băng làm chậm 20% thay vì 10%, vì 10% gần như không nhìn ra.
-- Ngưỡng trạng thái bằng máu tối đa cho mọi quái, kể cả boss. Chưa cần hạ ngưỡng cho boss: khi chưa nâng gì, boss thứ nhất vẫn bị chậm 13%, tới con boss thứ chín mới không bị lạnh nữa.
+- Ngưỡng trạng thái bằng máu tối đa cho mọi quái, kể cả boss. Chưa cần hạ ngưỡng cho boss: khi chưa nâng gì, boss thứ nhất vẫn bị chậm 15%, tới khoảng con boss thứ mười bốn mới không bị lạnh nữa.
 - "Tốc độ đánh" của từng loại: pháp sư niệm lâu hơn và bắn thưa hơn; boss báo trước lâu hơn, các loạt đạn thưa ra, cả vòng đòn kéo dài; quái cận chiến chạm trúng rồi phải nghỉ lâu hơn mới đánh tiếp. Đạn đã bắn ra thì bay như thường.
 - Nhiều nguồn lạnh không cộng dồn, chỉ nguồn mạnh nhất có tác dụng; nguồn mạnh hết trước thì nguồn yếu hơn tiếp tục. Tốc độ hạ xuống và hồi lại dần trong khoảng 0,2 giây cho khỏi giật.
 - Quái thường là walker, runner, mage. Quái hiếm là guard. Độc nhất là boss. Chưa có quái hiếm riêng.
@@ -146,9 +151,9 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 
 ## 3. Vòng chơi
 
-1. Màn hình tiêu đề: cận cảnh nhân vật, vài bộ xương rình sẵn. Bấm Bắt đầu thì camera lùi ra và chúng lao vào.
-2. Quái đông dần. Nhân vật tự phóng dao, người chơi né và nhặt kinh nghiệm.
-3. Lên cấp: thời gian chùng xuống rồi dừng hẳn, hiện 3 thẻ. Lần đầu luôn có thẻ học Frostblink. Chọn xong thời gian trôi lại dần. Lên nhiều cấp một lúc thì chọn lần lượt.
+1. Màn hình tiêu đề: cận cảnh nhân vật, vài bộ xương rình sẵn. Bấm Bắt đầu thì camera lùi ra, chọn một trong hai kỹ năng, rồi chúng lao vào.
+2. Quái đông dần. Nhân vật tự tung chiêu, người chơi né và nhặt kinh nghiệm.
+3. Lên cấp: thời gian chùng xuống rồi dừng hẳn, hiện 3 thẻ. Mỗi thẻ nâng cấp có nhãn tên kỹ năng của nó. Lần đầu luôn có thẻ học kỹ năng còn lại. Chọn xong thời gian trôi lại dần. Lên nhiều cấp một lúc thì chọn lần lượt.
 4. Phút 2:30 boss trồi lên. Trong lúc có boss, quái thường chỉ còn sinh 12% nhịp bình thường.
 5. Hạ boss: xoá hết đạn, hút toàn bộ kinh nghiệm về, ngọc hỗ trợ rơi ra và bay về nhân vật (ngẫu nhiên một viên chưa có), hiện bảng thắng kèm công dụng của ngọc vừa nhận. Chọn **Chơi vô tận** hoặc **Chơi lại từ đầu**.
 6. Chơi vô tận: boss quay lại sau 150 giây kể từ lúc chết, mỗi lần thêm 130% máu gốc.
@@ -156,7 +161,7 @@ Chủ dự án chưa yêu cầu các điểm này, nên có thể đổi thoải
 
 **Điều khiển:** WASD hoặc phím mũi tên; giữ và kéo trên màn hình cảm ứng hoặc bằng chuột. Esc hoặc P để tạm dừng, chuyển tab cũng tự tạm dừng. Chọn thẻ bằng chuột, chạm, phím 1–3, hoặc phím mũi tên rồi Enter.
 
-**Công cụ thử nghiệm** nằm trong bảng tạm dừng: tăng 1 cấp, gọi boss, bất tử, và nút **Chỉnh nâng cấp** mở bảng kéo từng nâng cấp từ 0 tới 15, bật tắt thẻ độc nhất, Frostblink và năm viên ngọc, đặt tối đa hoặc về 0 tất cả. Cùng bảng đó có ngôn ngữ, âm thanh, rung màn hình và hiện FPS.
+**Công cụ thử nghiệm** nằm trong bảng tạm dừng: tăng 1 cấp, gọi boss, bất tử, và nút **Chỉnh nâng cấp** mở bảng kéo từng nâng cấp từ 0 tới 15, bật tắt thẻ độc nhất, hai kỹ năng và năm viên ngọc, đặt tối đa hoặc về 0 tất cả. Cùng bảng đó có ngôn ngữ, âm thanh, rung màn hình và hiện FPS.
 
 ## 4. Con số hiện tại
 
@@ -166,7 +171,7 @@ Tất cả nằm trong `src/config.ts`, trừ đòn của boss ở `src/sim/boss
 
 **Ethereal Knives khi chưa nâng cấp:** 1 dao, 0,6 giây một lượt, sát thương 20–28, chí mạng 12% (gấp 1,8), sát thương vật lý, tầm bay và tầm nhắm 380, tốc độ dao 880.
 
-**Frostblink khi chưa nâng cấp:** hồi 3 giây, sát thương 60–80, vùng băng bán kính ngang 90 (dọc 67), dịch chuyển 150 đơn vị.
+**Frostblink khi chưa nâng cấp:** hồi 3 giây, sát thương 90–120, vùng băng bán kính ngang 120 (dọc 89), dịch chuyển 150 đơn vị.
 
 | Nâng cấp | Mỗi lần nâng | Đủ 15 lần |
 | --- | --- | --- |
@@ -179,11 +184,11 @@ Tất cả nằm trong `src/config.ts`, trừ đòn của boss ở `src/sim/boss
 
 | Kẻ địch | Chưa nâng | Nâng sát thương băng 5 lần | 15 lần |
 | --- | --- | --- | --- |
-| mage ở phút 2:30 | 30% | chết | chết |
-| guard ở phút 2:30 | 30% | 30% | chết |
-| guard ở phút 10 | 19% | 26% | 30% |
-| Boss lần 1 (2000 máu) | 13% | 18% | 24% |
-| Boss lần 2 (4600 máu) | 9% | 13% | 17% |
+| mage ở phút 2:30 | chết | chết | chết |
+| guard ở phút 2:30 | 30% | chết | chết |
+| guard ở phút 10 | 22% | 30% | 30% |
+| Boss lần 1 (2000 máu) | 15% | 21% | 29% |
+| Boss lần 2 (4600 máu) | 11% | 15% | 21% |
 
 **Pinpoint so với khi chưa có ngọc:**
 
@@ -254,11 +259,13 @@ Khi nổi giận, thời gian đi bộ còn 60% và đi nhanh hơn 35%.
 | Ngọc lục `#4fe8b6` | Ngọc Inspiration và Cảm hứng |
 | Xanh lam `#86a8ff` | Ngọc Spellblade và mọi sát thương phép |
 
-**Nhân vật:** nữ, tóc đỏ buộc đuôi ngựa dài, mắt xanh ngọc, giáp da tím than viền vàng, dải lụa xanh ngọc ở hông, mỗi tay một găng vuốt ba lưỡi. Luôn quay mặt về kẻ địch gần nhất; rút lui thì chân chạy lùi.
+**Nhân vật:** nữ, tóc đỏ buộc đuôi ngựa dài, mắt xanh ngọc, giáp da tím than viền vàng, dải lụa xanh ngọc ở hông, mỗi tay một găng vuốt ba lưỡi. Có Ethereal Knives thì luôn quay mặt về kẻ địch gần nhất; rút lui thì chân chạy lùi.
 
 **Cảm giác đánh:** quái loé trắng, giật người và bị đẩy lùi khi trúng dao. Khi chết thì vỡ thành từng mảnh xương nảy trên đất theo hướng dao. Có số sát thương, tia sáng, rung màn hình nhẹ, và chuyển động chậm khi hạ boss hoặc khi thua.
 
 **Frostblink:** chỗ đi để lại bóng băng của nhân vật tan dần, một vệt sáng rút về chỗ đến. Gai băng đâm lên khắp hai vùng rồi lún xuống, mặt băng nứt nằm lại 3 giây. Vùng vẽ ra đúng bằng vùng có tác dụng. Ô Frostblink dưới thanh máu có lớp phủ quét vòng báo thời gian hồi.
+
+**Nhãn kỹ năng trên thẻ:** biểu tượng nhỏ kèm tên, nền nâu chữ vàng cho Ethereal Knives, nền lam chữ xanh băng cho Frostblink. Thẻ học kỹ năng có nền xanh băng.
 
 **Lạnh:** xương ngả xanh, càng lạnh càng đậm, bông tuyết rơi lả tả từ người, động tác chậm theo đúng mức lạnh. Boss bị lạnh thì cạnh tên có ghi phần trăm. Bảng tạm dừng có mục giải thích khi đã học Frostblink.
 
@@ -295,7 +302,7 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 | `src/gfx/view.ts` | Camera, thứ tự vẽ, phản ứng với sự kiện |
 | `src/gfx/atlas.ts`, `batch.ts`, `ground.ts` | Gom texture, vẽ hàng loạt, nền đất |
 | `src/ui/text.ts` | Mọi chữ trên màn hình, tiếng Việt và tiếng Anh |
-| `src/ui/draft.ts`, `icons.ts` | Bảng chọn thẻ, hình trên thẻ |
+| `src/ui/draft.ts`, `icons.ts` | Bảng chọn kỹ năng khởi đầu và chọn thẻ, hình trên thẻ |
 | `src/ui/tuner.ts` | Bảng chỉnh tay mọi nâng cấp và ngọc |
 | `src/ui/hud.ts`, `style.css`, `index.html` | Giao diện trong trận, bảng tạm dừng |
 
@@ -312,11 +319,11 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 **Thêm một loại quái:** khai báo ở `config.ts` (`EnemyKind`, `ENEMIES`, `SPAWN.weights`), thêm vào `pickKind` trong `game.ts`, vẽ trong `art-bones.ts`, thêm tư thế và màu mắt trong `rig-bones.ts`.
 
-**Thêm một nâng cấp:** khai báo ở `config.ts` (`UpgradeId`, `UPGRADES`), tính vào `knifeStats` hoặc `frostStats` trong `skill.ts`, thêm chữ ở `text.ts`, hình ở `icons.ts`, ô chỉ số ở `hud.ts`. Bảng chỉnh nâng cấp và việc bốc thẻ tự có thêm dòng mới. Nâng cấp của một kỹ năng phải học thì ghi `needs`.
+**Thêm một nâng cấp:** khai báo ở `config.ts` (`UpgradeId`, `UPGRADES`), tính vào `knifeStats` hoặc `frostStats` trong `skill.ts`, thêm chữ ở `text.ts`, hình ở `icons.ts`, ô chỉ số ở `hud.ts`. Bảng chỉnh nâng cấp và việc bốc thẻ tự có thêm dòng mới. Ghi `of` là kỹ năng chứa nâng cấp đó: thẻ tự có nhãn và chỉ ra sau khi đã học.
 
 **Ngọc hỗ trợ nằm ở đâu:** con số ở `PINPOINT`, `OVERLOAD`, `EMPOWER`, `INSPIRE` và `SPELLBLADE` trong `config.ts`, tính vào `knifeStats` trong `skill.ts`; rơi, nhặt, tích và mất tầng ở `game.ts` (`pickSupport`, `updateGems`, `updateSkill`, `updateIntensity`, `loseIntensity`, `countCast`, `updateBuffs`). Ngọc nào đang gắn thì xem `game.supports`. Lấy chỉ số đang dùng thật qua `game.stats`, đừng gọi `knifeStats(upgrades)` vì sẽ thiếu phần của ngọc. `game.upgrades` là số lần đã chọn (dùng cho giới hạn 15 và việc bốc thẻ), `game.levels` là cấp thật sau Empower (dùng để tính và hiển thị giá trị).
 
-**Thêm một ngọc hỗ trợ:** thêm vào `SupportId` và `SUPPORT_IDS` ở `config.ts` (thêm vào `SUPPORT_NEEDS` nếu chỉ được rơi sau một viên khác), con số và cách tính như trên, chữ ở `text.ts` (`supports`), hình ở `icons.ts` và `art-fx.ts`, màu ở `GLOW` trong `view.ts`, ô chỉ số ở `hud.ts`. Bảng chỉnh nâng cấp, bảng tạm dừng và bảng thắng tự có thêm.
+**Thêm một ngọc hỗ trợ:** thêm vào `SupportId` và `SUPPORT_IDS` ở `config.ts` (thêm vào `SUPPORT_NEEDS` nếu chỉ được rơi sau một viên khác, vào `SUPPORT_SKILL` nếu chỉ có ích cho một kỹ năng), con số và cách tính như trên, chữ ở `text.ts` (`supports`), hình ở `icons.ts` và `art-fx.ts`, màu ở `GLOW` trong `view.ts`, ô chỉ số ở `hud.ts`. Bảng chỉnh nâng cấp, bảng tạm dừng và bảng thắng tự có thêm.
 
 **Loại sát thương:** `SKILL.type` là `'physical'` hoặc `'spell'`. Phần tăng riêng cho một loại nằm ở `typeBonus` trong `skill.ts`, và chữ trong `text.ts` tự đổi theo loại. Thêm chiêu phép thì chỉ cần gọi `typeBonus('spell', ...)` là hưởng Inspiration. Mỗi cú đánh báo ra ngoài một `Damage` gồm hai phần vật lý và phép.
 
@@ -328,11 +335,11 @@ TypeScript, three.js, Vite. `npm start` để chạy và tự mở trình duyệ
 
 **Thêm một kỹ năng Blink khác:** dùng chung `player.blinkCooldown` và `player.blinkWait` là tự chia sẻ hồi chiêu. Nhớ làm mất sạch Cường độ như trong `updateBlink`.
 
-**Thêm một kỹ năng khác:** thêm thẻ có `skill: true` vào `UPGRADES` (tự ra trong lần chọn đầu tiên), các nâng cấp của nó ghi `needs`. `SKILL`, `game.stats` và ngọc hỗ trợ hiện chỉ thuộc về Ethereal Knives; muốn gắn ngọc cho kỹ năng khác thì phải gom theo từng kỹ năng trước.
+**Thêm một kỹ năng khác:** thêm vào `SkillId`, `SKILL_IDS` và một thẻ có `skill: true` trong `UPGRADES` (tự có trong bảng chọn lúc vào game và lần lên cấp đầu), các nâng cấp của nó ghi `of`. Đã học hay chưa thì xem `game.upgrades[tên kỹ năng]`; kỹ năng khởi đầu được đặt qua `game.learn`. `SKILL`, `game.stats` và ngọc hỗ trợ hiện chỉ thuộc về Ethereal Knives; muốn gắn ngọc cho kỹ năng khác thì phải gom theo từng kỹ năng trước.
 
 ## 7. Tình trạng
 
-**Đã kiểm tra:** 68 test luật chơi đều đạt. Chill đã thử trong trình duyệt trên cỡ màn hình máy tính và điện thoại; test đo được pháp sư, boss và quái cận chiến đều đánh chậm lại đúng 30% khi lạnh 30%. Frostblink đã thử trong trình duyệt trên cỡ màn hình máy tính và điện thoại, kể cả khi nâng tối đa và có đủ năm viên ngọc. Năm viên ngọc đã thử trong trình duyệt từ lúc rơi, nhặt, tích tầng tới mất tầng. Rơi ngẫu nhiên thử trên 150 ván giả lập: ra nhiều thứ tự khác nhau, không ván nào Overloaded Intensity ra trước Pinpoint. Thanh máu trùm không đè lên dãy chỉ số ở mọi bề ngang từ 320 tới 1600. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Khi nâng tối đa tốc độ tung chiêu và số dao, có cả hai thẻ độc nhất và khoảng 240 dao nằm trên sân, phần tính toán vẫn khoảng 1 ms mỗi khung hình.
+**Đã kiểm tra:** 72 test luật chơi đều đạt. Bảng chọn kỹ năng và nhãn trên thẻ đã xem trên máy tính, điện thoại dọc (từ 360 điểm ảnh) và điện thoại ngang. Chill đã thử trong trình duyệt trên cỡ màn hình máy tính và điện thoại; test đo được pháp sư, boss và quái cận chiến đều đánh chậm lại đúng 30% khi lạnh 30%. Frostblink đã thử trong trình duyệt trên cỡ màn hình máy tính và điện thoại, kể cả khi nâng tối đa và có đủ năm viên ngọc. Năm viên ngọc đã thử trong trình duyệt từ lúc rơi, nhặt, tích tầng tới mất tầng. Rơi ngẫu nhiên thử trên 150 ván giả lập: ra nhiều thứ tự khác nhau, không ván nào Overloaded Intensity ra trước Pinpoint. Thanh máu trùm không đè lên dãy chỉ số ở mọi bề ngang từ 320 tới 1600. Chọn thẻ, lên hai cấp liền, đổi ngôn ngữ và các cỡ màn hình đã thử trong trình duyệt. Khi nâng tối đa tốc độ tung chiêu và số dao, có cả hai thẻ độc nhất và khoảng 240 dao nằm trên sân, phần tính toán vẫn khoảng 1 ms mỗi khung hình.
 
 **Độ trâu trước và sau yêu cầu 19,** đo bằng cùng một bot chọn thẻ ngẫu nhiên, mỗi ván 8 phút (bản cũ 12 ván, bản mới 48 ván, đã có rơi ngọc ngẫu nhiên):
 
@@ -350,15 +357,18 @@ Boss thứ hai từng là 59 giây khi boss đầu luôn rơi Pinpoint; giờ nh
 
 **Điểm cân bằng đã biết:** thêm dao và tốc độ tung chiêu là hai thẻ mạnh nhất. Chỉ dồn sát thương, chí mạng hoặc tốc độ dao mà ít dao thì dễ bị quái tràn ngập. Vì tầm bay bị chặn ở mép màn hình, tốc độ dao chỉ tăng tầm được vài lần nâng đầu, sau đó chỉ còn giúp dao tới đích nhanh hơn. Trên điện thoại dọc, tầm bay theo chiều ngang ngắn hơn máy tính.
 
-**Frostblink,** đo bằng bot, mỗi ván tới khi hạ boss đầu hoặc phút 5:30 (12 tới 16 ván mỗi dòng):
+**Hai cách khởi đầu,** đo bằng bot biết lao sát đám đông khi Frostblink sắp hồi, mỗi dòng 12 ván, tới khi hạ boss đầu hoặc phút 5:30. Nâng cấp chọn bừa:
 
-| Cách chơi | Hạ được boss | Thời gian hạ boss (trung bình các ván thắng) | Trúng đòn mỗi phút |
-| --- | --- | --- | --- |
-| Không lấy Frostblink, thẻ dao chọn bừa | 16/16 | 49 giây | 1,6 |
-| Lấy Frostblink, sau đó chỉ chọn thẻ dao | 12/12 | 58 giây | 1,7 |
-| Lấy Frostblink, mọi thẻ chọn bừa | 10/16 | 100 giây | 2,6 |
+| Khởi đầu | Kỹ năng thứ hai | Hạ được boss | Thời gian hạ boss (trung bình các ván thắng) | Trúng đòn mỗi phút |
+| --- | --- | --- | --- | --- |
+| Ethereal Knives | Không lấy | 12/12 | 48 giây | 1,5 |
+| Ethereal Knives | Frostblink | 12/12 | 51 giây | 1,5 |
+| Frostblink | Ethereal Knives | 12/12 | 38 giây | 1,4 |
+| Frostblink | Không lấy | 11/12 | 90 giây | 4,4 |
 
-Tức là bản thân cú dịch chuyển không gây hại, nhưng thẻ băng chen vào chỗ thẻ dao thì boss lâu chết hơn. Ngay sau khi đáp (0,4 giây) bot trúng đòn ít hơn mức bình thường (0,9% so với 1,8%). Quái đứng gần thì bot dịch chuyển khoảng 4 giây một lần, vì có lúc phải chờ chỗ an toàn.
+Chỉ dùng Frostblink là cách chơi khó nhất: phải áp sát quái nên trúng đòn nhiều gấp ba. Người chơi chỉ lo tránh xa quái mà không lấy dao thì lên cấp rất chậm.
+
+Ngay sau khi đáp (0,4 giây) bot trúng đòn ít hơn mức bình thường, nên cú dịch chuyển không đưa người chơi vào chỗ nguy hiểm.
 
 **Chill:** bot chơi 14 ván mỗi cách, trước và sau khi có Chill, số lần trúng đòn và thời gian hạ boss không khác nhau rõ rệt, chênh lệch nằm trong mức dao động giữa các lần đo. Tức là Chill không làm game dễ hẳn đi.
 
@@ -390,6 +400,7 @@ Tức là bản thân cú dịch chuyển không gây hại, nhưng thẻ băng 
 
 Mới nhất ở trên. Mỗi dòng ghi điều đã đổi và lý do.
 
+- **01/01/2027:** Vào game chọn một trong hai kỹ năng để khởi đầu. Thẻ nâng cấp có nhãn tên kỹ năng. Tăng sát thương và vùng băng của Frostblink để nó tự đứng được khi là kỹ năng duy nhất. Boss không rơi ngọc chỉ dành cho dao khi chưa có dao.
 - **01/01/2027:** Thêm trạng thái lạnh (Chill) cho mọi sát thương băng. Mặt đất đóng băng trước đây chỉ làm chậm bước đi 40%, giờ dùng chung trạng thái lạnh: 20% cho cả đi lẫn đánh.
 - **01/01/2027:** Thêm kỹ năng thứ hai Frostblink cùng bốn nâng cấp, ra trong lần chọn đầu tiên. Quái có thêm bậc thường, hiếm, độc nhất. Dòng gợi ý trên bảng chọn thẻ không còn ghi riêng Phi Đao Hư Ảo vì thẻ giờ thuộc hai kỹ năng.
 - **31/12/2026:** Inspiration còn 20 lần tung chiêu mỗi tầng, và cứ 10 giây mất 1 tầng thay vì mất hết, theo chủ dự án chốt. Thêm ngọc Spellblade, hiện riêng số sát thương phép. Dãy chỉ số trên điện thoại thu nhỏ lại, ngọc trong bảng tạm dừng xếp hai cột trên màn hình rộng.
