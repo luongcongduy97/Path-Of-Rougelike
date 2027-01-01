@@ -41,6 +41,7 @@ Lệnh này tạo `dist/index.html`. Bấm đúp vào tệp đó là chơi đư�
 
 - **Di chuyển:** WASD hoặc phím mũi tên. Trên điện thoại (hoặc bằng chuột): giữ và kéo.
 - **Tạm dừng:** Esc hoặc P. Trong bảng tạm dừng có công cụ thử nghiệm: tăng cấp, gọi trùm, bất tử, và **Chỉnh nâng cấp** để đặt tay từng nâng cấp.
+- **Dịch chuyển:** học được từ thẻ Dịch Chuyển Băng Giá ở lần lên cấp đầu. Nhân vật tự dịch chuyển theo hướng đang chạy khi có quái ở gần; đứng yên thì giữ chiêu lại.
 - **Lên cấp:** chọn một thẻ nâng cấp bằng chuột, ngón tay, phím 1, 2, 3 hoặc phím mũi tên rồi Enter.
 - **Ngôn ngữ:** chọn Tiếng Việt hoặc English ở màn hình đầu hoặc trong bảng tạm dừng.
 - Trùm Cốt Vương xuất hiện ở phút 2:30. Mỗi lần hạ trùm được một viên ngọc hỗ trợ ngẫu nhiên. Chọn **Chơi vô tận** để dùng tiếp:

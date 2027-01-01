@@ -1,3 +1,4 @@
+import { SQUASH } from '../sim/world.ts';
 import type { FxArt } from './art-fx.ts';
 import type { Sprite } from './atlas.ts';
 import { xf, type Batch, type Sink, type Xf } from './batch.ts';
@@ -69,12 +70,21 @@ interface Num {
   vx: number;
   age: number;
   crit: boolean;
+  /** Chỉ có sát thương phép: số chính viết màu xanh lam. */
+  magic: boolean;
+}
+
+/** Bóng hình còn lại ở chỗ vừa dịch chuyển đi. */
+interface Ghost {
+  parts: { s: Sprite; m: Xf }[];
+  age: number;
 }
 
 const MAX_PARTICLES = 1600;
 const MAX_DEBRIS = 1100;
 const SLASH_LIFE = 0.24;
 const NUM_LIFE = 0.7;
+const GHOST_LIFE = 0.42;
 
 export class Fx {
   private readonly art: FxArt;
@@ -82,6 +92,7 @@ export class Fx {
   readonly debris: Debris[] = [];
   private readonly slashes: Slash[] = [];
   private readonly nums: Num[] = [];
+  private readonly ghosts: Ghost[] = [];
   private readonly m = xf();
 
   constructor(art: FxArt) {
@@ -89,7 +100,7 @@ export class Fx {
   }
 
   clear(): void {
-    this.particles.length = this.debris.length = this.slashes.length = this.nums.length = 0;
+    this.particles.length = this.debris.length = this.slashes.length = this.nums.length = this.ghosts.length = 0;
   }
 
   private add(s: Sprite, x: number, y: number, life: number, o: Partial<Particle>): void {
@@ -108,7 +119,34 @@ export class Fx {
 
   number(value: number, spell: number, x: number, y: number, crit: boolean): void {
     if (this.nums.length > 110) this.nums.shift();
-    this.nums.push({ text: String(value), spell: spell ? String(spell) : '', x: x + rnd(-7, 7), y, vx: rnd(-14, 14), age: 0, crit });
+    this.nums.push({ text: String(value || spell), spell: value && spell ? String(spell) : '', magic: !value, x: x + rnd(-7, 7), y, vx: rnd(-14, 14), age: 0, crit });
+  }
+
+  /** Giữ lại tư thế hiện tại thành một bóng băng tan dần. */
+  ghost(collect: (sink: Sink) => void): void {
+    const parts: Ghost['parts'] = [];
+    collect({ draw: (s, m) => parts.push({ s, m: { ...m } }) });
+    this.ghosts.push({ parts, age: 0 });
+  }
+
+  /** Vệt sáng rút từ chỗ đi về chỗ đến. */
+  dash(x: number, y: number, angle: number, length: number): void {
+    const size = length / 100;
+    this.add(this.art.trail, x, y, 0.34, { rot: angle, size0: size, size1: size * 0.1, flat: 3.4 / size, r: 0.35, g: 0.85, b: 1, glow: 1 });
+    this.add(this.art.trail, x, y, 0.26, { rot: angle, size0: size, size1: size * 0.1, flat: 1.2 / size, r: 0.9, g: 1, b: 1, glow: 1 });
+  }
+
+  /** Mảnh băng và hơi lạnh bung ra khắp một vùng băng. */
+  frost(x: number, y: number, r: number): void {
+    this.flare(x, y - 10, r / 20, 0.3, [0.3, 0.62, 0.72]);
+    this.dust(x, y, 9, r * 2.6, r / 60, [0.72, 0.92, 1]);
+    for (let i = 0; i < 16; i++) {
+      const a = rnd(0, TAU);
+      const v = rnd(0.9, 2.9) * r;
+      this.add(this.art.spark, x, y - 8, rnd(0.25, 0.5), {
+        vx: Math.cos(a) * v, vy: (Math.sin(a) * v) / SQUASH - 20, drag: 4.5, rot: a, streak: 1, size0: rnd(0.6, 1.15), size1: 0, r: 0.72, g: 0.96, b: 1, glow: 1,
+      });
+    }
   }
 
   impact(x: number, y: number, angle: number, crit: boolean): void {
@@ -302,6 +340,7 @@ export class Fx {
       }
     }
     for (let i = this.slashes.length - 1; i >= 0; i--) if ((this.slashes[i].age += dt) > SLASH_LIFE) this.slashes.splice(i, 1);
+    for (let i = this.ghosts.length - 1; i >= 0; i--) if ((this.ghosts[i].age += dt) > GHOST_LIFE) this.ghosts.splice(i, 1);
     for (let i = this.nums.length - 1; i >= 0; i--) {
       const n = this.nums[i];
       n.x += n.vx * dt;
@@ -327,6 +366,17 @@ export class Fx {
     b.draw(p.s, m);
     b.flash = 0;
     b.alpha = 1;
+  }
+
+  drawGhosts(b: Batch): void {
+    for (const g of this.ghosts) {
+      const a = (1 - g.age / GHOST_LIFE) ** 1.5;
+      b.flash = 0.35;
+      b.glow = 0.55;
+      b.tint(0.3, 0.8, 1, a * 0.85);
+      for (const q of g.parts) b.draw(q.s, q.m);
+    }
+    b.reset();
   }
 
   /** Vệt vuốt cong quét theo tay, gắn với vị trí nhân vật. */
@@ -366,6 +416,7 @@ export class Fx {
       const y = n.y - outCubic(t) * (n.crit ? 44 : 30);
       const a = 1 - smoothstep(0.62, 1, t);
       if (n.crit) b.tint(1, 0.86, 0.32, a);
+      else if (n.magic) b.tint(0.52, 0.7, 1, a);
       else b.tint(1, 1, 1, a);
       const step = 12.2 * s;
       const small = s * 0.8;

@@ -1,4 +1,5 @@
 import type { Enemy, Game } from './game.ts';
+import { inZone, type Zone } from './world.ts';
 
 export type BossAttack = 'walk' | 'slam' | 'ring' | 'spiral' | 'fan' | 'summon';
 
@@ -12,7 +13,7 @@ export interface BossMind {
   order: number;
   roared: boolean;
   enraged: boolean;
-  slam: { x: number; y: number; r: number };
+  slam: Zone;
 }
 
 /** Đạn thường bay ra từ ngực boss, cao hơn điểm chân chừng này. */
@@ -78,7 +79,7 @@ export function updateBoss(g: Game, b: Enemy, m: BossMind, dt: number): void {
   switch (m.attack) {
     case 'walk':
       // Đuổi nhanh hơn khi người chơi chạy xa.
-      want = b.speed * (d > 340 ? 3.2 : 1) * (1 + rage * 0.35);
+      want = b.speed * b.pace * (d > 340 ? 3.2 : 1) * (1 + rage * 0.35);
       break;
     case 'slam':
       slam(g, b, m, dx, dy, d);
@@ -160,7 +161,7 @@ function slam(g: Game, b: Enemy, m: BossMind, dx: number, dy: number, d: number)
   m.shots = 2;
   const s = m.slam;
   const p = g.player;
-  if (Math.hypot((p.x - s.x), (p.y - s.y) * 1.35) < s.r) g.damagePlayer(b.damage + 6);
+  if (inZone(s, p)) g.damagePlayer(b.damage + 6);
   const n = m.enraged ? 26 : 18;
   for (let i = 0; i < n; i++) g.shoot(s.x, s.y + 20, (i / n) * Math.PI * 2, 150, 'dart', true);
   g.on.bossSlam(s.x, s.y, s.r);

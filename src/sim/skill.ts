@@ -1,16 +1,16 @@
-import { CRIT_POWER, DRAFT, EMPOWER, INSPIRE, OVERLOAD, PINPOINT, SKILL, SPELLBLADE, UPGRADES, type DamageType, type SkillKind, type UpgradeId } from '../config.ts';
+import { CRIT_POWER, DRAFT, EMPOWER, FROSTBLINK, INSPIRE, OVERLOAD, PINPOINT, SKILL, SPELLBLADE, UPGRADES, type DamageType, type Rank, type SkillKind, type UpgradeId } from '../config.ts';
 
 const IDS = Object.keys(UPGRADES) as UpgradeId[];
 
-/** Số lần đã chọn từng nâng cấp của Ethereal Knives. */
+/** Số lần đã chọn từng nâng cấp, của mọi kỹ năng. */
 export type Upgrades = Record<UpgradeId, number>;
 
-export const noUpgrades = (): Upgrades => ({ damage: 0, crit: 0, haste: 0, speed: 0, pierce: 0, knives: 0, ring: 0, linger: 0 });
+export const noUpgrades = () => Object.fromEntries(IDS.map((id) => [id, 0])) as Upgrades;
 
-/** Cấp thật của các nâng cấp khi có ngọc Empower. Thẻ độc nhất không được cộng. */
+/** Cấp thật của các nâng cấp khi có ngọc Empower. Thẻ độc nhất và thẻ học kỹ năng không được cộng. */
 export function empowered(u: Upgrades): Upgrades {
   const levels = { ...u };
-  for (const id of IDS) if (!UPGRADES[id].unique) levels[id] += EMPOWER.levels;
+  for (const id of IDS) if (UPGRADES[id].max > 1) levels[id] += EMPOWER.levels;
   return levels;
 }
 
@@ -87,9 +87,41 @@ export function ringAngles(knives: number): number[] {
   return Array.from({ length: knives }, (_, i) => (i / knives) * Math.PI * 2);
 }
 
-const isOpen = (u: Upgrades, id: UpgradeId) => u[id] < UPGRADES[id].max;
+export interface FrostStats {
+  /** Hệ số nhân sát thương. */
+  damage: number;
+  /** Bán kính ngang của mỗi vùng băng. */
+  radius: number;
+  distance: number;
+  /** Tốc độ hồi chiêu tăng thêm cho mỗi con quái trong vùng băng, theo bậc. */
+  recovery: Record<Rank, number>;
+}
 
-/** Còn chọn được bao nhiêu lần nữa, tính gộp mọi nâng cấp. */
+/** Chỉ số Frostblink, hoặc `null` khi chưa học kỹ năng này. `u` là cấp thật, `charges` là số tầng Cảm hứng. */
+export function frostStats(u: Upgrades, charges = 0): FrostStats | null {
+  if (!u.frostblink) return null;
+  const picks = u.frostRecovery * UPGRADES.frostRecovery.step;
+  const { normal, rare, unique } = FROSTBLINK.recovery;
+  return {
+    damage: (1 + u.frostDamage * UPGRADES.frostDamage.step) * typeBonus(FROSTBLINK.type, charges),
+    radius: FROSTBLINK.radius * (1 + u.frostArea * UPGRADES.frostArea.step),
+    distance: FROSTBLINK.distance * (1 + u.frostDistance * UPGRADES.frostDistance.step),
+    recovery: { normal: normal * picks, rare: rare * picks, unique: unique * picks },
+  };
+}
+
+/** Hồi chiêu của một lần Frostblink, tính theo bậc của những con quái nằm trong vùng băng. */
+export function frostCooldown(s: FrostStats, ranks: Rank[]): number {
+  const faster = ranks.reduce((sum, r) => sum + s.recovery[r], 0);
+  return Math.max(FROSTBLINK.minCooldown, FROSTBLINK.cooldown / (1 + faster));
+}
+
+const isOpen = (u: Upgrades, id: UpgradeId) => {
+  const { max, needs } = UPGRADES[id];
+  return u[id] < max && (!needs || u[needs] > 0);
+};
+
+/** Còn chọn được bao nhiêu lần nữa, tính gộp mọi nâng cấp, kể cả của kỹ năng chưa học. */
 export const picksLeft = (u: Upgrades) => IDS.reduce((n, id) => n + UPGRADES[id].max - u[id], 0);
 
 function shuffle<T>(list: T[], rand: () => number): T[] {
@@ -100,11 +132,14 @@ function shuffle<T>(list: T[], rand: () => number): T[] {
   return list;
 }
 
-/** Bốc các thẻ cho một lần lên cấp: không trùng nhau, bỏ nâng cấp đã đạt tối đa.
- *  Mỗi lần có nhiều nhất một thẻ độc nhất, và thẻ đã nhận thì không bao giờ ra lại. */
-export function draftCards(u: Upgrades, rand: () => number): UpgradeId[] {
+/** Bốc các thẻ cho một lần lên cấp: không trùng nhau, bỏ nâng cấp đã đạt tối đa hoặc của kỹ năng chưa học.
+ *  Mỗi lần có nhiều nhất một thẻ độc nhất, và thẻ đã nhận thì không bao giờ ra lại.
+ *  Lần chọn đầu tiên (`first`) luôn có thẻ học kỹ năng mới, đứng đầu. */
+export function draftCards(u: Upgrades, rand: () => number, first = false): UpgradeId[] {
   const open = shuffle(IDS.filter((id) => isOpen(u, id)), rand);
-  const cards = open.filter((id) => !UPGRADES[id].unique).slice(0, DRAFT.cards);
+  const common = open.filter((id) => !UPGRADES[id].unique);
+  if (first) common.sort((a, b) => Number(UPGRADES[b].skill ?? false) - Number(UPGRADES[a].skill ?? false));
+  const cards = common.slice(0, DRAFT.cards);
   const uniques = open.filter((id) => UPGRADES[id].unique);
   if (cards.length === 0) return uniques;
   const lucky = uniques.find(() => rand() < DRAFT.uniqueChance);

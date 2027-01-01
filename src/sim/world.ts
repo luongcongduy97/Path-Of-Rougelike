@@ -2,6 +2,20 @@
 
 export const PROP_CELL = 230;
 
+/** Vòng tròn nằm trên mặt đất trông bẹp đi chừng này lần theo chiều dọc. */
+export const SQUASH = 1.35;
+
+/** Vùng tròn trên mặt đất: boss giáng kiếm, mặt đất đóng băng. */
+export interface Zone {
+  x: number;
+  y: number;
+  r: number;
+}
+
+/** Điểm chân của `o` có nằm trong vùng không, tính theo đúng hình bẹp đang vẽ. */
+export const inZone = (z: Zone, o: { x: number; y: number }, margin = 0) =>
+  Math.hypot(o.x - z.x, (o.y - z.y) * SQUASH) < z.r + margin;
+
 export type PropKind = 'tomb' | 'cross' | 'broken' | 'tree' | 'pillar' | 'grass' | 'bones' | 'crack';
 
 export interface Prop {

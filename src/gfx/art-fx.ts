@@ -28,6 +28,8 @@ export interface FxArt {
   beam: Sprite;
   shadow: Sprite;
   warn: Sprite;
+  ice: Sprite;
+  shard: Sprite;
   digits: Sprite[];
 }
 
@@ -172,6 +174,40 @@ export function drawFxArt(at: Atlas): FxArt {
       c.arc(0, 0, 47, 0, Math.PI * 2);
       c.stroke();
     }),
+    // Mặt băng bán kính 100, vẽ tròn rồi mới ép bẹp khi đặt xuống đất
+    ice: at.add([-102, -102, 102, 102], 1.7, (c) => {
+      const N = 26;
+      const rim = Array.from({ length: N }, (_, i) => {
+        const a = (i / N) * Math.PI * 2;
+        const r = 100 - (i % 2) * 5 - ((i * 7) % 5) * 1.6;
+        return [Math.cos(a) * r, Math.sin(a) * r];
+      });
+      const shape = (k: number) => `M${rim.map(([x, y]) => `${x * k},${y * k}`).join(' L')}Z`;
+      const g = c.createRadialGradient(0, 0, 10, 0, 0, 100);
+      g.addColorStop(0, 'rgba(120,205,228,.34)');
+      g.addColorStop(0.7, 'rgba(124,214,238,.42)');
+      g.addColorStop(1, 'rgba(178,240,255,.62)');
+      fill(c, shape(1), g);
+      line(c, shape(0.985), 'rgba(226,251,255,.85)', 2.4);
+      line(c, shape(0.9), 'rgba(226,251,255,.2)', 1.6);
+      for (let i = 0; i < 7; i++) {
+        // Vết nứt toả từ tâm, gãy khúc và rẽ nhánh
+        const a = (i / 7) * Math.PI * 2 + 0.3;
+        const at = (r: number, off: number) => `${Math.cos(a + off) * r},${Math.sin(a + off) * r}`;
+        line(c, `M${at(9, 0.5)} L${at(34, -0.12)} L${at(58, 0.1)} L${at(84, -0.05)}`, 'rgba(234,253,255,.6)', 1.5);
+        line(c, `M${at(34, -0.12)} L${at(54, -0.36)} M${at(58, 0.1)} L${at(78, 0.3)}`, 'rgba(234,253,255,.4)', 1.1);
+      }
+      for (const [x, y, w] of [[-46, -38, 26], [22, -62, 20], [40, 26, 24], [-30, 52, 18]])
+        line(c, `M${x},${y} l${w},${-w * 0.42} M${x + 7},${y + 5} l${w * 0.5},${-w * 0.21}`, 'rgba(255,255,255,.5)', 2.6);
+    }),
+    shard: at.add([-9, -44, 9, 3], 4, (c) => {
+      fill(c, 'M-6.4,2 L-7.6,-22 L-1,-42 L6.6,-25 L6,2Z', '#8fdcf3');
+      over(c, () => {
+        fill(c, 'M-9,3 L-9,-22 L-1,-44 L-1.6,-20 L-2.4,3Z', '#d8f8ff');
+        fill(c, 'M2.6,3 L2,-22 L-1,-44 L9,-25 L9,3Z', '#4fb3d6');
+      });
+      line(c, 'M-1,-40 L-1.6,-20 L-2.2,1', '#ffffff', 0.9);
+    }, { outline: 1, outlineColor: '#12445c' }),
     digits: [...'0123456789'].map((d) =>
       at.add([-8, -12, 8, 12], 3.4, (c) => {
         c.font = '800 21px "Be Vietnam Pro", system-ui, sans-serif';

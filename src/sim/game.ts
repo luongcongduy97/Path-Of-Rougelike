@@ -1,8 +1,8 @@
-import { BOSS, BULLET_DAMAGE, ENEMIES, INSPIRE, LEVEL_UP_HEAL, LINGER, MAGE, OVERLOAD, PINPOINT, PLAYER, SKILL, SPAWN, SUPPORT_IDS, SUPPORT_NEEDS, SUPPORT_REST, UPGRADES, xpToNext, type DamageType, type EnemyKind, type SupportId, type UpgradeId } from '../config.ts';
-import { updateBoss, type BossMind, newBossMind } from './boss.ts';
+import { BOSS, BULLET_DAMAGE, ENEMIES, FROSTBLINK, INSPIRE, LANDING, LEVEL_UP_HEAL, LINGER, MAGE, OVERLOAD, PINPOINT, PLAYER, SKILL, SPAWN, SUPPORT_IDS, SUPPORT_NEEDS, SUPPORT_REST, UPGRADES, xpToNext, type DamageType, type EnemyKind, type SupportId, type UpgradeId } from '../config.ts';
+import { SLAM, updateBoss, type BossMind, newBossMind } from './boss.ts';
 import { Grid } from './grid.ts';
-import { draftCards, empowered, fanAngles, knifeStats, noUpgrades, picksLeft, ringAngles, type KnifeStats, type Upgrades } from './skill.ts';
-import { pushOutOfProps } from './world.ts';
+import { draftCards, empowered, fanAngles, frostCooldown, frostStats, knifeStats, noUpgrades, picksLeft, ringAngles, type FrostStats, type KnifeStats, type Upgrades } from './skill.ts';
+import { inZone, pushOutOfProps, type Zone } from './world.ts';
 
 export interface Enemy {
   id: number;
@@ -41,6 +41,8 @@ export interface Enemy {
   sinceShot: number;
   /** Quãng đường đã đi, để bước chân khớp với tốc độ thật. */
   walked: number;
+  /** Hệ số tốc độ đi: 1 là bình thường, hạ dần xuống khi đứng trên mặt đất đóng băng. */
+  pace: number;
   dead: boolean;
 }
 
@@ -70,6 +72,11 @@ export interface Blade {
   angle: number;
   age: number;
   cast: Cast;
+}
+
+/** Mặt đất đóng băng do Frostblink để lại. */
+export interface Ice extends Zone {
+  age: number;
 }
 
 export type BulletKind = 'orb' | 'dart';
@@ -107,6 +114,10 @@ export type Damage = Record<DamageType, number>;
 export interface Listener {
   cast(angle: number, stats: KnifeStats): void;
   hit(e: Enemy, damage: Damage, crit: boolean, x: number, y: number, angle: number): void;
+  /** Nhân vật vừa dịch chuyển từ vùng băng này sang vùng băng kia. */
+  blink(from: Ice, to: Ice): void;
+  /** Quái dính sát thương băng của Frostblink. */
+  freeze(e: Enemy, damage: number): void;
   kill(e: Enemy, angle: number): void;
   knifeGone(k: Knife): void;
   gem(value: number): void;
@@ -184,6 +195,10 @@ export class Game {
     charges: 0,
     chargesLeft: 0,
     chants: 0,
+    /** Hồi chiêu dùng chung của mọi kỹ năng Blink, và độ dài của lần hồi đang chạy. */
+    blinkCooldown: 0,
+    blinkWait: FROSTBLINK.cooldown,
+    sinceBlink: 99,
   };
   move = { x: 0, y: 0 };
 
@@ -193,6 +208,8 @@ export class Game {
   supports: Record<SupportId, boolean> = { pinpoint: false, overload: false, empower: false, inspire: false, spellblade: false };
   /** Số lần lên cấp chưa chọn thẻ. */
   pending = 0;
+  /** Số thẻ đã chọn từ đầu ván. */
+  chosen = 0;
 
   enemies: Enemy[] = [];
   boss: Enemy | null = null;
@@ -203,6 +220,7 @@ export class Game {
   knives: Knife[] = [];
   /** Xếp theo thứ tự cắm xuống: cũ trước, mới sau. */
   blades: Blade[] = [];
+  ice: Ice[] = [];
   bullets: Bullet[] = [];
   gems: Gem[] = [];
 
@@ -234,6 +252,11 @@ export class Game {
     return knifeStats(this.levels, { pinpoint, intensity, overload, inspiration: inspire, charges, spellblade });
   }
 
+  /** Chỉ số Frostblink ngay lúc này, hoặc `null` khi chưa học. */
+  get frost(): FrostStats | null {
+    return frostStats(this.levels, this.player.charges);
+  }
+
   range(a: number, b: number): number {
     return a + (b - a) * this.rand();
   }
@@ -247,7 +270,9 @@ export class Game {
       this.updateBuffs(dt);
       this.updateIntensity(dt);
       this.updateSkill(dt);
+      this.updateBlink(dt);
     }
+    this.updateIce(dt);
     this.grid.build(this.enemies);
     this.updateEnemies(dt);
     if (this.boss) updateBoss(this, this.boss, this.bossMind, dt);
@@ -263,6 +288,7 @@ export class Game {
   private updatePlayer(dt: number): void {
     const p = this.player;
     p.sinceCast += dt;
+    p.sinceBlink += dt;
     p.invulnerable = Math.max(0, p.invulnerable - dt);
     let mx = p.dead ? 0 : this.move.x;
     let my = p.dead ? 0 : this.move.y;
@@ -495,6 +521,101 @@ export class Game {
     list.length = kept;
   }
 
+  // --- Frostblink -----------------------------------------------------------
+
+  /** Hồi xong thì tự dịch chuyển theo hướng người chơi đang chạy, miễn là có quái để đánh ở một
+   *  trong hai đầu. Đứng yên thì giữ chiêu lại. */
+  private updateBlink(dt: number): void {
+    const p = this.player;
+    p.blinkCooldown = Math.max(0, p.blinkCooldown - dt);
+    const stats = this.frost;
+    if (!stats || p.blinkCooldown > 0 || Math.hypot(this.move.x, this.move.y) < 0.2) return;
+    const spot = this.landing(Math.atan2(this.move.y, this.move.x), stats);
+    if (!spot) return;
+    const from: Ice = { x: p.x, y: p.y, r: stats.radius, age: 0 };
+    const to: Ice = { ...spot, r: stats.radius, age: 0 };
+    const targets = [...this.enemies, ...(this.boss ? [this.boss] : [])].filter(
+      (e) => !e.dead && e.rise <= 0 && (inZone(from, e, e.radius) || inZone(to, e, e.radius)),
+    );
+    if (targets.length === 0) return;
+
+    p.blinkCooldown = p.blinkWait = frostCooldown(stats, targets.map((e) => ENEMIES[e.kind].rank));
+    p.sinceBlink = 0;
+    if (this.supports.inspire) this.countCast();
+    // Dịch chuyển thì mất sạch Cường độ
+    if (p.intensity > 0) this.loseIntensity(p.intensity);
+    p.drain = 0;
+    p.x = to.x;
+    p.y = to.y;
+    // Camera trượt theo sau, nên lúc này tâm nhìn vẫn còn ở chỗ cũ
+    this.view.dx += from.x - to.x;
+    this.view.dy += from.y - to.y;
+    this.ice.push(from, to);
+    this.on.blink(from, to);
+    // Mỗi con chỉ dính một lần, dù đứng trong cả hai vùng
+    for (const e of targets) {
+      const end = inZone(to, e, e.radius) ? to : from;
+      e.hitAngle = Math.atan2(e.y - end.y, e.x - end.x);
+      e.sinceHit = 0;
+      const damage = Math.round(this.range(FROSTBLINK.damage[0], FROSTBLINK.damage[1]) * stats.damage);
+      e.hp -= damage;
+      this.on.freeze(e, damage);
+      if (e.hp <= 0) this.kill(e, e.hitAngle);
+    }
+  }
+
+  /** Chỗ đáp theo hướng chạy, vẫn trong màn hình. Không có chỗ nào an toàn thì trả về `null`. */
+  private landing(angle: number, stats: FrostStats): { x: number; y: number } | null {
+    const p = this.player;
+    for (const off of LANDING.angles)
+      for (const part of LANDING.parts) {
+        const a = angle + off;
+        const d = this.reach(a, stats.distance * part);
+        const spot = { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d };
+        pushOutOfProps(spot, 9);
+        if (this.isSafe(spot, angle, stats)) return spot;
+      }
+    return null;
+  }
+
+  /** Người chơi không tự chọn lúc dịch chuyển, nên không được thả họ vào quái, đạn hay chỗ boss sắp
+   *  giáng kiếm, kể cả khi họ chưa kịp đổi hướng. Quái chắc chắn chết vì cú dịch chuyển thì không tính. */
+  private isSafe(at: { x: number; y: number }, angle: number, stats: FrostStats): boolean {
+    const vx = Math.cos(angle) * PLAYER.speed;
+    const vy = Math.sin(angle) * PLAYER.speed;
+    /** Lúc gần nhau nhất trong `ahead` giây tới, vật ở (x, y) bay với vận tốc (ux, uy) cách người chơi bao xa. */
+    const closest = (x: number, y: number, ux: number, uy: number) => {
+      const dx = x - at.x;
+      const dy = y - at.y;
+      const wx = ux - vx;
+      const wy = uy - vy;
+      const t = Math.min(LANDING.ahead, Math.max(0, -(dx * wx + dy * wy) / (wx * wx + wy * wy || 1)));
+      return Math.hypot(dx + wx * t, dy + wy * t);
+    };
+    const dies = FROSTBLINK.damage[0] * stats.damage;
+    const blocks = (e: Enemy) =>
+      (e.rise > 0 || e.hp > dies) && closest(e.x, e.y, 0, 0) < e.radius + PLAYER.bodyRadius + LANDING.room;
+    if (this.enemies.some(blocks) || (this.boss && blocks(this.boss))) return false;
+    const mind = this.bossMind;
+    if (this.boss && mind.attack === 'slam' && mind.t < SLAM.windup && inZone(mind.slam, at, PLAYER.bodyRadius)) return false;
+    return !this.bullets.some((b) => closest(b.x, b.y, b.vx, b.vy) < b.r + PLAYER.bodyRadius);
+  }
+
+  private updateIce(dt: number): void {
+    for (const z of this.ice) z.age += dt;
+    // Xếp theo thứ tự tạo ra nên vùng hết hạn luôn nằm đầu
+    while (this.ice.length && this.ice[0].age >= FROSTBLINK.life) this.ice.shift();
+    if (this.boss) this.chill(this.boss, dt);
+  }
+
+  /** Đứng trên băng thì đi chậm dần lại, ra khỏi băng thì nhanh dần lên. */
+  private chill(e: Enemy, dt: number): void {
+    const want = this.ice.some((z) => inZone(z, e)) ? 1 - FROSTBLINK.slow : 1;
+    e.pace += (want - e.pace) * (1 - Math.exp(-dt * 10));
+  }
+
+  // --- Trúng đòn và chết ----------------------------------------------------
+
   private strike(e: Enemy, k: Knife | Blade): void {
     k.cast.hit.add(e.id);
     const { critChance, critMultiplier, damage: scale, blade } = k.cast.stats;
@@ -627,11 +748,12 @@ export class Game {
 
   /** Bốc thẻ cho lần lên cấp đang chờ. Người gọi hiện thẻ rồi báo lại bằng `choose`. */
   draft(): UpgradeId[] {
-    return draftCards(this.upgrades, this.rand);
+    return draftCards(this.upgrades, this.rand, this.chosen === 0);
   }
 
   choose(id: UpgradeId): void {
     this.pending--;
+    this.chosen++;
     this.upgrades[id]++;
     this.on.upgrade(id);
   }
@@ -687,6 +809,7 @@ export class Game {
       casting: -1,
       sinceShot: 99,
       walked: 0,
+      pace: 1,
       dead: false,
     };
   }
@@ -742,6 +865,8 @@ export class Game {
     const steer = 1 - Math.exp(-dt * 6);
     for (let i = 0; i < this.enemies.length; i++) {
       const e = this.enemies[i];
+      // Vừa chết vì Frostblink trong khung hình này, chưa kịp dọn khỏi danh sách
+      if (e.dead) continue;
       e.sinceHit += dt;
       e.sinceShot += dt;
       if (e.rise > 0) {
@@ -761,6 +886,8 @@ export class Game {
       dy /= d;
       let want = p.dead || !this.running ? 0 : e.speed;
       if (e.kind === 'mage' && this.running) want = this.updateMage(e, dx, dy, d, dt);
+      this.chill(e, dt);
+      want *= e.pace;
 
       e.vx += (dx * want - e.vx) * steer;
       e.vy += (dy * want - e.vy) * steer;

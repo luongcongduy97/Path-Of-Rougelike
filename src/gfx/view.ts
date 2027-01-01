@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { INSPIRE, LINGER, OVERLOAD, PINPOINT, SKILL, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
+import { FROSTBLINK, INSPIRE, LINGER, OVERLOAD, PINPOINT, SKILL, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
 import { SLAM } from '../sim/boss.ts';
-import type { Blade, Damage, Enemy, Game, Gem, Knife, Listener } from '../sim/game.ts';
+import type { Blade, Damage, Enemy, Game, Gem, Ice, Knife, Listener } from '../sim/game.ts';
 import type { KnifeStats } from '../sim/skill.ts';
-import { PROP_CELL, propsInCell, type Prop } from '../sim/world.ts';
+import { PROP_CELL, propsInCell, SQUASH, type Prop } from '../sim/world.ts';
 import { drawBoneArt } from './art-bones.ts';
 import { drawFxArt, drawPropArt, type FxArt, type PropArt } from './art-fx.ts';
 import { drawHeroArt } from './art-hero.ts';
@@ -30,7 +30,15 @@ type Item =
   | { y: number; kind: 1; ref: Prop }
   | { y: number; kind: 2; ref: Fx['debris'][number] }
   | { y: number; kind: 3; ref: null }
-  | { y: number; kind: 4; ref: Blade };
+  | { y: number; kind: 4; ref: Blade }
+  | { y: number; kind: 5; ref: Ice; i: number };
+
+/** Gai băng mọc quanh vùng băng lúc dịch chuyển: góc, khoảng cách tới tâm, cỡ, độ nghiêng. */
+const SPIKES = Array.from({ length: 13 }, (_, i) => {
+  const k = (i * 0.618) % 1;
+  return { a: (i / 13) * Math.PI * 2 + k * 0.3, d: 0.5 + k * 0.42, size: 0.62 + ((i * 0.37) % 1) * 0.5, lean: (k - 0.5) * 0.5 };
+});
+const SPIKE_LIFE = 0.8;
 
 /** Mọi thứ nhìn thấy được. Nghe sự kiện từ luật chơi để bắn hiệu ứng, không can thiệp vào luật. */
 export class View implements Partial<Listener> {
@@ -153,6 +161,22 @@ export class View implements Partial<Listener> {
     if (crit) this.shake(0.06);
   }
 
+  blink(from: Ice, to: Ice): void {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    this.fx.ghost((sink) => this.hero.snapshot(sink));
+    this.hero.shift(dx, dy);
+    this.fx.dash(to.x, to.y - HERO_CHEST, Math.atan2(dy, dx), Math.hypot(dx, dy));
+    for (const z of [from, to]) this.fx.frost(z.x, z.y, z.r);
+    this.shake(0.22);
+  }
+
+  freeze(e: Enemy, damage: number): void {
+    const boss = e.kind === 'boss';
+    this.fx.flare(e.x, e.y - 24 * e.scale, boss ? 3 : 1.2, 0.24, [0.4, 0.75, 0.85]);
+    this.fx.number(0, damage, e.x, e.y - (boss ? 90 : 62 * e.scale) + 4, false);
+  }
+
   kill(e: Enemy, angle: number): void {
     const boss = e.kind === 'boss';
     const collect = (sink: Parameters<typeof drawBones>[0]) => drawBones(sink, this.bones, e, this.g.bossMind, this.t, 200);
@@ -182,11 +206,11 @@ export class View implements Partial<Listener> {
 
   upgrade(id: UpgradeId): void {
     const p = this.g.player;
-    const unique = UPGRADES[id].unique === true;
-    const big = unique ? 2 : 1;
+    const rare = UPGRADES[id].max === 1;
+    const big = rare ? 2 : 1;
     this.fx.shock(p.x, p.y, 4 * big, 0.45 * big, [0.45, 0.9, 1], 0.7);
     this.fx.flare(p.x, p.y - HERO_CHEST, 3 * big, 0.35 * big, [0.45, 0.9, 1]);
-    if (unique) this.shake(0.4);
+    if (rare) this.shake(0.4);
   }
 
   support(id: SupportId): void {
@@ -246,7 +270,7 @@ export class View implements Partial<Listener> {
 
   bossSlam(x: number, y: number, radius: number): void {
     this.shake(0.75);
-    this.fx.shock(x, y, radius / 22, 0.5, [1, 0.7, 0.4], 1 / 1.35);
+    this.fx.shock(x, y, radius / 22, 0.5, [1, 0.7, 0.4], 1 / SQUASH);
     this.fx.flare(x, y, 5, 0.35, [1, 0.5, 0.25]);
     this.fx.dust(x, y, 18, 300, 2, [0.62, 0.64, 0.54]);
     this.fx.clods(x, y, 26, 1.7);
@@ -328,6 +352,14 @@ export class View implements Partial<Listener> {
             items.push({ y: o.y, kind: 1, ref: o });
           }
         }
+    for (const z of g.ice) {
+      if (!seen(z.x, z.y, z.r)) continue;
+      const r = (z.r / 100) * outCubic(clamp01(z.age / 0.28));
+      b.alpha = 1 - smoothstep(FROSTBLINK.life - 0.6, FROSTBLINK.life, z.age);
+      b.put(art.ice, z.x, z.y, 0, r, r / SQUASH);
+      if (z.age < SPIKE_LIFE) SPIKES.forEach((k, i) => items.push({ y: z.y + (Math.sin(k.a) * k.d * z.r) / SQUASH, kind: 5, ref: z, i }));
+    }
+    b.alpha = 1;
     if (g.boss && g.bossMind.attack === 'slam' && g.bossMind.t < SLAM.windup) this.drawSlamWarning(b);
 
     for (const e of g.enemies)
@@ -373,17 +405,23 @@ export class View implements Partial<Listener> {
         const boss = e.kind === 'boss';
         b.flash = (1 - smoothstep(0, boss ? 0.09 : 0.14, e.sinceHit)) * (boss ? 0.55 : 0.95);
         if (e.rise > 0) b.clip = e.y + 3;
+        // Bị lạnh thì xương ngả xanh
+        const cold = (1 - e.pace) / FROSTBLINK.slow;
+        b.tint(1 - cold * 0.45, 1 - cold * 0.14, 1);
         drawBones(b, this.bones, e, g.bossMind, this.t, Math.hypot(e.x - p.x, e.y - p.y));
         b.flash = 0;
         drawBoneGlow(b, art, e, g.bossMind, this.t);
       } else if (it.kind === 1) this.drawProp(b, it.ref);
       else if (it.kind === 2) this.fx.drawDebris(b, it.ref);
       else if (it.kind === 4) this.drawBlade(b, it.ref);
+      else if (it.kind === 5) this.drawSpike(b, it.ref, it.i, it.y);
       else {
         this.hero.draw(b, g);
         this.drawClawGlow(b);
       }
     }
+
+    this.fx.drawGhosts(b);
 
     // Dao bay
     for (const n of g.knives) {
@@ -448,6 +486,15 @@ export class View implements Partial<Listener> {
     b.clip = o.y + 2;
     b.put(this.art.knife, o.x, o.y - lerp(FLY, 12, drop), o.angle + turn * drop + wobble, 0.86 * (1 + o.cast.stats.intensity * 0.12));
     b.reset();
+  }
+
+  /** Gai băng đâm lên khỏi mặt đất, từ tâm ra rìa, rồi lún xuống. */
+  private drawSpike(b: Batch, z: Ice, i: number, y: number): void {
+    const k = SPIKES[i];
+    const up = outBack(clamp01((z.age - k.d * 0.09) / 0.15)) * (1 - smoothstep(0.34, SPIKE_LIFE, z.age));
+    if (up <= 0) return;
+    const size = k.size * Math.sqrt(z.r / 90);
+    b.put(this.art.shard, z.x + Math.cos(k.a) * k.d * z.r, y, Math.cos(k.a) * 0.3 + k.lean, size * lerp(0.7, 1, up) * (i % 2 ? 1 : -1), size * up);
   }
 
   private drawClawGlow(b: Batch): void {
@@ -547,9 +594,9 @@ export class View implements Partial<Listener> {
     const k = clamp01(m.t / SLAM.windup);
     const r = s.r / 47;
     b.tint(1, 0.2, 0.18, 0.35 + 0.45 * outCubic(clamp01(k * 3)));
-    b.put(this.art.warn, s.x, s.y, 0, r, r / 1.35);
+    b.put(this.art.warn, s.x, s.y, 0, r, r / SQUASH);
     b.tint(1, 0.36, 0.2, 0.75);
-    b.put(this.art.warn, s.x, s.y, 0, r * k, (r * k) / 1.35);
+    b.put(this.art.warn, s.x, s.y, 0, r * k, (r * k) / SQUASH);
     b.reset();
   }
 

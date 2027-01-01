@@ -38,14 +38,53 @@ export const SKILL = {
   knockback: 210,
 };
 
-export type UpgradeId = 'damage' | 'crit' | 'haste' | 'speed' | 'pierce' | 'knives' | 'ring' | 'linger';
+/** Bậc của quái: thường, hiếm, hoặc độc nhất (boss). */
+export type Rank = 'normal' | 'rare' | 'unique';
+
+/** Frostblink: kỹ năng Blink, sát thương băng (thuộc sát thương phép). Tự dịch chuyển theo hướng người chơi đang chạy. */
+export const FROSTBLINK = {
+  type: 'spell' as DamageType,
+  /** Diện rộng nên Spellblade không cộng thêm. */
+  kind: 'area' as SkillKind,
+  cooldown: 3,
+  /** Đông quái tới đâu thì hồi chiêu cũng không ngắn hơn mức này. */
+  minCooldown: 1,
+  damage: [60, 80] as const,
+  /** Bán kính ngang của vùng băng ở điểm đi và điểm đến. Trên mặt đất nó bẹp theo chiều dọc. */
+  radius: 90,
+  distance: 150,
+  /** Mặt đất đóng băng tồn tại bao nhiêu giây, và làm quái đi chậm lại bao nhiêu phần. */
+  life: 3,
+  slow: 0.4,
+  /** Mỗi lần nâng hồi chiêu: tốc độ hồi tăng thêm cho từng con quái trong vùng băng lúc dịch chuyển. */
+  recovery: { normal: 0.03, rare: 0.08, unique: 0.2 } satisfies Record<Rank, number>,
+};
+/** Chọn chỗ đáp cho Frostblink: thử lần lượt từng góc lệch so với hướng chạy, mỗi góc thử từng phần
+ *  của quãng dịch chuyển, rồi lấy chỗ an toàn đầu tiên. An toàn là giữ nguyên hướng
+ *  chạy thêm `ahead` giây nữa vẫn cách mép quái ít nhất `room` và không đụng viên đạn nào. */
+export const LANDING = { angles: [0, 0.2, -0.2, 0.4, -0.4], parts: [1, 0.85, 0.7], room: 30, ahead: 0.4 };
+
+export type UpgradeId =
+  | 'damage' | 'crit' | 'haste' | 'speed' | 'pierce' | 'knives' | 'ring' | 'linger'
+  | 'frostblink' | 'frostDamage' | 'frostArea' | 'frostRecovery' | 'frostDistance';
+
+export interface Upgrade {
+  step: number;
+  max: number;
+  /** Thẻ độc nhất: thỉnh thoảng mới ra, chỉ nhận được một lần. */
+  unique?: true;
+  /** Thẻ mở một kỹ năng mới. */
+  skill?: true;
+  /** Chỉ ra sau khi đã có kỹ năng này. */
+  needs?: UpgradeId;
+}
 
 /** Mỗi nâng cấp thường chọn được tối đa chừng này lần, đủ rồi thì thẻ đó không ra nữa.
  *  Ngọc Empower cộng thêm ở ngoài giới hạn này. */
 export const MAX_PICKS = 15;
 
-/** Nâng cấp của Ethereal Knives: mỗi lần chọn cộng thêm `step`. Thẻ `unique` chỉ nhận được một lần. */
-export const UPGRADES: Record<UpgradeId, { step: number; max: number; unique?: true }> = {
+/** Mỗi lần chọn cộng thêm `step`. Nhóm đầu là của Ethereal Knives, nhóm sau là của Frostblink. */
+export const UPGRADES: Record<UpgradeId, Upgrade> = {
   damage: { step: 0.25, max: MAX_PICKS },
   /** Tỉ lệ chí mạng. Mỗi lần chọn còn cộng `CRIT_POWER` vào mức nhân sát thương chí mạng. */
   crit: { step: 0.04, max: MAX_PICKS },
@@ -59,6 +98,13 @@ export const UPGRADES: Record<UpgradeId, { step: number; max: number; unique?: t
   ring: { step: 1, max: 1, unique: true },
   /** Lingering Blades: dao nằm lại nơi nó dừng. */
   linger: { step: 1, max: 1, unique: true },
+
+  frostblink: { step: 1, max: 1, skill: true },
+  frostDamage: { step: 0.25, max: MAX_PICKS, needs: 'frostblink' },
+  frostArea: { step: 0.06, max: MAX_PICKS, needs: 'frostblink' },
+  /** Nhân với `FROSTBLINK.recovery` theo bậc của từng con quái. */
+  frostRecovery: { step: 1, max: MAX_PICKS, needs: 'frostblink' },
+  frostDistance: { step: 0.06, max: MAX_PICKS, needs: 'frostblink' },
 };
 export const CRIT_POWER = 0.1;
 
@@ -132,6 +178,7 @@ export const LEVEL_UP_HEAL = 15;
 export type EnemyKind = 'walker' | 'runner' | 'guard' | 'mage' | 'boss';
 
 export interface EnemyStats {
+  rank: Rank;
   hp: number;
   speed: number;
   radius: number;
@@ -144,11 +191,11 @@ export interface EnemyStats {
 }
 
 export const ENEMIES: Record<EnemyKind, EnemyStats> = {
-  walker: { hp: 22, speed: 62, radius: 15, tall: 0, damage: 9, xp: 1, mass: 1, scale: 0.78 },
-  runner: { hp: 15, speed: 112, radius: 13, tall: 0, damage: 7, xp: 1, mass: 0.8, scale: 0.7 },
-  guard: { hp: 110, speed: 50, radius: 17, tall: 0, damage: 14, xp: 3, mass: 2, scale: 0.9 },
-  mage: { hp: 42, speed: 52, radius: 15, tall: 0, damage: 8, xp: 2, mass: 1, scale: 0.8 },
-  boss: { hp: 2000, speed: 44, radius: 42, tall: 90, damage: 22, xp: 60, mass: 60, scale: 2.7 },
+  walker: { rank: 'normal', hp: 22, speed: 62, radius: 15, tall: 0, damage: 9, xp: 1, mass: 1, scale: 0.78 },
+  runner: { rank: 'normal', hp: 15, speed: 112, radius: 13, tall: 0, damage: 7, xp: 1, mass: 0.8, scale: 0.7 },
+  guard: { rank: 'rare', hp: 110, speed: 50, radius: 17, tall: 0, damage: 14, xp: 3, mass: 2, scale: 0.9 },
+  mage: { rank: 'normal', hp: 42, speed: 52, radius: 15, tall: 0, damage: 8, xp: 2, mass: 1, scale: 0.8 },
+  boss: { rank: 'unique', hp: 2000, speed: 44, radius: 42, tall: 90, damage: 22, xp: 60, mass: 60, scale: 2.7 },
 };
 
 export const MAGE = { range: 300, cooldown: 3.4, windup: 0.7, bulletSpeed: 128 };

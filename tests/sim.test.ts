@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BOSS, DRAFT, EMPOWER, ENEMIES, INSPIRE, LINGER, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPAWN, SPELLBLADE, SUPPORT_IDS, UPGRADES, xpToNext, type SupportId, type UpgradeId } from '../src/config.ts';
-import { Game, mulberry32, type Damage, type Enemy, type Listener } from '../src/sim/game.ts';
-import { bladeShare, draftCards, fanAngles, knifeStats, noUpgrades, picksLeft, ringAngles, typeBonus } from '../src/sim/skill.ts';
+import { BOSS, DRAFT, EMPOWER, ENEMIES, FROSTBLINK, INSPIRE, LINGER, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPAWN, SPELLBLADE, SUPPORT_IDS, UPGRADES, xpToNext, type EnemyKind, type SupportId, type UpgradeId } from '../src/config.ts';
+import { Game, mulberry32, type Damage, type Enemy, type Ice, type Listener } from '../src/sim/game.ts';
+import { bladeShare, draftCards, fanAngles, frostCooldown, frostStats, knifeStats, noUpgrades, picksLeft, ringAngles, typeBonus } from '../src/sim/skill.ts';
+import { inZone } from '../src/sim/world.ts';
 
 const quiet = (over: Partial<Listener> = {}): Listener =>
   ({
     cast() {}, hit() {}, kill() {}, knifeGone() {}, gem() {}, level() {}, upgrade() {}, support() {}, intensity() {}, overload() {}, inspire() {}, hurt() {}, playerDead() {},
-    shoot() {}, rise() {}, bossRoar() {}, bossSlam() {}, bossPhase() {}, ...over,
+    blink() {}, freeze() {}, shoot() {}, rise() {}, bossRoar() {}, bossSlam() {}, bossPhase() {}, ...over,
   });
 
 /** Game đứng yên, không tự sinh quái, để đặt tình huống bằng tay. */
@@ -206,15 +207,17 @@ test('bốc thẻ: không trùng, nhiều nhất một thẻ độc nhất', () 
   assert.ok(seen.ring > 600 && seen.linger > 600);
 });
 
-const NORMAL = (Object.keys(UPGRADES) as UpgradeId[]).filter((id) => !UPGRADES[id].unique);
+const ALL = Object.keys(UPGRADES) as UpgradeId[];
+const NORMAL = ALL.filter((id) => !UPGRADES[id].unique && !UPGRADES[id].skill);
+const FROST = ALL.filter((id) => UPGRADES[id].needs === 'frostblink');
 
 test('nâng cấp thường tối đa 15 lần, đủ 15 thì thẻ đó không ra nữa', () => {
   const rand = mulberry32(5);
   for (const id of NORMAL) {
     assert.equal(UPGRADES[id].max, MAX_PICKS);
-    const almost = { ...noUpgrades(), [id]: 14 };
+    const almost = { ...noUpgrades(), frostblink: 1, [id]: 14 };
     assert.ok(Array.from({ length: 200 }, () => draftCards(almost, rand)).some((c) => c.includes(id)), `${id} lần thứ 15 vẫn ra`);
-    const full = { ...noUpgrades(), [id]: 15 };
+    const full = { ...noUpgrades(), frostblink: 1, [id]: 15 };
     for (let i = 0; i < 400; i++) assert.ok(!draftCards(full, rand).includes(id), `${id} đã đủ 15`);
   }
   assert.equal(MAX_PICKS, 15);
@@ -233,6 +236,7 @@ test('chơi tới khi nâng hết: không thẻ nào vượt mức, hết thẻ 
   for (const id of NORMAL) assert.equal(g.upgrades[id], 15);
   assert.equal(g.upgrades.ring, 1);
   assert.equal(g.upgrades.linger, 1);
+  assert.equal(g.upgrades.frostblink, 1);
   assert.equal(picksLeft(g.upgrades), 0);
   assert.equal(g.pending, 0);
   assert.equal(g.player.level, 401);
@@ -522,8 +526,12 @@ test('Empower: mọi nâng cấp thường +3 cấp, đủ 15 thì thành 18, th
   g.upgrades.haste = 4;
   g.setSupport('empower', true);
   assert.equal(EMPOWER.levels, 3);
-  assert.deepEqual(g.levels, { damage: 18, crit: 3, haste: 7, speed: 3, pierce: 3, knives: 3, ring: 0, linger: 0 });
-  assert.deepEqual(g.stats, knifeStats({ damage: 18, crit: 3, haste: 7, speed: 3, pierce: 3, knives: 3, ring: 0, linger: 0 }));
+  const want = {
+    damage: 18, crit: 3, haste: 7, speed: 3, pierce: 3, knives: 3, ring: 0, linger: 0,
+    frostblink: 0, frostDamage: 3, frostArea: 3, frostRecovery: 3, frostDistance: 3,
+  };
+  assert.deepEqual(g.levels, want);
+  assert.deepEqual(g.stats, knifeStats(want));
   g.setSupport('empower', false);
   assert.equal(g.levels.damage, 15);
 });
@@ -672,4 +680,231 @@ test('Spellblade chỉ dành cho chiêu đánh trúng, không cho diện rộng 
   near(bladeShare('hit', 0), 0.6);
   assert.equal(bladeShare('area', 5), 0);
   assert.equal(bladeShare('aura', 5), 0);
+});
+
+// --- Frostblink -----------------------------------------------------------------
+
+test('Frostblink: lần chọn đầu tiên luôn có thẻ này, chỉ nhận một lần', () => {
+  for (let seed = 0; seed < 300; seed++) {
+    const first = draftCards(noUpgrades(), mulberry32(seed), true);
+    assert.equal(first[0], 'frostblink');
+    assert.equal(first.length, DRAFT.cards);
+    assert.equal(new Set(first).size, DRAFT.cards);
+    assert.ok(!draftCards({ ...noUpgrades(), frostblink: 1 }, mulberry32(seed)).includes('frostblink'));
+  }
+  const g = new Game(quiet(), 3);
+  g.levelUp();
+  g.levelUp();
+  assert.ok(g.draft().includes('frostblink'));
+  g.choose('damage');
+  // Bỏ qua lần đầu thì vẫn còn gặp lại, nhưng không phải lần nào cũng có
+  const later = Array.from({ length: 200 }, () => g.draft().includes('frostblink')).filter(Boolean).length;
+  assert.ok(later > 20 && later < 180, String(later));
+});
+
+test('Frostblink: nâng cấp băng chỉ ra sau khi đã học kỹ năng', () => {
+  const rand = mulberry32(9);
+  const seen = new Set<UpgradeId>();
+  for (let i = 0; i < 500; i++) {
+    for (const id of draftCards(noUpgrades(), rand)) assert.ok(!FROST.includes(id), id);
+    for (const id of draftCards({ ...noUpgrades(), frostblink: 1 }, rand)) seen.add(id);
+  }
+  assert.equal(FROST.length, 4);
+  for (const id of FROST) assert.ok(seen.has(id), id);
+  assert.equal(frostStats({ ...noUpgrades(), frostDamage: 5 }), null);
+});
+
+interface BlinkRun {
+  g: Game;
+  blinks: { from: Ice; to: Ice; wait: number }[];
+  frozen: Map<number, number[]>;
+}
+
+/** Nhân vật chạy sang phải, không phóng dao, với quái đứng yên đặt sẵn. */
+function blinker(up: Partial<Record<UpgradeId, number>>, at: [EnemyKind, number, number][], hp = 1e9): BlinkRun {
+  const blinks: BlinkRun['blinks'] = [];
+  const frozen: BlinkRun['frozen'] = new Map();
+  const g: Game = arena({
+    blink: (from, to) => blinks.push({ from: { ...from }, to: { ...to }, wait: g.player.blinkCooldown }),
+    freeze: (e, d) => frozen.set(e.id, [...(frozen.get(e.id) ?? []), d]),
+  });
+  Object.assign(g.upgrades, { frostblink: 1, ...up });
+  g.player.cooldown = 1e9;
+  for (const [kind, x, y] of at) g.spawn(kind, x, y);
+  for (const e of g.enemies) Object.assign(e, { hp, maxHp: hp, speed: 0, mass: 1e9 });
+  g.move.x = 1;
+  return { g, blinks, frozen };
+}
+
+test('Frostblink: dịch chuyển theo hướng chạy, đánh quái và để lại băng ở cả hai đầu', () => {
+  const r = blinker({}, [['walker', -60, 0], ['walker', FROSTBLINK.distance, 75], ['walker', -300, 0]]);
+  r.g.update(DT);
+  assert.equal(r.blinks.length, 1);
+  const { from, to } = r.blinks[0];
+  assert.ok(Math.abs(to.x - from.x - FROSTBLINK.distance) < 1e-6 && Math.abs(to.y - from.y) < 1e-6);
+  assert.ok(Math.abs(r.g.player.x - to.x) < 1);
+  // Con gần điểm đi và con gần điểm đến dính đòn, con ở xa thì không
+  assert.deepEqual([...r.frozen.keys()].sort(), r.g.enemies.slice(0, 2).map((e) => e.id));
+  for (const [d] of r.frozen.values()) assert.ok(d >= FROSTBLINK.damage[0] && d <= FROSTBLINK.damage[1]);
+  assert.equal(r.g.ice.length, 2);
+  for (let i = 0; i < FROSTBLINK.life * 60 + 2; i++) r.g.update(DT);
+  assert.equal(r.g.ice.filter((z) => z.x === from.x).length, 0);
+});
+
+test('Frostblink: hồi chiêu 3 giây, quái đứng trong cả hai vùng chỉ dính một lần', () => {
+  const r = blinker({ frostArea: 20 }, [['walker', 75, 70]]);
+  assert.equal(FROSTBLINK.cooldown, 3);
+  r.g.update(DT);
+  const { from, to } = r.blinks[0];
+  assert.ok(inZone(from, r.g.enemies[0]) && inZone(to, r.g.enemies[0]));
+  assert.equal(r.frozen.get(r.g.enemies[0].id)!.length, 1);
+  assert.equal(r.blinks[0].wait, 3);
+  // Chạy vòng quanh con quái cho tới lần kế tiếp
+  let t = 0;
+  while (r.blinks.length < 2 && t < 10) {
+    const e = r.g.enemies[0];
+    e.x = r.g.player.x - 70;
+    e.y = r.g.player.y;
+    r.g.update(DT);
+    t += DT;
+  }
+  assert.ok(Math.abs(t - 3) < 0.05, String(t));
+});
+
+test('Frostblink: đứng yên, không có quái hoặc chưa học thì không dịch chuyển', () => {
+  const still = blinker({}, [['walker', 60, 0]]);
+  still.g.move.x = 0;
+  const empty = blinker({}, []);
+  const none = blinker({ frostblink: 0 }, [['walker', -60, 0]]);
+  for (const r of [still, empty, none]) {
+    for (let i = 0; i < 30; i++) r.g.update(DT);
+    assert.equal(r.blinks.length, 0);
+  }
+});
+
+test('Frostblink: hồi nhanh hơn theo quái thường, hiếm và boss trong vùng băng', () => {
+  const s = frostStats({ ...noUpgrades(), frostblink: 1, frostRecovery: 5 })!;
+  const { normal, rare, unique } = FROSTBLINK.recovery;
+  assert.ok(normal < rare && rare < unique);
+  assert.equal(frostCooldown(s, []), 3);
+  assert.ok(Math.abs(frostCooldown(s, ['normal', 'normal']) - 3 / (1 + 10 * normal)) < 1e-9);
+  assert.ok(Math.abs(frostCooldown(s, ['normal', 'rare', 'unique']) - 3 / (1 + 5 * (normal + rare + unique))) < 1e-9);
+  assert.equal(frostCooldown(s, Array(99).fill('unique')), FROSTBLINK.minCooldown);
+  // Chưa nâng thì quái đông cỡ nào cũng vẫn 3 giây
+  assert.equal(frostCooldown(frostStats({ ...noUpgrades(), frostblink: 1 })!, Array(99).fill('rare')), 3);
+
+  assert.deepEqual([ENEMIES.walker.rank, ENEMIES.guard.rank, ENEMIES.boss.rank], ['normal', 'rare', 'unique']);
+  const r = blinker({ frostRecovery: 5 }, [['walker', -60, 0], ['guard', -60, 40], ['walker', -400, 0]]);
+  r.g.update(DT);
+  assert.ok(Math.abs(r.blinks[0].wait - 3 / (1 + 5 * (normal + rare))) < 1e-9, String(r.blinks[0].wait));
+});
+
+test('Frostblink: nâng sát thương, độ rộng vùng băng và quãng dịch chuyển', () => {
+  const r = blinker({ frostDamage: 4, frostArea: 5, frostDistance: 5 }, [['walker', -60, 0]]);
+  r.g.update(DT);
+  const { from, to } = r.blinks[0];
+  assert.ok(Math.abs(to.x - from.x - FROSTBLINK.distance * 1.3) < 1e-6);
+  assert.ok(Math.abs(to.r - FROSTBLINK.radius * 1.3) < 1e-6);
+  const [d] = [...r.frozen.values()][0];
+  assert.ok(d >= FROSTBLINK.damage[0] * 2 && d <= FROSTBLINK.damage[1] * 2, String(d));
+});
+
+test('Frostblink: không đáp trúng quái, đạn hay chỗ boss sắp giáng kiếm', () => {
+  const D = FROSTBLINK.distance;
+  const landed = (set: (g: Game) => void) => {
+    const r = blinker({}, [['walker', -60, 0]]);
+    set(r.g);
+    r.g.update(DT);
+    return r;
+  };
+  const guardAt = (y: number) =>
+    landed((g) => {
+      g.spawn('guard', D, y);
+      Object.assign(g.enemies[1], { hp: 1e9, speed: 0, mass: 1e9 });
+    });
+  const aside = guardAt(-40);
+  const e = aside.g.enemies[1];
+  assert.equal(aside.blinks.length, 1);
+  assert.ok(Math.hypot(aside.blinks[0].to.x - e.x, aside.blinks[0].to.y - e.y) > e.radius + 30);
+  // Chắn ngay giữa đường, lệch bên nào cũng vướng: giữ chiêu lại
+  assert.equal(guardAt(0).blinks.length, 0);
+
+  const shot = landed((x) => x.shoot(D + 60, 0, Math.PI, 150, 'orb', false));
+  assert.ok(Math.hypot(shot.blinks[0].to.x - D, shot.blinks[0].to.y) > 15);
+
+  const slam = landed((x) => {
+    x.spawnBoss();
+    Object.assign(x.boss!, { rise: 0, x: D + 180, y: 0 });
+    Object.assign(x.bossMind, { attack: 'slam', t: 0.1, shots: 1, roared: true, slam: { x: D, y: 0, r: 118 } });
+  });
+  for (const b of slam.blinks) assert.ok(!inZone({ x: D, y: 0, r: 118 }, b.to));
+});
+
+test('Frostblink: quái vừa chết vì cú dịch chuyển không kịp đánh người chơi', () => {
+  let hurt = 0;
+  const r = blinker({}, [['walker', FROSTBLINK.distance, 0], ['runner', FROSTBLINK.distance + 5, 6]], 10);
+  r.g.on.hurt = () => hurt++;
+  for (let i = 0; i < 20; i++) r.g.update(DT);
+  assert.equal(r.g.kills, 2);
+  assert.equal(r.blinks[0].to.x, FROSTBLINK.distance + r.blinks[0].from.x);
+  assert.equal(hurt, 0);
+});
+
+test('Frostblink: luôn đáp trong màn hình dù nâng quãng dịch chuyển tối đa', () => {
+  for (const [x, y] of [[1, 0], [0, 1], [-0.7, 0.7], [0, -1]]) {
+    const r = blinker({ frostDistance: 20 }, [['walker', 40, 40]]);
+    Object.assign(r.g.view, { w: 263, h: 300 });
+    Object.assign(r.g.move, { x, y });
+    r.g.update(DT);
+    const { to } = r.blinks[0];
+    assert.ok(Math.abs(to.x) < 263 && Math.abs(to.y) < 300, `${to.x},${to.y}`);
+  }
+});
+
+test('Mặt đất đóng băng làm quái đi chậm lại, ra khỏi băng thì đi lại bình thường', () => {
+  const g = arena();
+  g.player.cooldown = 1e9;
+  g.spawn('walker', 400, 0);
+  const e = g.enemies[0];
+  e.speed = 60;
+  g.ice.push({ x: 400, y: 0, r: 100, age: 0 });
+  for (let i = 0; i < 60; i++) g.update(DT);
+  assert.ok(Math.abs(Math.hypot(e.vx, e.vy) - 60 * (1 - FROSTBLINK.slow)) < 1, String(e.vx));
+  for (let i = 0; i < 180; i++) g.update(DT);
+  assert.equal(g.ice.length, 0);
+  assert.ok(Math.abs(Math.hypot(e.vx, e.vy) - 60) < 1, String(e.vx));
+});
+
+test('Frostblink làm mất sạch Cường độ, và số đã mất được tính cho Overloaded Intensity', () => {
+  const r = blinker({}, [['walker', -60, 0]]);
+  r.g.setSupport('overload', true);
+  Object.assign(r.g.player, { intensity: 3, drain: 0.3, spilled: 4 });
+  r.g.update(DT);
+  assert.equal(r.blinks.length, 1);
+  assert.equal(r.g.player.intensity, 0);
+  assert.equal(r.g.player.drain, 0);
+  assert.equal(r.g.player.overload, 1);
+  assert.equal(r.g.player.spilled, 1);
+});
+
+test('Frostblink là sát thương phép diện rộng: hưởng Inspiration và Empower, không hưởng Spellblade', () => {
+  const u = { ...noUpgrades(), frostblink: 1, frostDamage: 4 };
+  near(frostStats(u, 0)!.damage, 2);
+  near(frostStats(u, INSPIRE.stacks)!.damage, 2 * 1.25);
+  assert.equal(bladeShare(FROSTBLINK.kind, INSPIRE.stacks), 0);
+
+  const r = blinker({ frostArea: 5 }, [['walker', -60, 0]]);
+  r.g.setSupport('spellblade', true);
+  r.g.setSupport('empower', true);
+  r.g.setSupport('inspire', true);
+  near(r.g.frost!.damage, 1 + EMPOWER.levels * UPGRADES.frostDamage.step);
+  near(r.g.frost!.radius, FROSTBLINK.radius * (1 + (5 + EMPOWER.levels) * UPGRADES.frostArea.step));
+  // Thẻ học kỹ năng không được cộng: chưa học thì Empower cũng không cho không
+  r.g.setUpgrade('frostblink', 0);
+  assert.equal(r.g.frost, null);
+  r.g.setUpgrade('frostblink', 1);
+  // Mỗi lần dịch chuyển cũng là một lần tung chiêu
+  const before = r.g.player.chants;
+  r.g.update(DT);
+  assert.equal(r.g.player.chants, before + 1);
 });

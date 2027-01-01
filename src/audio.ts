@@ -84,6 +84,17 @@ export class Sfx {
     this.tone('triangle', 1900 + Math.random() * 200, 900, 0.12, 0.045);
   }
 
+  /** Dịch chuyển băng: tiếng rít hụt hơi, tiếng nổ trầm rồi chuỗi leng keng của băng vỡ. */
+  blink(): void {
+    if (!this.ready('blink', 0.1)) return;
+    this.hiss('bandpass', 5200, 700, 1.1, 0.26, 0.42);
+    this.tone('sine', 190, 52, 0.26, 0.34, 0.03);
+    for (let i = 0; i < 5; i++) {
+      const f = 1900 + Math.random() * 2300;
+      this.tone('sine', f, f * 0.94, 0.16, 0.055, 0.04 + i * 0.035 + Math.random() * 0.015);
+    }
+  }
+
   hit(crit: boolean): void {
     if (!this.ready('hit', 0.028)) return;
     this.hiss('bandpass', 2600 + Math.random() * 900, 900, 2.4, 0.07, 0.3);
@@ -122,11 +133,11 @@ export class Sfx {
   }
 
   /** Chốt thẻ nâng cấp. Thẻ độc nhất ngân dài và dày hơn. */
-  pick(unique: boolean): void {
+  pick(rare: boolean): void {
     if (!this.ready('pick', 0.1)) return;
     this.tone('sine', 180, 90, 0.18, 0.35);
-    (unique ? [0, 5, 7, 12, 17, 19, 24] : [7, 12]).forEach((n, i) => this.tone('triangle', 392 * 2 ** (n / 12), 392 * 2 ** (n / 12), unique ? 0.7 : 0.26, 0.13, i * 0.05));
-    if (unique) this.hiss('bandpass', 900, 7000, 1.2, 0.8, 0.3);
+    (rare ? [0, 5, 7, 12, 17, 19, 24] : [7, 12]).forEach((n, i) => this.tone('triangle', 392 * 2 ** (n / 12), 392 * 2 ** (n / 12), rare ? 0.7 : 0.26, 0.13, i * 0.05));
+    if (rare) this.hiss('bandpass', 900, 7000, 1.2, 0.8, 0.3);
   }
 
   /** Cường độ của Pinpoint: tích thì cao dần, mất thì trầm xuống. */

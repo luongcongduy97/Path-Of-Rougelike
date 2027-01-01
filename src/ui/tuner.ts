@@ -28,8 +28,8 @@ export class Tuner {
     const name = (id: UpgradeId) => t.upgrades[id].name;
     $('tunerRows').replaceChildren(
       ...IDS.map((id) =>
-        UPGRADES[id].unique
-          ? this.toggle(id, 'unique', ICONS[id], name(id), () => game.upgrades[id] > 0, (on) => game.setUpgrade(id, on ? 1 : 0))
+        UPGRADES[id].max === 1
+          ? this.toggle(id, UPGRADES[id].skill ? 'skill' : 'unique', ICONS[id], name(id), () => game.upgrades[id] > 0, (on) => game.setUpgrade(id, on ? 1 : 0))
           : this.slider(id),
       ),
       ...SUPPORT_IDS.map((id) => this.toggle(id, id, SUPPORT_ICONS[id], t.supports[id].name, () => game.supports[id], (on) => game.setSupport(id, on))),
@@ -92,9 +92,16 @@ export class Tuner {
       return b;
     };
     const count = document.createElement('small');
-    el.append(value, step(-1), bar, step(1), count);
+    const less = step(-1);
+    const more = step(1);
+    el.append(value, less, bar, more, count);
+    const { needs } = UPGRADES[id];
     this.refresh.push(() => {
       const n = this.game.upgrades[id];
+      // Chưa bật kỹ năng thì nâng cấp của nó chưa có tác dụng
+      const off = needs !== undefined && this.game.upgrades[needs] === 0;
+      less.disabled = more.disabled = bar.disabled = off;
+      el.classList.toggle('off', off);
       bar.value = String(n);
       bar.style.setProperty('--fill', `${(n / UPGRADES[id].max) * 100}%`);
       value.textContent = t.upgrades[id].value(this.game.levels);

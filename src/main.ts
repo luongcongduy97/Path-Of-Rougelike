@@ -58,6 +58,8 @@ async function boot(): Promise<void> {
   const listener: Listener = {
     cast: (a, s) => (view.cast(a, s), sfx.cast(s.knives)),
     hit: (e, d, c, x, y, a) => (view.hit(e, d, c, x, y, a), sfx.hit(c)),
+    blink: (from, to) => (view.blink(from, to), sfx.blink()),
+    freeze: (e, d) => view.freeze(e, d),
     kill(e, a) {
       view.kill(e, a);
       if (e.kind !== 'boss') return sfx.kill();
@@ -72,10 +74,10 @@ async function boot(): Promise<void> {
     level: () => (view.level(), sfx.level(), hud.levelUp()),
     upgrade(id) {
       view.upgrade(id);
-      const unique = UPGRADES[id].unique === true;
-      sfx.pick(unique);
+      const rare = UPGRADES[id].max === 1;
+      sfx.pick(rare);
       hud.perks(game, id);
-      if (unique) hud.banner(t.upgrades[id].name, t.upgrades[id].effect);
+      if (rare) hud.banner(t.upgrades[id].name, t.upgrades[id].effect);
     },
     support(id) {
       freshGem = id;

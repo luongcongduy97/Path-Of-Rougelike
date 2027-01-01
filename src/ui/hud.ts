@@ -1,4 +1,4 @@
-import { EMPOWER, INSPIRE, OVERLOAD, PINPOINT, PLAYER, SKILL, UPGRADES, xpToNext, type SupportId, type UpgradeId } from '../config.ts';
+import { EMPOWER, FROSTBLINK, INSPIRE, OVERLOAD, PINPOINT, PLAYER, SKILL, UPGRADES, xpToNext, type SupportId, type UpgradeId } from '../config.ts';
 import { approach } from '../gfx/ease.ts';
 import type { Game } from '../sim/game.ts';
 import { ICONS, SUPPORT_ICONS } from './icons.ts';
@@ -56,6 +56,9 @@ export class Hud {
   /** Vạch đếm số lần tung chiêu dưới ô ngọc Inspiration; dãy chỉ số vẽ lại thì đổi theo. */
   private chantBar: HTMLElement | null = null;
   private chants = -1;
+  /** Lớp phủ quét quanh biểu tượng Frostblink trong lúc hồi chiêu. */
+  private dial: HTMLElement | null = null;
+  private dialShown = -1;
 
   constructor() {
     const perks = $('perks');
@@ -73,6 +76,11 @@ export class Hud {
     this.level.set(String(p.level));
     this.clock.set(clockText(g.time));
     this.kills.set(String(g.kills));
+    const wait = Math.ceil((p.blinkCooldown / p.blinkWait) * 48) / 48;
+    if (this.dial && wait !== this.dialShown) {
+      this.dialShown = wait;
+      this.dial.style.setProperty('--wait', String(wait));
+    }
 
     if (this.chantBar && p.chants !== this.chants) {
       this.chants = p.chants;
@@ -99,8 +107,8 @@ export class Hud {
     restart($('rank'), 'pulse');
   }
 
-  /** Dãy chỉ số kỹ năng dưới thanh máu, tính cả ngọc hỗ trợ. `fresh` là thứ vừa nhận. */
-  perks({ levels: u, stats: s, supports, player: p }: Game, fresh?: UpgradeId | SupportId): void {
+  /** Dãy chỉ số dưới thanh máu: Ethereal Knives, ngọc hỗ trợ nó, rồi tới Frostblink. `fresh` là thứ vừa nhận. */
+  perks({ levels: u, stats: s, frost, supports, player: p }: Game, fresh?: UpgradeId | SupportId): void {
     const plus = (x: number) => `${x < 0 ? '−' : '+'}${Math.round(Math.abs(x) * 100)}%`;
     const chips: [UpgradeId, string][] = [['knives', String(s.knives)]];
     if (u.damage || supports.pinpoint) chips.push(['damage', plus(s.damage - 1)]);
@@ -111,7 +119,8 @@ export class Hud {
     if (u.ring) chips.push(['ring', '']);
     if (u.linger) chips.push(['linger', '']);
     const pulse = (id: string) => (id === fresh ? 'pulse' : '');
-    const html = chips.map(([id, v]) => `<span class="${UPGRADES[id].unique ? 'unique' : ''} ${pulse(id)}">${ICONS[id]}${v}</span>`);
+    const chip = ([id, v]: [UpgradeId, string]) => `<span class="${UPGRADES[id].unique ? 'unique' : UPGRADES[id].skill ? 'skill' : ''} ${pulse(id)}">${ICONS[id]}${v}</span>`;
+    const html = chips.map(chip);
     const support = (id: SupportId, have: number, max: number, extra = '') => {
       const stacks = Array.from({ length: max }, (_, i) => `<i class="${i < have ? 'on' : ''}"></i>`);
       html.push(`<span class="support ${id} ${pulse(id)}">${SUPPORT_ICONS[id]}${stacks.join('')}${extra}</span>`);
@@ -122,9 +131,18 @@ export class Hud {
     if (supports.empower) support('empower', 0, 0, `+${EMPOWER.levels}`);
     if (supports.inspire) support('inspire', p.charges, INSPIRE.stacks, '<u></u>');
     if (supports.spellblade) support('spellblade', 0, 0, plus(s.blade));
+    if (frost) {
+      html.push(chip(['frostblink', '<i id="blinkDial"></i>']));
+      if (frost.damage > 1) html.push(chip(['frostDamage', plus(frost.damage - 1)]));
+      if (u.frostArea) html.push(chip(['frostArea', plus(frost.radius / FROSTBLINK.radius - 1)]));
+      if (u.frostRecovery) html.push(chip(['frostRecovery', String(u.frostRecovery)]));
+      if (u.frostDistance) html.push(chip(['frostDistance', plus(frost.distance / FROSTBLINK.distance - 1)]));
+    }
     $('perks').innerHTML = html.join('');
     this.chantBar = document.querySelector('#perks .inspire u');
     this.chants = -1;
+    this.dial = document.getElementById('blinkDial');
+    this.dialShown = -1;
   }
 
   banner(title: string, note = ''): void {

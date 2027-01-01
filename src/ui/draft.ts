@@ -50,13 +50,14 @@ export class Draft {
   private card(id: UpgradeId, i: number, { upgrades, levels, supports }: Game): HTMLElement {
     const text = t.upgrades[id];
     const el = document.createElement('button');
-    const { unique, max } = UPGRADES[id];
-    el.className = unique ? 'pick unique' : 'pick';
+    const { unique, skill, max } = UPGRADES[id];
+    const once = max === 1;
+    el.className = `pick${unique ? ' unique' : ''}${skill ? ' skill' : ''}`;
     el.style.setProperty('--i', String(i));
-    el.innerHTML = `${ICONS[id]}<b></b><span></span><em></em><kbd>${i + 1}</kbd>${unique ? '' : `<small>${upgrades[id]}/${max}${supports.empower ? `<i>+${EMPOWER.levels}</i>` : ''}</small>`}`;
+    el.innerHTML = `${ICONS[id]}<b></b><span></span><em></em><kbd>${i + 1}</kbd>${once ? '' : `<small>${upgrades[id]}/${max}${supports.empower ? `<i>+${EMPOWER.levels}</i>` : ''}</small>`}`;
     el.querySelector('b')!.textContent = text.name;
     el.querySelector('span')!.textContent = text.effect;
-    el.querySelector('em')!.textContent = unique ? t.unique : `${text.value(levels)} → ${text.value({ ...levels, [id]: levels[id] + 1 })}`;
+    el.querySelector('em')!.textContent = unique ? t.unique : skill ? t.newSkill : `${text.value(levels)} → ${text.value({ ...levels, [id]: levels[id] + 1 })}`;
     el.onclick = () => this.pick(i);
     return el;
   }

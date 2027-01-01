@@ -3,7 +3,7 @@ import type { Game } from '../sim/game.ts';
 import type { FxArt } from './art-fx.ts';
 import type { HeroArt } from './art-hero.ts';
 import type { Sprite } from './atlas.ts';
-import { joint, xf, type Batch, type Xf } from './batch.ts';
+import { joint, xf, type Batch, type Sink, type Xf } from './batch.ts';
 import { approach, clamp01, lerp, outCubic, smoothstep, turnWidth } from './ease.ts';
 
 export const HERO_SCALE = 0.74;
@@ -35,6 +35,16 @@ class Chain {
     for (let i = 0; i < this.n; i++) {
       this.x[i] = this.px[i] = ax;
       this.y[i] = this.py[i] = ay + i * this.seg;
+    }
+  }
+
+  /** Dời cả dây theo cú dịch chuyển, để tóc không bị kéo dài qua màn hình. */
+  shift(dx: number, dy: number): void {
+    for (let i = 0; i < this.n; i++) {
+      this.x[i] += dx;
+      this.px[i] += dx;
+      this.y[i] += dy;
+      this.py[i] += dy;
     }
   }
 
@@ -226,11 +236,14 @@ export class HeroRig {
     const flip = turnWidth(this.turn);
     const squash = 1 + (Math.abs(s) - 0.5) * 0.035 * run + breathe * 0.006;
     const rot = -1.42 * fall;
-    const S = HERO_SCALE;
+    // Vừa dịch chuyển tới thì người vươn cao rồi co lại dần
+    const arrive = Math.exp(-p.sinceBlink * 13);
+    const S = HERO_SCALE * (1 - arrive * 0.16);
+    const tall = HERO_SCALE * (1 + arrive * 0.24);
     R.a = Math.cos(rot) * S * flip;
     R.b = Math.sin(rot) * S;
-    R.c = -Math.sin(rot) * S * flip;
-    R.d = Math.cos(rot) * S;
+    R.c = -Math.sin(rot) * tall * flip;
+    R.d = Math.cos(rot) * tall;
     R.x = p.x + fall * 14 * this.face;
     R.y = p.y - fall * 3;
 
@@ -280,7 +293,7 @@ export class HeroRig {
   draw(b: Batch, g: Game): void {
     const p = g.player;
     const blinkA = p.invulnerable > 0 && !p.dead ? 0.72 + 0.28 * Math.cos(p.invulnerable * 34) : 1;
-    const flash = p.dead ? 0 : smoothstep(PLAYER.invulnerable - 0.14, PLAYER.invulnerable, p.invulnerable);
+    const flash = p.dead ? 0 : Math.max(smoothstep(PLAYER.invulnerable - 0.14, PLAYER.invulnerable, p.invulnerable), 1 - smoothstep(0, 0.2, p.sinceBlink));
     const group = (parts: Part[], shade: number) => {
       b.tint(1, 1, 1, blinkA);
       b.flash = 0;
@@ -315,6 +328,23 @@ export class HeroRig {
     b.draw(this.art.eyes, this.eyes);
     group(this.near, 1);
     b.reset();
+  }
+
+  /** Gửi tư thế của khung hình trước tới `sink`, gồm cả tóc. */
+  snapshot(sink: Sink): void {
+    const m = xf();
+    const { x, y, n } = this.hair;
+    for (let i = 0; i < n; i++) {
+      m.a = m.d = (5.4 - i * 0.4) / 8;
+      m.x = x[i];
+      m.y = y[i];
+      sink.draw(this.fx.disc, m);
+    }
+    for (const q of [...this.far, ...this.body, ...this.near]) sink.draw(q.s, q.m);
+  }
+
+  shift(dx: number, dy: number): void {
+    for (const q of [this.hair, ...this.sash]) q.shift(dx, dy);
   }
 
   /** Vị trí đầu vuốt gần và vuốt xa, để vệt sáng bám theo tay. */

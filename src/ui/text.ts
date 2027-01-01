@@ -1,4 +1,4 @@
-import { CRIT_POWER, EMPOWER, INSPIRE, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPELLBLADE, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
+import { CRIT_POWER, EMPOWER, FROSTBLINK, INSPIRE, MAX_PICKS, OVERLOAD, PINPOINT, SKILL, SPELLBLADE, UPGRADES, type SupportId, type UpgradeId } from '../config.ts';
 import { knifeStats, type Upgrades } from '../sim/skill.ts';
 
 // Mọi chữ hiện ra trên màn hình nằm ở đây.
@@ -37,6 +37,7 @@ interface Strings {
   draftTitle: (level: number) => string;
   draftHint: string;
   unique: string;
+  newSkill: string;
   upgrades: Record<UpgradeId, UpgradeText>;
   supports: Record<SupportId, SupportText>;
   bossRise: string;
@@ -76,6 +77,9 @@ const crit = (u: Upgrades) => `${Math.round(knifeStats(u).critChance * 100)}% ×
 /** Tên loại sát thương của chiêu, ghép vào giữa câu. */
 const viType = { physical: 'sát thương vật lý', spell: 'sát thương phép' }[SKILL.type];
 const enType = { physical: 'physical damage', spell: 'spell damage' }[SKILL.type];
+const gain = (id: UpgradeId) => (u: Upgrades) => percent(u[id] * UPGRADES[id].step);
+/** Mức hồi chiêu nhanh hơn cho mỗi con quái, lần lượt theo bậc: thường, hiếm, độc nhất. */
+const ranks = (times: number) => Object.values(FROSTBLINK.recovery).map((x) => Math.round(x * times * 100));
 
 const vi: Strings = {
   num: vi1,
@@ -90,8 +94,9 @@ const vi: Strings = {
   xp: (a, b) => `Kinh nghiệm ${a}/${b}`,
   fps: (n) => `${n} hình/giây`,
   draftTitle: (n) => `Lên cấp ${n}`,
-  draftHint: `Chọn một nâng cấp cho Phi Đao Hư Ảo (${viType})`,
+  draftHint: 'Chọn một nâng cấp',
   unique: 'Độc nhất',
+  newSkill: 'Kỹ năng mới',
   upgrades: {
     damage: { name: 'Sát thương', effect: `${percent(UPGRADES.damage.step)} ${viType} mỗi dao`, value: (u) => percent(u.damage * UPGRADES.damage.step) },
     crit: { name: 'Chí mạng', effect: `${percent(UPGRADES.crit.step)} tỉ lệ, ${percent(CRIT_POWER)} sát thương chí mạng`, value: (u) => crit(u).replace('.', ',') },
@@ -101,6 +106,19 @@ const vi: Strings = {
     knives: { name: 'Thêm dao', effect: 'Phóng thêm 1 dao mỗi lượt', value: (u) => `${knifeStats(u).knives} dao` },
     ring: { name: 'Vòng Lưỡi Đao', effect: 'Dao phóng ra theo hình tròn, thay cho hình nón', value: (u) => (u.ring ? 'hình tròn' : 'hình nón') },
     linger: { name: 'Lưỡi Đao Lưu Lại', effect: 'Dao nằm lại nơi trúng địch hoặc nơi xa nhất nó bay tới', value: () => '' },
+    frostblink: {
+      name: 'Dịch Chuyển Băng Giá',
+      effect: `Cứ ${FROSTBLINK.cooldown} giây, dịch chuyển theo hướng đang chạy. Gây sát thương và đóng băng mặt đất ở cả hai đầu`,
+      value: () => '',
+    },
+    frostDamage: { name: 'Sát thương băng', effect: `${percent(UPGRADES.frostDamage.step)} sát thương mỗi lần dịch chuyển`, value: gain('frostDamage') },
+    frostArea: { name: 'Mở rộng vùng băng', effect: `${percent(UPGRADES.frostArea.step)} độ rộng của cả hai vùng băng`, value: gain('frostArea') },
+    frostRecovery: {
+      name: 'Hồi dịch chuyển',
+      effect: `Hồi nhanh hơn theo quái trong vùng băng: ${ranks(1)[0]}% mỗi quái thường, ${ranks(1)[1]}% mỗi quái hiếm, ${ranks(1)[2]}% nếu có trùm`,
+      value: (u) => `${ranks(u.frostRecovery).join('/')}%`,
+    },
+    frostDistance: { name: 'Dịch chuyển xa hơn', effect: `${percent(UPGRADES.frostDistance.step)} quãng dịch chuyển`, value: gain('frostDistance') },
   },
   supports: {
     pinpoint: {
@@ -109,14 +127,14 @@ const vi: Strings = {
       rules: [
         `Hỗ trợ Phi Đao Hư Ảo: thêm ${PINPOINT.knives} dao, mỗi dao giảm ${share(PINPOINT.less)} sát thương.`,
         `Phóng dao khi đứng yên tích 1 tầng Cường độ, tối đa ${PINPOINT.stacks}. Mỗi tầng bớt 1 dao và tăng ${share(PINPOINT.more)} sát thương mỗi dao.`,
-        `Cứ di chuyển ${vi1(PINPOINT.decay)} giây thì mất 1 tầng.`,
+        `Cứ di chuyển ${vi1(PINPOINT.decay)} giây thì mất 1 tầng. Dịch Chuyển Băng Giá làm mất sạch.`,
       ],
     },
     overload: {
       name: 'Ngọc Cường Độ Quá Tải',
       short: 'Mất Cường độ khi di chuyển thì tăng chí mạng',
       rules: [
-        `Cứ mất đủ ${OVERLOAD.every} tầng Cường độ do di chuyển thì nhận 1 tầng Quá tải, tối đa ${OVERLOAD.stacks}.`,
+        `Cứ mất đủ ${OVERLOAD.every} tầng Cường độ do di chuyển hoặc dịch chuyển thì nhận 1 tầng Quá tải, tối đa ${OVERLOAD.stacks}.`,
         `Mỗi tầng: +${vi1(OVERLOAD.crit * 100)}% tỉ lệ chí mạng, ${percent(OVERLOAD.power)} sát thương chí mạng. Đủ ${OVERLOAD.stacks} tầng: +${vi1(OVERLOAD.crit * OVERLOAD.stacks * 100)}% và ${percent(OVERLOAD.power * OVERLOAD.stacks)}.`,
         `Kéo dài ${OVERLOAD.life} giây, nhận thêm tầng thì tính lại từ đầu.`,
       ],
@@ -125,7 +143,7 @@ const vi: Strings = {
       name: 'Ngọc Cường Hoá',
       short: `Mọi nâng cấp thường tăng thêm ${EMPOWER.levels} cấp`,
       rules: [
-        `Mọi nâng cấp thường của Phi Đao Hư Ảo tăng thêm ${EMPOWER.levels} cấp, kể cả nâng cấp chưa chọn lần nào.`,
+        `Mọi nâng cấp thường của mọi kỹ năng tăng thêm ${EMPOWER.levels} cấp, kể cả nâng cấp chưa chọn lần nào.`,
         `Cộng ở ngoài giới hạn ${MAX_PICKS} lần chọn: nâng cấp đã đủ ${MAX_PICKS} sẽ thành cấp ${MAX_PICKS + EMPOWER.levels}.`,
       ],
     },
@@ -137,6 +155,7 @@ const vi: Strings = {
         `Cứ tung chiêu ${INSPIRE.every} lần thì nhận 1 tầng Cảm hứng, tối đa ${INSPIRE.stacks}. Cứ ${INSPIRE.decay} giây thì mất 1 tầng, dù có tung chiêu hay không.`,
         `Mỗi tầng: ${percent(INSPIRE.crit)} tỉ lệ chí mạng, ${percent(INSPIRE.spell)} sát thương phép. Đủ ${INSPIRE.stacks} tầng: ${percent(INSPIRE.crit * INSPIRE.stacks)} và ${percent(INSPIRE.spell * INSPIRE.stacks)}.`,
         ...(SKILL.type === 'spell' ? [] : [`Phi Đao Hư Ảo gây ${viType}, chỉ hưởng phần sát thương phép khi có Ngọc Kiếm Phép.`]),
+        'Dịch Chuyển Băng Giá gây sát thương phép nên được hưởng, và mỗi lần dịch chuyển cũng là một lần tung chiêu.',
       ],
     },
     spellblade: {
@@ -190,8 +209,9 @@ const en: Strings = {
   xp: (a, b) => `Experience ${a}/${b}`,
   fps: (n) => `${n} FPS`,
   draftTitle: (n) => `Level ${n}`,
-  draftHint: `Choose an upgrade for Ethereal Knives (${enType})`,
+  draftHint: 'Choose an upgrade',
   unique: 'Unique',
+  newSkill: 'New skill',
   upgrades: {
     damage: { name: 'Damage', effect: `${percent(UPGRADES.damage.step)} ${enType} per knife`, value: (u) => percent(u.damage * UPGRADES.damage.step) },
     crit: { name: 'Critical Strike', effect: `${percent(UPGRADES.crit.step)} chance, ${percent(CRIT_POWER)} critical damage`, value: crit },
@@ -201,6 +221,19 @@ const en: Strings = {
     knives: { name: 'Extra Projectile', effect: 'Throw 1 additional projectile', value: (u) => String(knifeStats(u).knives) },
     ring: { name: 'Ring of Blades', effect: 'Ethereal Knives fires projectiles in a circle instead of a cone', value: (u) => (u.ring ? 'circle' : 'cone') },
     linger: { name: 'Lingering Blades', effect: 'Knives stay where they hit an enemy, or at the farthest point they reach', value: () => '' },
+    frostblink: {
+      name: 'Frostblink',
+      effect: `Every ${FROSTBLINK.cooldown} seconds, teleport the way you are running. Damages enemies and leaves chilled ground at both ends`,
+      value: () => '',
+    },
+    frostDamage: { name: 'Cold Damage', effect: `${percent(UPGRADES.frostDamage.step)} damage per blink`, value: gain('frostDamage') },
+    frostArea: { name: 'Frost Area', effect: `${percent(UPGRADES.frostArea.step)} width of both chilled areas`, value: gain('frostArea') },
+    frostRecovery: {
+      name: 'Blink Recovery',
+      effect: `Recovers faster per enemy in the chilled areas: ${ranks(1)[0]}% per normal, ${ranks(1)[1]}% per rare, ${ranks(1)[2]}% per unique`,
+      value: (u) => `${ranks(u.frostRecovery).join('/')}%`,
+    },
+    frostDistance: { name: 'Blink Distance', effect: `${percent(UPGRADES.frostDistance.step)} teleport distance`, value: gain('frostDistance') },
   },
   supports: {
     pinpoint: {
@@ -209,14 +242,14 @@ const en: Strings = {
       rules: [
         `Supports Ethereal Knives: +${PINPOINT.knives} projectiles, each deals ${share(PINPOINT.less)} less damage.`,
         `Casting while stationary grants 1 Intensity, up to ${PINPOINT.stacks}. Each Intensity: 1 fewer projectile, ${share(PINPOINT.more)} more damage per projectile.`,
-        `Lose 1 Intensity for every ${PINPOINT.decay} seconds of movement.`,
+        `Lose 1 Intensity for every ${PINPOINT.decay} seconds of movement. Frostblink removes all Intensity.`,
       ],
     },
     overload: {
       name: 'Overloaded Intensity',
       short: 'Losing Intensity while moving boosts critical strikes',
       rules: [
-        `Every ${OVERLOAD.every} Intensity lost by moving grants 1 Overloaded Intensity, up to ${OVERLOAD.stacks}.`,
+        `Every ${OVERLOAD.every} Intensity lost by moving or blinking grants 1 Overloaded Intensity, up to ${OVERLOAD.stacks}.`,
         `Each stack: +${en1(OVERLOAD.crit * 100)}% critical strike chance, ${percent(OVERLOAD.power)} critical damage. At ${OVERLOAD.stacks} stacks: +${en1(OVERLOAD.crit * OVERLOAD.stacks * 100)}% and ${percent(OVERLOAD.power * OVERLOAD.stacks)}.`,
         `Lasts ${OVERLOAD.life} seconds. Gaining another stack restarts the timer.`,
       ],
@@ -225,7 +258,7 @@ const en: Strings = {
       name: 'Empower',
       short: `+${EMPOWER.levels} levels to every regular upgrade`,
       rules: [
-        `+${EMPOWER.levels} levels to every regular Ethereal Knives upgrade, even ones you have never picked.`,
+        `+${EMPOWER.levels} levels to every regular upgrade of every skill, even ones you have never picked.`,
         `Goes beyond the limit of ${MAX_PICKS} picks: an upgrade at ${MAX_PICKS} works as level ${MAX_PICKS + EMPOWER.levels}.`,
       ],
     },
@@ -237,6 +270,7 @@ const en: Strings = {
         `Every ${INSPIRE.every} casts grant 1 Inspiration Charge, up to ${INSPIRE.stacks}. Lose 1 charge every ${INSPIRE.decay} seconds, whether you cast or not.`,
         `Each charge: ${percent(INSPIRE.crit)} critical strike chance, ${percent(INSPIRE.spell)} spell damage. At ${INSPIRE.stacks} charges: ${percent(INSPIRE.crit * INSPIRE.stacks)} and ${percent(INSPIRE.spell * INSPIRE.stacks)}.`,
         ...(SKILL.type === 'spell' ? [] : [`Ethereal Knives deals ${enType}, so the spell damage only applies to it with Spellblade.`]),
+        'Frostblink deals spell damage, so it benefits, and each blink counts as a cast.',
       ],
     },
     spellblade: {

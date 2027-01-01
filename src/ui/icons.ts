@@ -5,6 +5,14 @@ const blade = (x: number, y: number, turn: number, size = 1) =>
   '<path d="M0-17 3.8 0 0 5-3.8 0z" fill="#c4f5ff"/><path d="M0-17V5L-3.8 0z" fill="#6fcbe6" stroke="none"/>' +
   '<path d="M-1.7 6h3.4v7.5h-3.4z" fill="#8a5a2c"/><path d="M-5.4 3.6h10.8l-1.2 3h-8.4z" fill="#e9b95a"/></g>';
 
+const crystal = (x: number, y: number, turn: number, size = 1) =>
+  `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size})" stroke="#12445c" stroke-width="${1.4 / size}" stroke-linejoin="round">` +
+  '<path d="M0-16 6-6 5 11-5 11-6-6z" fill="#8fdcf3"/><path d="M0-16-6-6-5 11-1.4 11-1.6-5z" fill="#e2fbff" stroke="none"/>' +
+  '<path d="M0-16 6-6 5 11 2.4 11 2-5z" fill="#4fb3d6" stroke="none"/><path d="M0-16 6-6 5 11-5 11-6-6z" fill="none"/></g>';
+
+const ice = (x: number, y: number, rx: number) =>
+  `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${rx * 0.5}" fill="#3d93b3" stroke="#d6f6ff" stroke-width="1.8"/>`;
+
 const svg = (body: string) => `<svg viewBox="0 0 48 48" aria-hidden="true">${body}</svg>`;
 
 const bone = (x: number) =>
@@ -64,6 +72,23 @@ export const ICONS: Record<UpgradeId, string> = {
       '<g fill="#0d181a"><ellipse cx="11" cy="37" rx="4" ry="1.6"/><ellipse cx="24" cy="40" rx="4.5" ry="1.8"/><ellipse cx="37" cy="37" rx="4" ry="1.6"/></g>' +
       `<g clip-path="polygon(0 0,48px 0,48px 37px,0 37px)">${blade(12.5, 27, 192, 0.82)}${blade(35.5, 27, 168, 0.82)}</g>` +
       `<g clip-path="polygon(0 0,48px 0,48px 40px,0 40px)">${blade(24, 26, 180, 1.05)}</g>`,
+  ),
+  frostblink: svg(
+    ice(12, 38, 10.5) + ice(35, 38, 12) +
+      `<g opacity=".55">${crystal(12, 29, 0, 0.62)}</g>${crystal(29, 27, -14, 0.8)}${crystal(41, 28, 16, 0.72)}${crystal(35, 25, 0, 1.08)}` +
+      '<path d="M8 15C13 5 20 3 27 6" fill="none" stroke="#e9b95a" stroke-width="3.2" stroke-linecap="round"/><path d="M24.5 11.5 34 9.5 27.5 1.5z" fill="#e9b95a" stroke="#6b4312" stroke-width="1" stroke-linejoin="round"/>',
+  ),
+  frostDamage: svg(`<polygon points="${star}" fill="#d2293f" stroke="#4d0d1b" stroke-width="1.5" stroke-linejoin="round"/>${crystal(24, 25.5, 24, 1.12)}`),
+  frostArea: svg(
+    `${ice(24, 27, 15)}${crystal(24, 20, 0, 0.9)}` +
+      '<g fill="#e9b95a" stroke="#6b4312" stroke-width="1" stroke-linejoin="round"><path d="M1 27l7-6v12z"/><path d="M47 27l-7-6v12z"/><path d="M24 46l-6-7h12z"/></g>',
+  ),
+  frostRecovery: svg(
+    '<path d="M41 24a17 17 0 1 1-6-13" fill="none" stroke="#9cecff" stroke-width="3.5" stroke-linecap="round"/><path d="M28.5 11.5 40 14.5 38 3z" fill="#9cecff" stroke="#12445c" stroke-width="1" stroke-linejoin="round"/>' + bone(24),
+  ),
+  frostDistance: svg(
+    `${ice(9, 36, 7)}${ice(37, 36, 9.5)}${crystal(37, 25, 0, 0.95)}` +
+      '<path d="M4 20h15" stroke="#e9b95a" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="5 5.5"/><path d="M19 13l9.5 7-9.5 7z" fill="#e9b95a" stroke="#6b4312" stroke-width="1" stroke-linejoin="round"/>',
   ),
   ring: svg(
     '<circle cx="24" cy="24" r="8" fill="none" stroke="#e9b95a" stroke-width="2.5"/>' +
