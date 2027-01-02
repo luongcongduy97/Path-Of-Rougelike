@@ -51,7 +51,7 @@ body.solo #panel { display: none; }
 #slotIcon { width: 58px; height: 58px; margin: 0 auto 6px; padding: 5px; background: #0a0a0a; border: 2px solid #6d5937; transition: border-color .12s; }
 #slot.busy #slotIcon { border-color: #e6d3a3; }
 #slot.empty #slotIcon svg { opacity: .35; filter: grayscale(1); }
-kbd { font: 400 14px "Alegreya Sans"; color: #dcd8ce; text-shadow: 0 1px 3px #000; }
+#slotKey { font-size: 14px; color: #dcd8ce; text-shadow: 0 1px 3px #000; }
 #toast { position: absolute; left: 50%; bottom: 168px; translate: -50% 0; font: 700 20px var(--sc); color: #9dbcf5; text-shadow: 0 1px 4px #000; opacity: 0; transition: opacity .2s; }
 #toast.on { opacity: 1; }
 

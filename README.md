@@ -22,8 +22,8 @@ Trình duyệt tự mở. Nếu không, vào http://localhost:5173. Tắt bằng
 
 ## Điều khiển
 
-- **Đi:** chuột trái, hoặc WASD.
-- **Ethereal Knives:** giữ chuột phải hoặc Q, dao bay về phía con trỏ.
+- **Đi:** WASD, hoặc chuột trái.
+- **Ethereal Knives:** nhân vật tự phóng vào quái gần nhất mỗi khi đứng yên. Muốn tự ngắm thì giữ chuột phải hoặc Q. Tắt tự đánh trong bảng bên phải.
 - **Tạm dừng:** Esc. **Ẩn hiện bảng:** Tab.
 
 Nguồn dữ liệu, công thức và những số còn đặt tạm nằm trong [DESIGN.md](DESIGN.md).

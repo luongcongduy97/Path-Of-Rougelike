@@ -41,6 +41,7 @@ export class Hud {
     this.globe(this.mana, p.mana, c.mana);
     this.slot.classList.toggle('empty', !g.setup.freeMana && p.mana < skill.mana);
     this.slot.classList.toggle('busy', p.cast !== null);
+    this.text($('slotKey'), g.setup.autoCast ? 'Tự đánh' : 'Chuột phải / Q');
 
     this.plate.hidden = !target;
     if (target) {

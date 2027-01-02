@@ -1,4 +1,4 @@
-/** Điều khiển như Path of Exile: chuột trái để đi, giữ chuột phải hoặc Q để dùng kỹ năng, WASD cũng đi được. */
+/** WASD hoặc chuột trái để đi. Giữ chuột phải hoặc Q để tự tay phóng về phía con trỏ thay cho tự đánh. */
 export class Input {
   /** Vị trí con trỏ trong màn chơi, tính bằng điểm ảnh CSS. */
   px = 0;

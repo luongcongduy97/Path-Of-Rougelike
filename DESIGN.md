@@ -22,6 +22,7 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 | 6 | Dữ liệu ngọc Ethereal Knives theo ảnh chủ dự án đưa | Xong |
 | 7 | Một nhân vật đã gắn ngọc này | Xong |
 | 8 | Một loại quái để thử | Xong |
+| 9 | Nhân vật tự đánh, người chơi không cần bấm nút đánh, vì chủ yếu để thử build | Xong |
 
 **Ethereal Knives trong ảnh:** Spell, Projectile, Physical. Level 1–20, 5–20 Mana, Cast Time 0,60 giây, Critical Strike Chance 10%, Effectiveness of Added Damage 210–250%. Yêu cầu Level 1–70, 0–98 Dex, 0–68 Int. Deals (7–1104) to (11–1656) Physical Damage, Fires (10–15) Projectiles. Chất lượng 1–20% cho 1–20% more Projectile Speed.
 
@@ -43,7 +44,9 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 
 ## 3. Đang có gì
 
-**Điều khiển:** chuột trái để đi (giữ hoặc bấm một điểm), WASD cũng được. Giữ chuột phải hoặc Q để phóng dao về phía con trỏ. Esc tạm dừng, Tab ẩn hiện bảng bên phải.
+**Điều khiển:** WASD hoặc chuột trái để đi (giữ hoặc bấm một điểm). Esc tạm dừng, Tab ẩn hiện bảng bên phải.
+
+**Tự đánh:** đứng yên thì tự phóng vào con gần nhất nằm trong tầm bay trung bình của dao. Niệm phép phải đứng yên như trong game, nên đang đi thì không đánh; nếu để đánh trước thì hễ có quái gần là không chạy được nữa. Muốn đi giữa lúc niệm thì niệm xong lượt đó mới đi. Tắt được trong bảng. Giữ chuột phải hoặc Q thì vẫn tự tay phóng về phía con trỏ.
 
 **Nhân vật:** Shadow, vì là lớp được tặng Ethereal Knives ở nhiệm vụ đầu. Str 14, Dex 23, Int 23.
 
@@ -63,7 +66,7 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 - Né tránh dùng bộ đếm entropy chung cho mọi quái, gieo lại sau 3,33 giây không bị đánh. Đòn chí mạng phải qua thêm một lần kiểm tra chính xác.
 - DPS trong bảng = sát thương trung bình một dao (tính cả chí mạng) × số lượt niệm mỗi giây, chưa trừ giáp.
 
-**Bảng bên phải:** ngọc trình bày như trong game theo đúng cấp đang chọn; kéo được cấp ngọc, chất lượng, cấp nhân vật, cấp quái, số quái; bật tắt bất tử và không tốn năng lượng. Lần chỉnh gần nhất được trình duyệt nhớ lại.
+**Bảng bên phải:** ngọc trình bày như trong game theo đúng cấp đang chọn; kéo được cấp ngọc, chất lượng, cấp nhân vật, cấp quái, số quái; bật tắt tự đánh, bất tử và không tốn năng lượng. Lần chỉnh gần nhất được trình duyệt nhớ lại.
 
 **Góc trên bên trái:** DPS đo được trong 5 giây gần nhất (tổng lên mọi mục tiêu), số quái đã hạ, và từng bước tính của cú trúng gần nhất.
 
@@ -115,10 +118,11 @@ TypeScript, three.js, Vite. `npm start` để chạy, `npm test` kiểm tra lu�
 
 ## 7. Tình trạng
 
-24 test đều đạt, trong đó có đối chiếu DPS đo trong ván với DPS tính ra (lệch dưới 5% sau 300 giây). Đã chạy trong trình duyệt ở cỡ 1600 × 900: đi, niệm, giữ cả hai nút chuột, tạm dừng, chết và hồi sinh, ẩn bảng, đổi mọi thanh kéo.
+29 test đều đạt, trong đó có đối chiếu DPS đo trong ván với DPS tính ra (lệch dưới 5% sau 300 giây). Đã chạy trong trình duyệt ở cỡ 1600 × 900: đi, tự đánh, tự tay niệm, giữ cả hai nút chuột, tạm dừng, chết và hồi sinh, ẩn bảng, đổi mọi thanh kéo.
 
 Chưa kiểm tra: so trực tiếp với game thật, FPS trên máy có GPU, âm thanh.
 
 ## 8. Nhật ký
 
+- **02/01/2027:** Nhân vật tự đánh khi đứng yên, theo yêu cầu chủ dự án.
 - **02/01/2027:** Làm lại từ đầu thành công cụ thử build Path of Exile. Bước 1: Ethereal Knives cấp 1–20, nhân vật Shadow, quái Restless Skeleton cấp 1–100.

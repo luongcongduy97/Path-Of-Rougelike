@@ -19,7 +19,7 @@ function seeded(seed = 1): () => number {
 
 /** Ván chỉ có những con quái do test đặt vào. */
 function arena(setup: Partial<Setup> = {}, on = {}, random = seeded()): Game {
-  return new Game({ ...DEFAULT_SETUP, monsterCount: 0, ...setup }, on, random);
+  return new Game({ ...DEFAULT_SETUP, monsterCount: 0, autoCast: false, ...setup }, on, random);
 }
 
 function run(g: Game, seconds: number, fps = 60): void {
@@ -139,6 +139,58 @@ test('bấm chuột thì đi tới đúng điểm đó rồi dừng', () => {
   run(g, 1);
   assert.ok(Math.hypot(g.player.x - 20, g.player.y + 15) < 0.31);
   assert.equal(g.goal, null);
+});
+
+// --- Tự đánh ---------------------------------------------------------------------
+
+test('tự phóng vào con gần nhất trong tầm, không cần bấm gì', () => {
+  const g = arena({ autoCast: true, monsterLevel: 50, immortal: true, freeMana: true });
+  g.addMonster(0, 25, 0);
+  g.addMonster(-15, 0, 0);
+  g.update(1 / 60);
+  assert.ok(g.player.cast);
+  assert.ok(Math.abs(Math.abs(g.player.aim) - Math.PI) < 0.1, 'nhắm con bên trái, gần hơn');
+  run(g, 6);
+  assert.ok(g.player.casts >= 9);
+});
+
+test('quái ngoài tầm dao hoặc đang trồi lên thì chưa đánh, không phí năng lượng', () => {
+  const g = arena({ autoCast: true });
+  g.addMonster(60, 0, 0);
+  g.addMonster(5, 0, 5);
+  run(g, 0.5);
+  assert.equal(g.player.cast, null);
+  assert.equal(g.player.mana, g.character.mana);
+});
+
+test('đang đi thì không tự đánh, dừng lại là đánh', () => {
+  const g = arena({ autoCast: true, immortal: true });
+  g.addMonster(10, 0, 0);
+  g.steer.x = -1;
+  run(g, 0.5);
+  assert.equal(g.player.casts, 0);
+  assert.ok(g.player.x < -18);
+  g.steer.x = 0;
+  run(g, 0.35);
+  assert.equal(g.player.casts, 1);
+});
+
+test('hết năng lượng khi tự đánh thì lặng lẽ chờ hồi, không báo liên tục', () => {
+  let empty = 0;
+  const g = arena({ autoCast: true, monsterLevel: 50, immortal: true }, { noMana: () => empty++ });
+  g.addMonster(8, 0, 0);
+  run(g, 20);
+  assert.equal(empty, 0);
+  assert.ok(g.player.casts >= 11 && g.player.casts <= 15);
+});
+
+test('bấm tới chỗ bị quái chặn thì bỏ cuộc và quay lại đánh', () => {
+  const g = arena({ autoCast: true, monsterLevel: 90, immortal: true, freeMana: true });
+  for (let i = -6; i <= 6; i++) g.addMonster(7, i * 3, 0);
+  g.goal = { x: 60, y: 0 };
+  run(g, 4);
+  assert.equal(g.goal, null);
+  assert.ok(g.player.casts > 2);
 });
 
 // --- Dao -------------------------------------------------------------------------

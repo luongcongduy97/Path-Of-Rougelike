@@ -13,7 +13,7 @@ export const num = (v: number) => whole.format(v);
 const percent = (v: number) => `${fine.format(v * 100)}%`;
 
 type Level = 'gemLevel' | 'quality' | 'characterLevel' | 'monsterLevel' | 'monsterCount';
-type Toggle = 'immortal' | 'freeMana';
+type Toggle = 'autoCast' | 'immortal' | 'freeMana';
 
 /** Bảng bên phải: xem ngọc, nhân vật, quái và chỉnh cấp của từng thứ. */
 export class Panel {
@@ -39,6 +39,7 @@ export class Panel {
         <h2>${SHADOW.name}</h2>
         ${slider('characterLevel', 'Cấp nhân vật', 1, CHARACTER.maxLevel)}
         <dl data-box="character"></dl>
+        ${toggle('autoCast', 'Tự đánh khi đứng yên')}
         ${toggle('immortal', 'Bất tử')}
         ${toggle('freeMana', 'Không tốn năng lượng')}
       </section>

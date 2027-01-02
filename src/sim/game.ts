@@ -16,11 +16,13 @@ export interface Setup {
   monsterLevel: number;
   /** Số quái luôn có trên sân. */
   monsterCount: number;
+  /** Đứng yên thì tự phóng vào con quái gần nhất trong tầm dao. */
+  autoCast: boolean;
   immortal: boolean;
   freeMana: boolean;
 }
 
-export const DEFAULT_SETUP: Setup = { characterLevel: 1, gemLevel: 1, quality: 0, monsterLevel: 1, monsterCount: 6, immortal: false, freeMana: false };
+export const DEFAULT_SETUP: Setup = { characterLevel: 1, gemLevel: 1, quality: 0, monsterLevel: 1, monsterCount: 6, autoCast: true, immortal: false, freeMana: false };
 
 export interface Point {
   x: number;
@@ -120,6 +122,8 @@ export class Game {
   private readonly entropy: Entropy;
   private spawnWait = 0;
   private sinceNoMana = 9;
+  /** Số giây bị chặn đường liên tục khi đang đi tới điểm đã bấm. */
+  private stuck = 0;
 
   constructor(setup: Setup, on: Partial<Listener> = {}, random: () => number = Math.random) {
     this.on = on;
@@ -194,7 +198,7 @@ export class Game {
     const { castTime } = this.skill;
     let left = dt;
     while (left > 1e-9) {
-      if (!p.cast && !(this.casting && this.startCast())) break;
+      if (!p.cast && !this.decideCast()) break;
       const c = p.cast!;
       const step = Math.min(left, castTime - c.t);
       c.t += step;
@@ -205,18 +209,37 @@ export class Game {
     if (left > 1e-9) this.walk(left);
   }
 
-  private startCast(): boolean {
+  /** Giữ nút thì phóng về phía con trỏ. Không thì tự đánh, nhưng chỉ khi người chơi không muốn đi. */
+  private decideCast(): boolean {
+    if (this.casting) return this.startCast(this.aimAt, true);
+    if (!this.setup.autoCast || this.steer.x || this.steer.y || this.goal) return false;
+    const target = this.nearest(this.skill.range);
+    return target !== null && this.startCast(target, false);
+  }
+
+  private nearest(within: number): Monster | null {
+    let best: Monster | null = null;
+    for (const m of this.monsters) {
+      const d = Math.hypot(m.x - this.player.x, m.y - this.player.y);
+      if (m.rise > 0 || d > within) continue;
+      within = d;
+      best = m;
+    }
+    return best;
+  }
+
+  private startCast(at: Point, manual: boolean): boolean {
     const p = this.player;
     const free = this.setup.freeMana;
     if (!free && p.mana < this.skill.mana) {
-      if (this.sinceNoMana > 1) {
+      if (manual && this.sinceNoMana > 1) {
         this.sinceNoMana = 0;
         this.on.noMana?.();
       }
       return false;
     }
     if (!free) p.mana -= this.skill.mana;
-    p.aim = Math.atan2(this.aimAt.y - p.y, this.aimAt.x - p.x);
+    p.aim = Math.atan2(at.y - p.y, at.x - p.x);
     p.cast = { t: 0, angle: p.aim, crit: this.random() * 100 < this.skill.critChance, launched: false };
     this.goal = null;
     this.on.cast?.();
@@ -257,6 +280,7 @@ export class Game {
     } else return;
     const d = Math.hypot(x, y);
     const step = Math.min(most, this.character.moveSpeed * dt);
+    const from = { x: p.x, y: p.y };
     p.x += (x / d) * step;
     p.y += (y / d) * step;
     p.vx = (x / d) * this.character.moveSpeed;
@@ -271,6 +295,10 @@ export class Game {
       p.x = m.x + (dx / gap) * min;
       p.y = m.y + (dy / gap) * min;
     }
+    // Bị quái chặn không tới được điểm đã bấm thì thôi đi nữa, để còn đứng lại đánh
+    const moved = Math.hypot(p.x - from.x, p.y - from.y);
+    this.stuck = this.goal && moved < step * 0.3 ? this.stuck + dt : 0;
+    if (this.stuck > 0.25) this.goal = null;
   }
 
   // --- Dao ---------------------------------------------------------------------
