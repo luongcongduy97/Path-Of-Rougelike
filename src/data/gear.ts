@@ -38,13 +38,11 @@ export interface Enchant {
   mods: Partial<Mods>;
 }
 
-const MERCILESS = 'Merciless Labyrinth';
 const ETERNAL = 'Eternal Labyrinth';
 
+/** Enchant nào có nhiều bậc thì chỉ giữ bậc cao nhất: bỏ 25% increased Damage và 20% increased Projectile Speed. */
 export const ENCHANTS: Enchant[] = [
-  { id: 'damage1', text: '25% increased Ethereal Knives Damage', level: 66, labyrinth: MERCILESS, lastVersion: '3.22', mods: { damage: 25 } },
   { id: 'damage2', text: '40% increased Ethereal Knives Damage', level: 75, labyrinth: ETERNAL, lastVersion: '3.22', mods: { damage: 40 } },
-  { id: 'speed1', text: '20% increased Ethereal Knives Projectile Speed', level: 66, labyrinth: MERCILESS, lastVersion: '3.22', mods: { projectileSpeed: 20 } },
   { id: 'speed2', text: '30% increased Ethereal Knives Projectile Speed', level: 75, labyrinth: ETERNAL, lastVersion: '3.22', mods: { projectileSpeed: 30 } },
   { id: 'circle', text: 'Ethereal Knives fires Projectiles in a circle', level: 75, labyrinth: ETERNAL, lastVersion: '3.22', mods: { circle: true } },
   { id: 'pierce', text: 'Ethereal Knives Pierces an additional Target', level: 75, labyrinth: ETERNAL, lastVersion: '3.19', mods: { pierce: 1 } },

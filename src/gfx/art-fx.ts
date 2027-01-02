@@ -1,11 +1,10 @@
-import { dot, fill, halo, line, over, ramp, type Atlas, type Sprite } from './atlas.ts';
+import { dot, fill, halo, over, type Atlas, type Sprite } from './atlas.ts';
 
 export interface FxArt {
   disc: Sprite;
   glow: Sprite;
   spark: Sprite;
   slash: Sprite;
-  knife: Sprite;
   trail: Sprite;
   puff: Sprite;
   chip: Sprite;
@@ -43,15 +42,6 @@ export function drawFxArt(at: Atlas): FxArt {
         c.fill();
       }
     }),
-    knife: at.add([-16, -7, 24, 7], 5, (c) => {
-      fill(c, 'M-3,-3.3 C6,-4.2 15,-3.4 23,0 C15,2.6 6,3.4 -3,3Z', ramp(c, 0, -4, 0, 4, '#ffffff', '#c9f7ff', '#5cc7e6'));
-      line(c, 'M-2,0.2 L17,0', '#3a9fc4', 0.8);
-      line(c, 'M-2,-2.4 C6,-3 13,-2.6 19,-0.9', '#ffffff', 0.9);
-      fill(c, 'M-4.6,-5.6 C-2.4,-4 -2.4,4 -4.6,5.6 L-6.6,4 C-5.6,2 -5.6,-2 -6.6,-4Z', '#eaffff');
-      fill(c, 'M-14,-1.7 L-5.6,-1.8 L-5.6,1.8 L-14,1.7Z', '#4aa9cc');
-      line(c, 'M-13,-0.6 L-6.4,-0.6', '#d6fbff', 0.8);
-      dot(c, -14, 0, 1.9, 1.9, '#eaffff');
-    }, { outline: 0.9, outlineColor: '#12445c' }),
     trail: at.add([-100, -7, 2, 7], 2, (c) => {
       const g = c.createLinearGradient(-100, 0, 0, 0);
       g.addColorStop(0, 'rgba(255,255,255,0)');

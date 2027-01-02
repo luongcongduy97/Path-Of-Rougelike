@@ -1,14 +1,15 @@
 import * as THREE from 'three';
-import { ETHEREAL_KNIVES } from '../data/ethereal-knives.ts';
 import { RESTLESS_SKELETON } from '../data/restless-skeleton.ts';
+import type { SkinId } from '../data/skins.ts';
 import { UNVERIFIED } from '../data/unverified.ts';
 import { RISE_TIME, type Game, type Listener, type Monster, type Point } from '../sim/game.ts';
 import type { Hit } from '../sim/stats.ts';
 import { drawBoneArt, type BoneArt } from './art-bones.ts';
 import { drawFxArt, type FxArt } from './art-fx.ts';
 import { drawHeroArt } from './art-hero.ts';
+import { drawKnifeArt, type KnifeLook } from './art-knives.ts';
 import { Atlas } from './atlas.ts';
-import { Batch } from './batch.ts';
+import { Batch, xf } from './batch.ts';
 import { approach, clamp01, outBack, smoothstep } from './ease.ts';
 import { Fx } from './fx.ts';
 import { Ground, Vignette } from './ground.ts';
@@ -32,6 +33,8 @@ export class View implements Partial<Listener> {
   pixelRatio = 1;
   /** Con quái đang được trỏ chuột vào. */
   hovered: Monster | null = null;
+  /** Hình của dao. Chỉ để nhìn, không ảnh hưởng luật chơi. */
+  skin: SkinId = 'standard';
 
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.OrthographicCamera();
@@ -40,8 +43,10 @@ export class View implements Partial<Listener> {
   private readonly vignette = new Vignette();
   private readonly art: FxArt;
   private readonly bones: BoneArt;
+  private readonly knives: Record<SkinId, KnifeLook>;
   private readonly hero: HeroRig;
   private readonly fx: Fx;
+  private readonly m = xf();
   private readonly looks = new WeakMap<Monster, Look>();
   private readonly heroPose: HeroPose = { x: 0, y: 0, vx: 0, vy: 0, topSpeed: 1, aim: 0, aiming: false, release: Infinity, sinceCast: 9, castTime: 1, casts: 0, sinceHurt: 9, dead: false };
 
@@ -64,6 +69,7 @@ export class View implements Partial<Listener> {
     const hero = drawHeroArt(atlas);
     this.bones = drawBoneArt(atlas);
     this.art = drawFxArt(atlas);
+    this.knives = drawKnifeArt(atlas);
     atlas.pack();
     const aniso = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
     const tex = new THREE.CanvasTexture(atlas.canvas);
@@ -110,20 +116,21 @@ export class View implements Partial<Listener> {
     const p = this.g.player;
     const a = toAngle(angle);
     const flip = p.casts % 2 ? 1 : -1;
-    this.fx.slash(a, flip, 0.8);
-    this.fx.slash(a, -flip, 0.6);
-    this.fx.flare(toX(p.x) + Math.cos(a) * 16, toY(p.y) - HERO_CHEST + Math.sin(a) * 16, 1.3, 0.16, [0.4, 0.85, 1]);
+    const { cast, flash } = this.knives[this.skin];
+    this.fx.slash(a, flip, 0.8, cast);
+    this.fx.slash(a, -flip, 0.6, cast);
+    this.fx.flare(toX(p.x) + Math.cos(a) * 16, toY(p.y) - HERO_CHEST + Math.sin(a) * 16, flash, 0.16, cast);
   }
 
   hit(m: Monster, hit: Hit, angle: number): void {
-    this.fx.impact(toX(m.x), toY(m.y) - FLY, toAngle(angle), hit.crit);
+    this.fx.impact(toX(m.x), toY(m.y) - FLY, toAngle(angle), hit.crit, this.knives[this.skin].spark);
     this.fx.number(hit.final, toX(m.x), toY(m.y) - HEAD, hit.crit);
   }
 
   kill(m: Monster, angle: number): void {
     const a = toAngle(angle);
     this.fx.shatter((sink) => drawBones(sink, this.bones, this.bonePose(m), this.t), toY(m.y), a, 190, 1.35);
-    this.fx.killBurst(toX(m.x), toY(m.y), 26, a, 1);
+    this.fx.killBurst(toX(m.x), toY(m.y), 26, a, 1, this.knives[this.skin].spark);
   }
 
   hurt(): void {
@@ -211,7 +218,8 @@ export class View implements Partial<Listener> {
 
     // Dao hắt sáng xuống đất
     b.glow = 1;
-    b.tint(0.12, 0.42, 0.55, 0.45);
+    const { halo } = this.knives[this.skin];
+    b.tint(...halo.color, halo.alpha * 0.55);
     for (const k of g.knives) b.put(art.glow, toX(k.x), toY(k.y), 0, 0.7, 0.36);
     b.reset();
 
@@ -257,21 +265,38 @@ export class View implements Partial<Listener> {
   }
 
   private drawKnives(): void {
-    const { art, batch: b } = this;
+    const { art, batch: b, m } = this;
+    const { sprite, size, spin, trail, halo } = this.knives[this.skin];
     for (const k of this.g.knives) {
       const grow = outBack(clamp01(k.age / 0.07));
       const fade = smoothstep(0, 0.06, k.left);
       const x = toX(k.x);
       const y = toY(k.y) - FLY;
       const a = toAngle(k.angle);
+      // Vệt kéo ngược về phía người phóng, dài theo quãng đường đã bay
+      const flown = k.speed * k.age * UNIT * Math.hypot(Math.cos(k.angle), Math.sin(k.angle) / SQUASH);
+      b.glow = trail.dark ? 0 : 1;
+      b.tint(...trail.color, trail.alpha * fade);
+      b.put(art.trail, x, y, a, (flown * trail.reach) / 100, trail.width);
       b.glow = 1;
-      b.tint(0.3, 0.82, 1, 0.75 * fade);
-      b.put(art.trail, x, y, a, 0.5 * clamp01(k.age / (ETHEREAL_KNIVES.projectileLife * 0.6)), 0.62);
-      b.tint(0.35, 0.85, 1, 0.5 * fade);
-      b.put(art.glow, x, y, a, 0.6 * grow, 0.38 * grow);
+      b.tint(...halo.color, halo.alpha * fade);
+      b.put(art.glow, x, y, a, halo.size * grow, halo.size * (spin ? 0.8 : 0.6) * grow);
       b.glow = 0;
       b.tint(1, 1, 1, fade);
-      b.put(art.knife, x, y, a, 0.62 * grow);
+      if (!spin) {
+        b.put(sprite, x, y, a, size * grow);
+        continue;
+      }
+      // Đĩa xoay nằm ngang trên mặt đất nên bị ép dẹt theo góc nhìn
+      const r = k.angle + k.age * spin;
+      const s = size * grow;
+      m.a = Math.cos(r) * s;
+      m.b = (Math.sin(r) * s) / SQUASH;
+      m.c = -Math.sin(r) * s;
+      m.d = (Math.cos(r) * s) / SQUASH;
+      m.x = x;
+      m.y = y;
+      b.draw(sprite, m);
     }
     b.reset();
   }

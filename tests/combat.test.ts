@@ -342,9 +342,9 @@ test('increased của đồ cộng dồn rồi mới nhân, chất lượng nhâ
 test('mỗi enchant chỉ làm đúng việc ghi trên đó', () => {
   const none = gearMods(false, '');
   const want: Record<string, object> = {
-    damage1: { damage: 25 }, damage2: { damage: 40 }, speed1: { projectileSpeed: 20 }, speed2: { projectileSpeed: 30 }, circle: { circle: true }, pierce: { pierce: 1 },
+    damage2: { damage: 40 }, speed2: { projectileSpeed: 30 }, circle: { circle: true }, pierce: { pierce: 1 },
   };
-  assert.equal(ENCHANTS.length, 6);
+  assert.equal(ENCHANTS.length, 4, 'mỗi loại chỉ giữ bậc cao nhất');
   for (const e of ENCHANTS) assert.deepEqual(gearMods(false, e.id), { ...none, ...want[e.id] });
   assert.deepEqual(gearMods(false, 'không có thật'), none);
   assert.deepEqual(gearMods(true, ''), { ...none, damage: 15, circle: true });

@@ -1,4 +1,5 @@
 import type { FxArt } from './art-fx.ts';
+import type { Rgb } from './art-knives.ts';
 import type { Sprite } from './atlas.ts';
 import { xf, type Batch, type Sink, type Xf } from './batch.ts';
 import { clamp01, lerp, outBack, outCubic, smoothstep } from './ease.ts';
@@ -52,6 +53,7 @@ interface Debris {
 }
 
 interface Slash {
+  color: Rgb;
   angle: number;
   age: number;
   flip: number;
@@ -98,8 +100,8 @@ export class Fx {
     });
   }
 
-  slash(angle: number, flip: number, size: number): void {
-    this.slashes.push({ angle, age: 0, flip, size });
+  slash(angle: number, flip: number, size: number, color: Rgb): void {
+    this.slashes.push({ color, angle, age: 0, flip, size });
   }
 
   number(value: number, x: number, y: number, crit: boolean): void {
@@ -107,9 +109,9 @@ export class Fx {
     this.nums.push({ text: String(value), x: x + rnd(-7, 7), y, vx: rnd(-14, 14), age: 0, crit });
   }
 
-  impact(x: number, y: number, angle: number, crit: boolean): void {
+  impact(x: number, y: number, angle: number, crit: boolean, [r, g, b]: Rgb): void {
     const { glow, spark } = this.art;
-    this.add(glow, x, y, 0.16, { size0: crit ? 1.7 : 1.15, size1: 0.3, r: 0.6, g: 0.95, b: 1, glow: 1 });
+    this.add(glow, x, y, 0.16, { size0: crit ? 1.7 : 1.15, size1: 0.3, r, g, b, glow: 1 });
     // Chí mạng: tia chéo màu vàng, cùng màu với số sát thương chí mạng
     if (crit) for (const a of [angle + 0.75, angle - 0.75]) this.add(spark, x, y, 0.22, { rot: a, size0: 3, size1: 0.3, r: 1, g: 0.82, b: 0.32, glow: 1 });
     const n = crit ? 11 : 6;
@@ -118,12 +120,12 @@ export class Fx {
       const v = rnd(180, crit ? 620 : 440);
       this.add(spark, x, y, rnd(0.16, 0.34), {
         vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 7, rot: a, streak: 1,
-        size0: rnd(0.6, 1.1), size1: 0, r: 0.75, g: 0.98, b: 1, glow: 1,
+        size0: rnd(0.6, 1.1), size1: 0, r, g, b, glow: 1,
       });
     }
   }
 
-  dust(x: number, y: number, n: number, speed: number, size: number, tone: [number, number, number] = [0.72, 0.74, 0.66]): void {
+  dust(x: number, y: number, n: number, speed: number, size: number, tone: Rgb = [0.72, 0.74, 0.66]): void {
     for (let i = 0; i < n; i++) {
       const a = rnd(0, TAU);
       const v = rnd(0.25, 1) * speed;
@@ -169,12 +171,12 @@ export class Fx {
     });
   }
 
-  killBurst(x: number, y: number, h: number, angle: number, scale: number): void {
+  killBurst(x: number, y: number, h: number, angle: number, scale: number, [r, g, b]: Rgb): void {
     this.dust(x, y - h * 0.5, 4, 90 * scale, 0.9 * scale, [0.9, 0.87, 0.76]);
     // Chớp hình sao tại điểm vỡ
-    this.add(this.art.glow, x, y - h, 0.2, { size0: 1.5 * scale, size1: 0.2, r: 0.75, g: 0.95, b: 1, glow: 1 });
+    this.add(this.art.glow, x, y - h, 0.2, { size0: 1.5 * scale, size1: 0.2, r, g, b, glow: 1 });
     for (const a of [angle, angle + Math.PI / 2])
-      this.add(this.art.spark, x, y - h, 0.18, { rot: a, size0: 2.6 * scale, size1: 0.2, r: 0.9, g: 1, b: 1, glow: 1 });
+      this.add(this.art.spark, x, y - h, 0.18, { rot: a, size0: 2.6 * scale, size1: 0.2, r, g, b, glow: 1 });
     for (let i = 0; i < 5; i++) {
       const a = angle + rnd(-1, 1);
       const v = rnd(90, 300) * scale;
@@ -185,16 +187,8 @@ export class Fx {
     }
   }
 
-  flare(x: number, y: number, size: number, life: number, color: [number, number, number]): void {
+  flare(x: number, y: number, size: number, life: number, color: Rgb): void {
     this.add(this.art.glow, x, y, life, { size0: size, size1: size * 0.2, r: color[0], g: color[1], b: color[2], glow: 1 });
-  }
-
-  knifeFade(x: number, y: number, angle: number): void {
-    for (let i = 0; i < 3; i++) {
-      const a = angle + rnd(-0.5, 0.5);
-      const v = rnd(60, 200);
-      this.add(this.art.spark, x, y, rnd(0.18, 0.32), { vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 5, rot: a, streak: 1, size0: 0.6, size1: 0, r: 0.5, g: 0.9, b: 1, glow: 1 });
-    }
   }
 
   update(dt: number): void {
@@ -287,9 +281,9 @@ export class Fx {
       const a = (1 - t) ** 1.6;
       const rot = s.angle + s.flip * lerp(-1.05, 0.35, k);
       const size = s.size * lerp(0.75, 1.3, k);
-      b.tint(0.35, 0.85, 1, a * 0.75);
+      b.tint(...s.color, a * 0.75);
       b.put(this.art.slash, x, y, rot, size * 1.08, size * s.flip * 1.08);
-      b.tint(0.95, 1, 1, a);
+      b.tint(...(s.color.map((v) => 0.55 + v * 0.45) as Rgb), a);
       b.put(this.art.slash, x, y, rot, size, size * s.flip * 0.92);
     }
     b.reset();

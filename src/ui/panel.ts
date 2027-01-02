@@ -2,6 +2,7 @@ import { SHADOW } from '../data/character.ts';
 import { ETHEREAL_KNIVES } from '../data/ethereal-knives.ts';
 import { ENCHANTS, RING_OF_BLADES } from '../data/gear.ts';
 import { MONSTER, RESTLESS_SKELETON } from '../data/restless-skeleton.ts';
+import { SKINS, type SkinId } from '../data/skins.ts';
 import { armourReduction, hitChance } from '../sim/formulas.ts';
 import type { Game, Setup } from '../sim/game.ts';
 import { unmet } from '../sim/stats.ts';
@@ -23,7 +24,7 @@ export class Panel {
   private readonly game: Game;
   private readonly onChange: () => void;
 
-  constructor(root: HTMLElement, game: Game, onChange: () => void) {
+  constructor(root: HTMLElement, game: Game, skin: SkinId, onSkin: (id: SkinId) => void, onChange: () => void) {
     this.root = root;
     this.game = game;
     this.onChange = onChange;
@@ -33,6 +34,10 @@ export class Panel {
     root.innerHTML = `
       <section>
         <article class="gem" data-box="gem"></article>
+        <label class="pick"><span>Skin</span>
+          <select id="skin">${SKINS.map((s) => `<option value="${s.id}">${s.name}</option>`).join('')}</select>
+        </label>
+        <p class="hint" data-box="skin"></p>
         <dl data-box="skill"></dl>
       </section>
       <section>
@@ -60,7 +65,7 @@ export class Panel {
         ${slider('monsterCount', 'Số quái trên sân', 0, 60)}
         <dl data-box="monster"></dl>
       </section>`;
-    for (const el of root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')) {
+    for (const el of root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-key]')) {
       const key = el.dataset.key as keyof Setup;
       const box = el instanceof HTMLInputElement && el.type === 'checkbox' ? el : null;
       if (box) box.checked = game.setup[key] as boolean;
@@ -71,6 +76,14 @@ export class Panel {
         this.onChange();
       });
     }
+    const pick = root.querySelector<HTMLSelectElement>('#skin')!;
+    const about = () => (this.box('skin').textContent = SKINS.find((s) => s.id === pick.value)?.about ?? '');
+    pick.value = skin;
+    about();
+    pick.addEventListener('input', () => {
+      about();
+      onSkin(pick.value as SkinId);
+    });
     this.fill();
   }
 

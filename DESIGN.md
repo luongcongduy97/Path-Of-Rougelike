@@ -27,6 +27,8 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 | 11 | Ring of Blades và các enchant mũ cho Ethereal Knives, theo bảng poewiki chủ dự án gửi | Xong |
 | 12 | Đồ không còn kiếm được ở giải mới vẫn cho vào đầy đủ, theo phiên bản mới nhất mà chúng từng tồn tại, vì chỉ để thử | Áp dụng cho mọi món |
 | 13 | Chỉ số có khoảng thì luôn lấy mức cao nhất, không cần thanh điều chỉnh. Ví dụ ngọc luôn cấp 20, chất lượng luôn 20% | Áp dụng cho mọi chỉ số của build |
+| 14 | Các lựa chọn trùng chỉ số thì chỉ giữ bậc cao nhất, bỏ bậc thấp hơn | Áp dụng cho mọi món |
+| 15 | Thêm các skin của ngọc Ethereal Knives: Ethereal Stars, Ebony, Sawblade, Illusionist | Xong |
 
 **Ethereal Knives trong ảnh:** Spell, Projectile, Physical. Level 1–20, 5–20 Mana, Cast Time 0,60 giây, Critical Strike Chance 10%, Effectiveness of Added Damage 210–250%. Yêu cầu Level 1–70, 0–98 Dex, 0–68 Int. Deals (7–1104) to (11–1656) Physical Damage, Fires (10–15) Projectiles. Chất lượng 1–20% cho 1–20% more Projectile Speed.
 
@@ -71,11 +73,13 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 **Đồ cho Ethereal Knives** (`src/data/gear.ts`), bật tắt trong bảng bên phải:
 
 - Ring of Blades: 15% increased Global Physical Damage (trong game gieo từ 10 tới 15), phóng dao thành vòng tròn. Trong game cần 40 Dexterity trong vùng ảnh hưởng; chưa có cây nội tại nên coi như đã đủ.
-- Enchant mũ, chọn một trong sáu: 25% hoặc 40% increased Damage, 20% hoặc 30% increased Projectile Speed, phóng thành vòng tròn, xuyên thêm 1 mục tiêu. Bản cuối còn kiếm được: 3.19 với enchant xuyên, 3.22 với các enchant còn lại.
+- Enchant mũ, chọn một trong bốn: 40% increased Damage, 30% increased Projectile Speed, phóng thành vòng tròn, xuyên thêm 1 mục tiêu. Hai bậc thấp hơn (25% Damage, 20% Projectile Speed) đã bỏ theo yêu cầu 14. Bản cuối còn kiếm được: 3.19 với enchant xuyên, 3.22 với các enchant còn lại.
 - increased của các món cộng dồn rồi mới nhân. "more" của chất lượng nhân riêng.
 - Vòng tròn: số dao giữ nguyên, chia đều 360°, con đầu bay về phía đang ngắm.
 - Xuyên: trúng xong bay tiếp, mỗi mục tiêu vẫn chỉ trúng một dao mỗi lượt.
 - Hai mod Crucible "requires 1/2 fewer Projectiles Fired to leave each Lingering Blade" không đưa vào bảng: Ethereal Knives thường không còn để lại Lingering Blade, chỉ bản Ethereal Knives of Lingering Blades mới có. Khi nào làm ngọc đó thì thêm.
+
+**Skin** (`src/data/skins.ts`, hình ở `src/gfx/art-knives.ts`): chọn ngay dưới bảng ngọc, chỉ đổi hình và màu, không đổi chỉ số hay luật. Đủ 4 skin game từng bán. Hình mặc định vẽ theo ảnh chụp trong game: lưỡi đen, một cạnh trắng, một cạnh vàng lục, vệt xanh lục. Ethereal Stars và Sawblade là đĩa xoay nằm ngang. Mọi hình đều tự vẽ phỏng theo ảnh, không dùng tệp của game.
 
 **Restless Skeleton:** máu 90%, giáp +25%, sát thương 160% ±30% so với quái gốc cùng cấp. Chí mạng 5%, gấp 1,3. Mỗi đòn 0,975 giây, tầm 4–11 đơn vị. Từ cấp 66 máu nhân thêm hệ số bản đồ. Trồi lên quanh người chơi cho đủ số đã đặt.
 
@@ -118,7 +122,7 @@ TypeScript, three.js, Vite. `npm start` để chạy, `npm test` kiểm tra lu�
 | Tệp | Việc |
 | --- | --- |
 | `src/data/` | Dữ liệu Path of Exile, mỗi số kèm nguồn. `unverified.ts` là những số đặt tạm |
-| `src/data/gear.ts` | Đồ tác động tới Ethereal Knives |
+| `src/data/gear.ts`, `skins.ts` | Đồ tác động tới Ethereal Knives, tên các skin |
 | `src/sim/formulas.ts` | Công thức giáp, đánh trúng, entropy |
 | `src/sim/stats.ts` | Ra chỉ số cuối của nhân vật, kỹ năng, quái; tính một cú đánh |
 | `src/sim/game.ts` | Ván chơi: đi, niệm, dao, quái, đo DPS |
@@ -146,6 +150,7 @@ Chưa kiểm tra: so trực tiếp với game thật, FPS trên máy có GPU, â
 
 ## 8. Nhật ký
 
+- **02/01/2027:** Thêm 4 skin cho Ethereal Knives và vẽ lại hình mặc định theo ảnh trong game. Bỏ hai enchant bậc thấp.
 - **02/01/2027:** Mọi chỉ số của build luôn ở mức cao nhất, bỏ thanh kéo cấp ngọc, chất lượng, cấp nhân vật và chỉ số Ring of Blades. Chốt quy ước giữ đủ đồ không còn kiếm được.
 - **02/01/2027:** Thêm Ring of Blades và sáu enchant mũ, dao biết xuyên và phóng vòng tròn.
 - **02/01/2027:** Đo cung dao từ ảnh chụp trong game: 85°, mỗi dao lệch hướng ngẫu nhiên tới 12°, thay cho 100° chia đều. Tốc độ dao xê dịch ±40% thay cho ±25%.

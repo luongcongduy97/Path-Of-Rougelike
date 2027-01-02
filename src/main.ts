@@ -10,6 +10,8 @@ import '@fontsource/alegreya-sans-sc/vietnamese-700.css';
 import '@fontsource/alegreya-sans-sc/latin-700.css';
 import './ui/style.css';
 import { Sfx } from './audio.ts';
+import { ENCHANTS } from './data/gear.ts';
+import { SKINS, type SkinId } from './data/skins.ts';
 import { View } from './gfx/view.ts';
 import { Input } from './input.ts';
 import { Pacer } from './pacer.ts';
@@ -19,14 +21,35 @@ import { Panel } from './ui/panel.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const SAVED = 'build-setup';
+const SAVED_SKIN = 'knife-skin';
 
 /** Lần chỉnh gần nhất được nhớ lại, để tải lại trang khỏi phải chỉnh lại. */
 function savedSetup(): Setup {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVED) ?? '{}');
-    return { ...DEFAULT_SETUP, ...Object.fromEntries(ADJUSTABLE.filter((k) => k in saved).map((k) => [k, saved[k]])) };
+    const setup = { ...DEFAULT_SETUP, ...Object.fromEntries(ADJUSTABLE.filter((k) => k in saved).map((k) => [k, saved[k]])) };
+    // Enchant đã nhớ có thể không còn trong danh sách
+    if (!ENCHANTS.some((e) => e.id === setup.enchant)) setup.enchant = '';
+    return setup;
   } catch {
     return DEFAULT_SETUP;
+  }
+}
+
+function savedSkin(): SkinId {
+  try {
+    return SKINS.find((s) => s.id === localStorage.getItem(SAVED_SKIN))?.id ?? 'standard';
+  } catch {
+    return 'standard';
+  }
+}
+
+/** Trình duyệt chặn lưu thì thôi, chỉ mất phần nhớ lại. */
+function remember(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Bỏ qua
   }
 }
 
@@ -55,13 +78,10 @@ async function boot(): Promise<void> {
     },
   });
   view = new View(canvas, game);
-  new Panel($('panel'), game, () => {
-    try {
-      localStorage.setItem(SAVED, JSON.stringify(game.setup, [...ADJUSTABLE]));
-    } catch {
-      // Trình duyệt chặn lưu thì thôi, chỉ mất phần nhớ lại
-    }
-  });
+  view.skin = savedSkin();
+  new Panel($('panel'), game, view.skin,
+    (id) => (view.skin = id, remember(SAVED_SKIN, id)),
+    () => remember(SAVED, JSON.stringify(game.setup, [...ADJUSTABLE])));
 
   let paused = true;
   function veil(title: string, button: string): void {
