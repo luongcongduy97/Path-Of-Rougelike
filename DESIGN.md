@@ -87,7 +87,7 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 - increased của các món cộng dồn rồi mới nhân. "more" của chất lượng nhân riêng.
 - Vòng tròn: số dao giữ nguyên, chia đều 360°, con đầu bay về phía đang ngắm.
 - Xuyên: trúng xong bay tiếp, mỗi mục tiêu vẫn chỉ trúng một dao mỗi lượt.
-- Hai mod Crucible "requires 1/2 fewer Projectiles Fired to leave each Lingering Blade" không đưa vào bảng vì không còn tác dụng: bản thường không để lại Lingering Blade, còn bản Lingering Blades hiện đã để lại một con cho mỗi dao (trước 3.23 là ba dao một con), không bớt được nữa.
+- Hai mod Crucible "requires 1/2 fewer Projectiles Fired to leave each Lingering Blade" không đưa vào bảng vì không còn tác dụng: bản thường không để lại Lingering Blade, còn bản Lingering Blades hiện đã để lại một con cho mỗi dao (trước 3.23 là ba dao một con), không bớt được nữa. Kiểm tra lại ngày 02/01/2027 theo câu hỏi của chủ dự án: trong file game 3.30, bản thường không có chỉ số `ethereal_knives_blade_left_in_ground_for_every_X_projectiles` mà hai mod này trừ vào, nên không dùng được.
 
 **Skin** (`src/data/skins.ts`, hình ở `src/gfx/art-knives.ts`): chọn ngay dưới bảng ngọc, chỉ đổi hình và màu, không đổi chỉ số hay luật. Đủ 4 skin game từng bán. Hình mặc định vẽ theo ảnh chụp trong game: lưỡi đen, một cạnh trắng, một cạnh vàng lục, vệt xanh lục. Ethereal Stars và Sawblade là đĩa xoay nằm ngang. Mọi hình đều tự vẽ phỏng theo ảnh, không dùng tệp của game.
 
@@ -123,7 +123,7 @@ Cách hiểu, chưa có nguồn khẳng định: Lingering Blade quá 40 thì b�
 
 ## 5. Chưa làm
 
-Đồ và chỉ số trên đồ (mới có Ring of Blades và enchant mũ), cây nội tại, ngọc hỗ trợ, bình máu và năng lượng, choáng (stun), các loại sát thương và kháng khác, trạng thái bất lợi, khiên năng lượng, kinh nghiệm và lên cấp, quái hiếm và boss. Blade Blast để dùng tới Lingering Blade. Khi làm tới Returning Projectiles Support: theo poewiki, dao quay về khi hết thời gian bay, với đúng tốc độ lúc phóng ra. Vì chưa có nguồn cộng sát thương nên Effectiveness of Added Damage mới chỉ hiển thị.
+Đồ và chỉ số trên đồ (mới có Ring of Blades và enchant mũ), cây nội tại, ngọc hỗ trợ, bình máu và năng lượng, choáng (stun), các loại sát thương và kháng khác, trạng thái bất lợi, khiên năng lượng, kinh nghiệm và lên cấp, quái hiếm và boss. Blade Blast để dùng tới Lingering Blade: chủ dự án bảo để sau, chờ khi được yêu cầu. Khi làm tới Returning Projectiles Support: theo poewiki, dao quay về khi hết thời gian bay, với đúng tốc độ lúc phóng ra. Vì chưa có nguồn cộng sát thương nên Effectiveness of Added Damage mới chỉ hiển thị.
 
 ## 6. Code
 
