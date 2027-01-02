@@ -93,13 +93,14 @@ export function skillSheet(level: number, quality: number, who: CharacterSheet, 
   const critChance = Math.min(100, ETHEREAL_KNIVES.critChance * (1 + (spell ? mods.spellCrit : 0) / 100));
   const hitMin = Math.round(at.min * (1 + increased / 100));
   const hitMax = Math.round(at.max * (1 + increased / 100));
-  const average = ((hitMin + hitMax) / 2) * (1 + (critChance / 100) * (who.critMultiplier - 1));
+  const critMultiplier = who.critMultiplier + (spell ? mods.spellCritMultiplier : 0) / 100;
+  const average = ((hitMin + hitMax) / 2) * (1 + (critChance / 100) * (critMultiplier - 1));
   return {
     ...at, requiredLevel, dex, int, gem,
     projectiles: at.projectiles + Math.floor(quality * gem.quality.projectiles + 1e-9),
     level, quality, hitMin, hitMax, increased, mods, circle: gem.circle || mods.circle, castTime, critChance, average, speed,
     range: { least: speed * projectileLife * (1 - speedVariation), mean: speed * projectileLife, most: speed * projectileLife * (1 + speedVariation) },
-    critMultiplier: who.critMultiplier,
+    critMultiplier,
     dps: average / castTime,
   };
 }

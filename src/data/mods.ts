@@ -6,6 +6,8 @@ export interface Mods {
   spellDamage: number;
   /** Phần trăm increased Spell Critical Strike Chance. */
   spellCrit: number;
+  /** Phần trăm Critical Strike Multiplier cho Spell Damage, cộng thẳng vào 150% gốc. */
+  spellCritMultiplier: number;
   /** Phần trăm increased Cast Speed. */
   castSpeed: number;
   /** Phần trăm increased Projectile Speed. */
@@ -23,7 +25,7 @@ export interface Mods {
 }
 
 export const NO_MODS: Mods = {
-  damage: 0, spellDamage: 0, spellCrit: 0, castSpeed: 0, projectileSpeed: 0, pierce: 0, circle: false, str: 0, int: 0, mana: 0, manaIncreased: 0,
+  damage: 0, spellDamage: 0, spellCrit: 0, spellCritMultiplier: 0, castSpeed: 0, projectileSpeed: 0, pierce: 0, circle: false, str: 0, int: 0, mana: 0, manaIncreased: 0,
 };
 
 /** Gộp nhiều món lại. Số thì cộng, còn phóng vòng tròn thì chỉ cần một món có. */

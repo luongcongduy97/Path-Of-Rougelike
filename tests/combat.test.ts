@@ -373,23 +373,23 @@ test('mod Oppressive không giảm đòn đánh của quái và bật tắt đư
   assert.ok(g.monsters.includes(m), 'không phải gọi lại quái');
 });
 
-// --- Cây nội tại: Spell Damage ------------------------------------------------------
+// --- Cây nội tại --------------------------------------------------------------------
 
 const ALL_PASSIVES = PASSIVES.map((p) => p.id);
 
 test('điểm nội tại: phần cộng khớp chữ ghi trên điểm, không trùng điểm nào', () => {
   const nodes = PASSIVES.flatMap((p) => p.nodes);
-  assert.equal(nodes.length, 15);
-  assert.equal(new Set(nodes).size, 15);
+  assert.equal(nodes.length, 30);
+  assert.equal(new Set(nodes).size, 30);
   for (const { name, text, mods } of PASSIVES) {
     const on = (pattern: RegExp) => text.reduce((sum, line) => sum + Number(pattern.exec(line)?.[1] ?? 0), 0);
     assert.deepEqual(
-      [on(/(\d+)% increased Spell Damage/), on(/(\d+)% increased Cast Speed/), on(/(\d+)% increased Spell Critical/), on(/(\d+)% increased maximum Mana/), on(/\+(\d+) to maximum Mana/), on(/\+(\d+) to (?:Strength and )?Intelligence/), on(/\+(\d+) to Strength/)],
-      [mods.spellDamage ?? 0, mods.castSpeed ?? 0, mods.spellCrit ?? 0, mods.manaIncreased ?? 0, mods.mana ?? 0, mods.int ?? 0, mods.str ?? 0], name);
+      [on(/(\d+)% increased Spell Damage/), on(/(\d+)% increased Cast Speed/), on(/(\d+)% increased Spell Critical/), on(/\+(\d+)% to Critical Strike Multiplier for Spell/), on(/(\d+)% increased maximum Mana/), on(/\+(\d+) to maximum Mana/), on(/\+(\d+) to (?:Strength and )?Intelligence/), on(/\+(\d+) to Strength/)],
+      [mods.spellDamage ?? 0, mods.castSpeed ?? 0, mods.spellCrit ?? 0, mods.spellCritMultiplier ?? 0, mods.manaIncreased ?? 0, mods.mana ?? 0, mods.int ?? 0, mods.str ?? 0], name);
   }
 });
 
-test('lấy hết điểm nội tại: 178% Spell Damage, thêm thuộc tính, năng lượng, tốc độ niệm và chí mạng', () => {
+test('lấy hết điểm nội tại: 178% Spell Damage, 42% chí mạng gấp 2,55, thêm thuộc tính, năng lượng và tốc độ niệm', () => {
   const mods = passiveMods(ALL_PASSIVES);
   const who = characterSheet(100, mods);
   assert.deepEqual([who.str, who.dex, who.int], [24, 23, 78]);
@@ -398,8 +398,11 @@ test('lấy hết điểm nội tại: 178% Spell Damage, thêm thuộc tính, n
   assert.equal(who.mana, 744);
   const s = skillSheet(20, 20, who, mods);
   assert.deepEqual([s.increased, s.hitMin, s.hitMax], [178, Math.round(1104 * 2.78), Math.round(1656 * 2.78)]);
-  assert.ok(Math.abs(s.castTime - 0.6 / 1.05) < 1e-9);
-  assert.ok(Math.abs(s.critChance - 13) < 1e-9);
+  assert.ok(Math.abs(s.castTime - 0.6 / 1.19) < 1e-9);
+  // 10% gốc × (1 + 320%), và 150% gốc + 105%
+  assert.ok(Math.abs(s.critChance - 42) < 1e-9);
+  assert.ok(Math.abs(s.critMultiplier - 2.55) < 1e-9);
+  assert.ok(Math.abs(s.average - ((s.hitMin + s.hitMax) / 2) * (1 + 0.42 * 1.55)) < 1e-6);
   assert.equal(unmet(s, who).int, false, 'đủ 68 Int để dùng ngọc');
   assert.deepEqual(passiveMods(['không có thật']), passiveMods([]));
 });
@@ -413,8 +416,26 @@ test('Spell Damage cộng dồn với increased của đồ rồi mới nhân', 
 test('Spell Damage, chí mạng của phép không cộng cho kỹ năng không phải phép', () => {
   const attack = { ...GEMS.knives, tags: ['Attack', 'Projectile', 'Physical'] };
   const s = skillSheet(20, 0, characterSheet(100), passiveMods(ALL_PASSIVES), attack);
-  assert.deepEqual([s.increased, s.hitMin, s.critChance], [0, 1104, 10]);
+  assert.deepEqual([s.increased, s.hitMin, s.critChance, s.critMultiplier], [0, 1104, 10, 1.5]);
   for (const gem of Object.values(GEMS)) assert.ok(gem.tags.includes('Spell'), gem.name);
+});
+
+test('trong ván: tỉ lệ và mức nhân chí mạng của phép đúng như bảng, quái thì không được cộng', () => {
+  const crits = new Map<number, boolean>();
+  const ratios = new Set<string>();
+  const g: Game = arena({ gemLevel: 20, immortal: true, freeMana: true, passives: ['doom', 'potency'] }, {
+    hit: (_: unknown, h: { crit: boolean; raw: number; roll: number }) => {
+      crits.set(g.player.casts, h.crit);
+      if (h.crit) ratios.add((h.raw / h.roll).toFixed(4));
+    },
+  });
+  g.addMonster(5, 0, 0).life = 1e9;
+  g.casting = true;
+  run(g, 900);
+  const rate = [...crits.values()].filter(Boolean).length / crits.size;
+  assert.ok(Math.abs(rate - 0.19) < 0.035, `tỉ lệ chí mạng ${rate}`);
+  assert.deepEqual([...ratios], ['1.9500']);
+  assert.deepEqual([g.monster.critChance, g.monster.critMultiplier], [5, 1.3]);
 });
 
 test("Arcanist's Dominion niệm nhanh hơn đúng 5% trong ván", () => {

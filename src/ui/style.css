@@ -98,6 +98,7 @@ select { width: 100%; padding: 7px 8px; font: 400 15px "Alegreya Sans"; color: #
 .check { display: flex; align-items: center; gap: 9px; padding: 4px 0; cursor: pointer; }
 .check input { flex: none; width: 17px; height: 17px; accent-color: var(--teal); }
 .check .mod { color: var(--mod); font-weight: 400; }
+#panel h3 { margin: 12px 0 4px; font: 700 17px/1.2 var(--sc); color: #aaa69d; }
 .passive { align-items: start; }
 .passive small { display: block; font-size: 14px; line-height: 1.25; color: #aaa69d; }
 .passive small.mod { color: var(--mod); }

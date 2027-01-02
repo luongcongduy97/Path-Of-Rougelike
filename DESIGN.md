@@ -4,7 +4,7 @@
 
 - Cập nhật lần cuối: 02/01/2027
 - Phiên bản Path of Exile đang bám theo: **3.30** (Path of Exile 1)
-- Giai đoạn: bước 1, mới có Ethereal Knives với đủ hai bản biến thể, một nhân vật, một loại quái, vài món đồ và các điểm nội tại Spell Damage
+- Giai đoạn: bước 1, mới có Ethereal Knives với đủ hai bản biến thể, một nhân vật, một loại quái, vài món đồ và các điểm nội tại cho phép
 
 Ngày 02/01/2027 chủ dự án đổi hẳn ý tưởng và cho bỏ hết để làm lại. Game roguelike cũ nằm ở commit `02f9b8d`, chỉ còn giữ lại bộ máy vẽ cùng hình nhân vật và bộ xương.
 
@@ -33,6 +33,7 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 | 17 | Ngọc Ethereal Knives of the Massacre, theo trang poewiki chủ dự án gửi | Xong |
 | 18 | Luật của phép (Spell), theo trang poewiki chủ dự án gửi: không xét chính xác và né tránh, bị spell suppression giảm sát thương | Xong |
 | 19 | Các điểm nội tại cho increased Spell Damage, theo bảng ở trang Spell của poewiki chủ dự án gửi | Xong |
+| 20 | Các điểm nội tại cho Spell Critical Strike Chance và Multiplier, theo bảng ở cùng trang đó | Xong |
 
 **Ethereal Knives trong ảnh:** Spell, Projectile, Physical. Level 1–20, 5–20 Mana, Cast Time 0,60 giây, Critical Strike Chance 10%, Effectiveness of Added Damage 210–250%. Yêu cầu Level 1–70, 0–98 Dex, 0–68 Int. Deals (7–1104) to (11–1656) Physical Damage, Fires (10–15) Projectiles. Chất lượng 1–20% cho 1–20% more Projectile Speed.
 
@@ -60,7 +61,7 @@ Chỉ sửa khi chủ dự án nói thay đổi.
   - Chặn 40% sát thương: chữ giải thích trong file game 3.30 (`stat_translations`). Phần wiki của poedb ghi một nửa là số cũ. Cùng trang đó ghi mỗi cú trúng gieo riêng, và nhân vật không có sẵn tỉ lệ suppress.
   - Tính sau giáp: Mark_GGG trả lời trên reddit năm 2022, xem lại ở https://devtrackers.gg/pathofexile/p/8192ae85-when-does-spell-suppression-happen-in-the-damage-calculation
   - Mod bản đồ Oppressive: `MapUberModMonsterSuppress` trong `mods` của file game, khớp trang Spell_suppression của poedb.
-- **Điểm nội tại Spell Damage** (chủ dự án dán bảng của poewiki ngày 02/01/2027): mọi dòng khớp cây nội tại trong file game 3.30 (`passive_skill_trees/Default.json` của repoe-fork). Số bản của mỗi điểm lấy từ file đó. Mystic Talents cũng cho Spell Damage nhưng trong file không nối với điểm nào, nên không lấy được và không đưa vào.
+- **Điểm nội tại Spell Damage và chí mạng của phép** (chủ dự án dán các bảng của poewiki ngày 02/01/2027): mọi dòng khớp cây nội tại trong file game 3.30 (`passive_skill_trees/Default.json` của repoe-fork). Số bản của mỗi điểm lấy từ file đó. Mystic Talents cũng cho Spell Damage nhưng trong file không nối với điểm nào, nên không lấy được và không đưa vào.
 - **Giáp của quái:** file game 3.30 và trang quái của poedb cho giáp gấp khoảng 2,4 lần Path of Building 2.69.1 và bảng tổng hợp của poedb (28.790 so với 12.009 ở cấp 68). Bản Path of Building đó chưa có kỹ năng mới của 3.30 nên vẫn là số cũ. Dự án dùng số của 3.30.
 - **Chính xác của quái:** trang quái của poedb ghi gấp đôi file game. Dự án dùng số của file game. Hiện chưa ảnh hưởng gì, vì nhân vật chưa có né tránh nên quái luôn đánh trúng.
 
@@ -79,7 +80,7 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 - Niệm phép thì đứng yên cho tới hết thời gian niệm. Thiếu năng lượng thì không niệm được.
 - Chưa đủ Dex, Int thì số yêu cầu hiện đỏ nhưng **vẫn cho dùng**, vì chưa có đủ đồ và cây nội tại để bù. Trong game thật sẽ không dùng được.
 
-**Ethereal Knives:** cấp 20, chất lượng 20%. Dữ liệu có sẵn tới cấp 40 để dùng khi có đồ cộng cấp; khi đó yêu cầu vẫn tính theo cấp 21. Mỗi lượt phóng đủ số dao theo cấp, chia đều trong cung cố định 85° rồi mỗi con lệch hướng ngẫu nhiên tới 12°. Vì vậy một mục tiêu đứng xa có thể lọt giữa hai dao. Dao bay 120 đơn vị mỗi giây trong 0,25 giây (khoảng 30 đơn vị, thành 36 nhờ chất lượng 20%), mỗi dao nhanh chậm ngẫu nhiên tới 40%. Trúng ai thì mất dao. Chí mạng gieo một lần cho cả lượt, gấp 1,5.
+**Ethereal Knives:** cấp 20, chất lượng 20%. Dữ liệu có sẵn tới cấp 40 để dùng khi có đồ cộng cấp; khi đó yêu cầu vẫn tính theo cấp 21. Mỗi lượt phóng đủ số dao theo cấp, chia đều trong cung cố định 85° rồi mỗi con lệch hướng ngẫu nhiên tới 12°. Vì vậy một mục tiêu đứng xa có thể lọt giữa hai dao. Dao bay 120 đơn vị mỗi giây trong 0,25 giây (khoảng 30 đơn vị, thành 36 nhờ chất lượng 20%), mỗi dao nhanh chậm ngẫu nhiên tới 40%. Trúng ai thì mất dao. Chí mạng 10%, gieo một lần cho cả lượt, gấp 1,5; điểm nội tại tăng được cả hai.
 
 **Ethereal Knives of Lingering Blades:** chọn ở ô "Ngọc" trên cùng của bảng. Giống bản thường về sát thương, mana, thời gian niệm, cung dao, tốc độ dao. Khác ở chỗ:
 
@@ -101,15 +102,25 @@ Cả ba bản khai báo trong `GEMS` ở `src/data/ethereal-knives.ts`.
 - Xuyên: trúng xong bay tiếp, mỗi mục tiêu vẫn chỉ trúng một dao mỗi lượt.
 - Hai mod Crucible "requires 1/2 fewer Projectiles Fired to leave each Lingering Blade" không đưa vào bảng vì không còn tác dụng: bản thường không để lại Lingering Blade, còn bản Lingering Blades hiện đã để lại một con cho mỗi dao (trước 3.23 là ba dao một con), không bớt được nữa. Kiểm tra lại ngày 02/01/2027 theo câu hỏi của chủ dự án: trong file game 3.30, bản thường không có chỉ số `ethereal_knives_blade_left_in_ground_for_every_X_projectiles` mà hai mod này trừ vào, nên không dùng được.
 
-**Điểm nội tại Spell Damage** (`src/data/passives.ts`), bật tắt từng dòng trong bảng, mặc định tắt hết:
+**Điểm nội tại cho phép** (`src/data/passives.ts`), bật tắt từng dòng trong bảng, mặc định tắt hết. Có 30 điểm trong 18 dòng, chia hai nhóm:
 
-- 15 điểm trong 10 dòng. Điểm có nhiều bản trên cây (ba điểm 8%, ba điểm 10%, hai điểm Stun Recovery) thì bật là lấy hết. Khác với đồ, các bậc 8%, 10%, 12%, 16% không trùng nhau vì trong game lấy được cùng lúc, nên giữ đủ.
-- Lấy hết: 178% increased Spell Damage, 5% Cast Speed, 30% Spell Critical Strike Chance (10% thành 13%), +55 Int, +10 Str, +36 và 5% năng lượng. DPS trong bảng tăng từ 2.415 lên 7.150.
-- Spell Damage cộng dồn với increased của đồ rồi mới nhân.
-- Chưa có cả cây, nên **không tính điểm phải đi qua**. Từ chỗ xuất phát của Shadow, lấy hết 15 điểm tốn khoảng 45 điểm.
+- **Spell Damage**, 15 điểm: tổng 178% increased Spell Damage, 5% Cast Speed, 30% Spell Critical Strike Chance, +55 Int, +10 Str, +36 và 5% năng lượng.
+- **Spell Critical Strike**, 15 điểm: tổng 290% increased Spell Critical Strike Chance, +105% Critical Strike Multiplier cho phép, 14% Cast Speed. Light of Divinity thuộc cả hai bảng của poewiki nhưng chỉ liệt kê một lần, ở nhóm trên.
+
+DPS trong bảng của Ethereal Knives thường, không đồ:
+
+| Lấy | Tỉ lệ chí mạng | Nhân chí mạng | Lượt mỗi giây | DPS |
+| --- | --- | --- | --- | --- |
+| Không | 10% | 1,5 | 1,67 | 2.415 |
+| Nhóm Spell Damage | 13% | 1,5 | 1,75 | 7.150 |
+| Cả hai nhóm | 42% | 2,55 | 1,98 | 12.563 |
+
+- Điểm có nhiều bản trên cây thì bật là lấy hết. Khác với đồ, các bậc như 8%, 10%, 12% không trùng nhau vì trong game lấy được cùng lúc, nên giữ đủ.
+- Spell Damage cộng dồn với increased của đồ rồi mới nhân. Tỉ lệ chí mạng = 10% của ngọc × (1 + increased). Critical Strike Multiplier cộng thẳng vào 150% gốc.
+- Chưa có cả cây, nên **không tính điểm phải đi qua**. Từ chỗ xuất phát của Shadow, lấy hết 30 điểm tốn khoảng 65 điểm.
 - Stun and Block Recovery và Light Radius chỉ hiển thị, chưa có tác dụng.
 
-**Spell Damage và nguồn sát thương khác:** Spell Damage và chí mạng của phép chỉ cộng cho kỹ năng có nhãn Spell. Trong game có vài chỉ số cho phép Spell Damage cộng cả vào đòn đánh hay sát thương theo thời gian, nhưng sát thương đó vẫn không thành sát thương phép, tức không bị suppress. Dự án chưa có đòn đánh của nhân vật hay sát thương theo thời gian nên chưa cần làm; khi thêm thì theo luật này.
+**Spell Damage và nguồn sát thương khác:** Spell Damage, tỉ lệ và mức nhân chí mạng của phép chỉ cộng cho kỹ năng có nhãn Spell. Trong game có vài chỉ số cho phép Spell Damage cộng cả vào đòn đánh hay sát thương theo thời gian, nhưng sát thương đó vẫn không thành sát thương phép, tức không bị suppress. Dự án chưa có đòn đánh của nhân vật hay sát thương theo thời gian nên chưa cần làm; khi thêm thì theo luật này.
 
 **Skin** (`src/data/skins.ts`, hình ở `src/gfx/art-knives.ts`): chọn ngay dưới bảng ngọc, chỉ đổi hình và màu, không đổi chỉ số hay luật. Đủ 4 skin game từng bán. Hình mặc định vẽ theo ảnh chụp trong game: lưỡi đen, một cạnh trắng, một cạnh vàng lục, vệt xanh lục. Ethereal Stars và Sawblade là đĩa xoay nằm ngang. Mọi hình đều tự vẽ phỏng theo ảnh, không dùng tệp của game.
 
@@ -153,7 +164,7 @@ Cách hiểu, chưa có nguồn khẳng định: Lingering Blade quá 40 thì b�
 
 ## 5. Chưa làm
 
-Đồ và chỉ số trên đồ (mới có Ring of Blades và enchant mũ), cây nội tại đầy đủ (mới có các điểm Spell Damage), lớp chuyên (ascendancy), ngọc hỗ trợ, bình máu và năng lượng, các mod bản đồ khác ngoài Oppressive, choáng (stun), các loại sát thương và kháng khác, trạng thái bất lợi, khiên năng lượng, kinh nghiệm và lên cấp, quái hiếm và boss. Blade Blast để dùng tới Lingering Blade: chủ dự án bảo để sau, chờ khi được yêu cầu. Khi làm tới Returning Projectiles Support: theo poewiki, dao quay về khi hết thời gian bay, với đúng tốc độ lúc phóng ra. Vì chưa có nguồn cộng sát thương nên Effectiveness of Added Damage mới chỉ hiển thị.
+Đồ và chỉ số trên đồ (mới có Ring of Blades và enchant mũ), cây nội tại đầy đủ (mới có các điểm Spell Damage và chí mạng của phép), lớp chuyên (ascendancy), ngọc hỗ trợ, bình máu và năng lượng, các mod bản đồ khác ngoài Oppressive, choáng (stun), các loại sát thương và kháng khác, trạng thái bất lợi, khiên năng lượng, kinh nghiệm và lên cấp, quái hiếm và boss. Blade Blast để dùng tới Lingering Blade: chủ dự án bảo để sau, chờ khi được yêu cầu. Khi làm tới Returning Projectiles Support: theo poewiki, dao quay về khi hết thời gian bay, với đúng tốc độ lúc phóng ra. Vì chưa có nguồn cộng sát thương nên Effectiveness of Added Damage mới chỉ hiển thị.
 
 ## 6. Code
 
@@ -164,7 +175,7 @@ TypeScript, three.js, Vite. `npm start` để chạy, `npm test` kiểm tra lu�
 | `src/data/` | Dữ liệu Path of Exile, mỗi số kèm nguồn. `unverified.ts` là những số đặt tạm |
 | `src/data/gear.ts`, `skins.ts` | Đồ tác động tới Ethereal Knives, tên các skin |
 | `src/data/mods.ts` | Mọi chỉ số mà đồ và cây nội tại cộng được, và cách gộp |
-| `src/data/passives.ts` | Các điểm nội tại Spell Damage |
+| `src/data/passives.ts` | Các điểm nội tại Spell Damage và chí mạng của phép |
 | `src/data/spell.ts` | Spell suppression và mod bản đồ Oppressive |
 | `src/sim/formulas.ts` | Công thức giáp, đánh trúng, entropy |
 | `src/sim/stats.ts` | Ra chỉ số cuối của nhân vật, kỹ năng, quái; tính một cú đánh |
@@ -187,12 +198,13 @@ TypeScript, three.js, Vite. `npm start` để chạy, `npm test` kiểm tra lu�
 
 ## 7. Tình trạng
 
-57 test đều đạt, trong đó có đối chiếu DPS đo trong ván với DPS tính ra (lệch dưới 5% sau 300 giây). Đã chạy trong trình duyệt ở cỡ 1600 × 900: đi, tự đánh, tự tay niệm, giữ cả hai nút chuột, tạm dừng, chết và hồi sinh, ẩn bảng, đổi mọi thanh kéo, bật tắt mod Oppressive, bật tắt mọi điểm nội tại.
+58 test đều đạt, trong đó có đối chiếu DPS đo trong ván với DPS tính ra (lệch dưới 5% sau 300 giây). Đã chạy trong trình duyệt ở cỡ 1600 × 900: đi, tự đánh, tự tay niệm, giữ cả hai nút chuột, tạm dừng, chết và hồi sinh, ẩn bảng, đổi mọi thanh kéo, bật tắt mod Oppressive, bật tắt mọi điểm nội tại.
 
 Chưa kiểm tra: so trực tiếp với game thật, FPS trên máy có GPU, âm thanh.
 
 ## 8. Nhật ký
 
+- **02/01/2027:** Thêm 15 điểm nội tại chí mạng của phép, gồm Critical Strike Multiplier cho Spell Damage.
 - **02/01/2027:** Thêm 15 điểm nội tại Spell Damage, hiện tỉ lệ chí mạng của kỹ năng. Spell Damage chỉ cộng cho phép.
 - **02/01/2027:** Thêm spell suppression và mod bản đồ Oppressive, hiện né tránh của quái. Kiểm tra lại: phép không xét chính xác và né tránh.
 - **02/01/2027:** Thêm ngọc Ethereal Knives of the Massacre.

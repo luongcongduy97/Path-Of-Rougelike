@@ -1,7 +1,7 @@
 import { SHADOW } from '../data/character.ts';
 import { ETHEREAL_KNIVES, GEMS } from '../data/ethereal-knives.ts';
 import { ENCHANTS, RING_OF_BLADES } from '../data/gear.ts';
-import { PASSIVES } from '../data/passives.ts';
+import { PASSIVES, type Passive } from '../data/passives.ts';
 import { MONSTER, RESTLESS_SKELETON } from '../data/restless-skeleton.ts';
 import { SKINS, type SkinId } from '../data/skins.ts';
 import { OPPRESSIVE, SPELL_SUPPRESSION } from '../data/spell.ts';
@@ -15,6 +15,10 @@ const fine = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 const finer = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 export const num = (v: number) => whole.format(v);
 const percent = (v: number) => `${fine.format(v * 100)}%`;
+
+/** Một dòng chọn điểm nội tại, chữ ghi giá trị của từng điểm. */
+const passive = (p: Passive) => `<label class="check passive"><input type="checkbox" data-passive="${p.id}"><span>${p.notable ? `<b class="notable">${p.name}</b>` : p.name}${p.nodes.length > 1 ? ` × ${p.nodes.length}` : ''}
+  <small class="mod">${p.text.join('<br>')}</small>${p.idle ? `<small>${p.idle.join('<br>')} (chưa có tác dụng)</small>` : ''}</span></label>`;
 
 type Range = 'monsterLevel' | 'monsterCount';
 type Toggle = 'ringOfBlades' | 'oppressive' | 'autoCast' | 'immortal' | 'freeMana';
@@ -58,9 +62,8 @@ export class Panel {
         <p class="hint" data-box="enchant"></p>
       </section>
       <section>
-        <h2>Cây nội tại: Spell Damage</h2>
-        ${PASSIVES.map((p) => `<label class="check passive"><input type="checkbox" data-passive="${p.id}"><span>${p.notable ? `<b class="notable">${p.name}</b>` : p.name}${p.nodes.length > 1 ? ` × ${p.nodes.length} (mỗi điểm)` : ''}
-          <small class="mod">${p.text.join('<br>')}</small>${p.idle ? `<small>${p.idle.join('<br>')} (chưa có tác dụng)</small>` : ''}</span></label>`).join('')}
+        <h2>Cây nội tại</h2>
+        ${(['Spell Damage', 'Spell Critical Strike'] as const).map((g) => `<h3>${g}</h3>${PASSIVES.filter((p) => p.group === g).map(passive).join('')}`).join('')}
         <p class="hint" data-box="passives"></p>
       </section>
       <section>
@@ -121,7 +124,7 @@ export class Panel {
       row('Sát thương một dao', `${num(s.hitMin)} – ${num(s.hitMax)}`, s.increased ? `cộng tổng ${s.increased}% increased` : '') +
       (s.mods.pierce ? row('Xuyên thêm', `${s.mods.pierce} mục tiêu`) : '') +
       row('Trung bình một dao', fine.format(s.average), 'tính cả chí mạng') +
-      row('Tỉ lệ chí mạng', `${fine.format(s.critChance)}%`, `gấp ${fine.format(s.critMultiplier)}`) +
+      row('Tỉ lệ chí mạng', `${fine.format(s.critChance)}%`, `gấp ${finer.format(s.critMultiplier)}`) +
       row('Số dao mỗi lượt', String(s.projectiles), s.gem.quality.projectiles ? `${s.projectiles - s.quality * s.gem.quality.projectiles} của ngọc, ${s.quality * s.gem.quality.projectiles} nhờ chất lượng` : '') +
       row('Số lượt niệm mỗi giây', finer.format(1 / s.castTime)) +
       row('Tầm dao', `${fine.format(s.range.mean)} đơn vị`, `từng con từ ${fine.format(s.range.least)} tới ${fine.format(s.range.most)}`) +
@@ -130,7 +133,7 @@ export class Panel {
       (lacking.level || lacking.dex || lacking.int ? '<p class="warn">Nhân vật chưa đủ yêu cầu (chữ đỏ). Trong game sẽ không dùng được ngọc; ở đây vẫn cho dùng vì chưa có đủ đồ và cây nội tại để bù.</p>' : '');
     this.fillGear();
     const taken = PASSIVES.filter((p) => setup.passives.includes(p.id)).reduce((sum, p) => sum + p.nodes.length, 0);
-    this.box('passives').textContent = `Đang lấy ${taken} điểm, chưa tính những điểm phải đi qua để tới nơi.`;
+    this.box('passives').textContent = `Dòng có dấu × là nhiều điểm giống nhau, bật là lấy hết; con số ghi cho từng điểm. Đang lấy ${taken} điểm, chưa tính những điểm phải đi qua để tới nơi.`;
     this.box('character').innerHTML =
       row('Cấp', String(c.level)) +
       row('Máu', num(c.life)) +
