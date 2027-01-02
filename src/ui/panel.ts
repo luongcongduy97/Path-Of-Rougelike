@@ -1,6 +1,7 @@
 import { SHADOW } from '../data/character.ts';
 import { ETHEREAL_KNIVES, GEMS } from '../data/ethereal-knives.ts';
 import { ENCHANTS, RING_OF_BLADES } from '../data/gear.ts';
+import { PASSIVES } from '../data/passives.ts';
 import { MONSTER, RESTLESS_SKELETON } from '../data/restless-skeleton.ts';
 import { SKINS, type SkinId } from '../data/skins.ts';
 import { OPPRESSIVE, SPELL_SUPPRESSION } from '../data/spell.ts';
@@ -49,12 +50,18 @@ export class Panel {
         ${toggle('ringOfBlades', `<b class="unique">${RING_OF_BLADES.name}</b>`)}
         <div data-box="ring">
           <div class="item" data-box="ringCard"></div>
-          <p class="hint">Chưa có cây nội tại nên coi như đã đủ 40 Dexterity quanh ngọc.</p>
+          <p class="hint">Chưa có các điểm Dexterity trên cây nội tại nên coi như đã đủ 40 Dexterity quanh ngọc.</p>
         </div>
         <label class="pick"><span>Enchant trên mũ</span>
           <select data-key="enchant"><option value="">Không có</option>${ENCHANTS.map((e) => `<option value="${e.id}">${e.text}</option>`).join('')}</select>
         </label>
         <p class="hint" data-box="enchant"></p>
+      </section>
+      <section>
+        <h2>Cây nội tại: Spell Damage</h2>
+        ${PASSIVES.map((p) => `<label class="check passive"><input type="checkbox" data-passive="${p.id}"><span>${p.notable ? `<b class="notable">${p.name}</b>` : p.name}${p.nodes.length > 1 ? ` × ${p.nodes.length} (mỗi điểm)` : ''}
+          <small class="mod">${p.text.join('<br>')}</small>${p.idle ? `<small>${p.idle.join('<br>')} (chưa có tác dụng)</small>` : ''}</span></label>`).join('')}
+        <p class="hint" data-box="passives"></p>
       </section>
       <section>
         <h2>${SHADOW.name}</h2>
@@ -81,6 +88,15 @@ export class Panel {
         this.onChange();
       });
     }
+    const nodes = [...root.querySelectorAll<HTMLInputElement>('[data-passive]')];
+    for (const el of nodes) {
+      el.checked = game.setup.passives.includes(el.dataset.passive!);
+      el.addEventListener('input', () => {
+        game.apply({ ...game.setup, passives: nodes.filter((n) => n.checked).map((n) => n.dataset.passive!) });
+        this.fill();
+        this.onChange();
+      });
+    }
     const pick = root.querySelector<HTMLSelectElement>('#skin')!;
     const about = () => (this.box('skin').textContent = SKINS.find((s) => s.id === pick.value)?.about ?? '');
     pick.value = skin;
@@ -102,16 +118,19 @@ export class Panel {
     const lacking = unmet(s, c);
     const row = (k: string, v: string, note = '') => `<div><dt>${k}</dt><dd>${v}${note && `<small>${note}</small>`}</dd></div>`;
     this.box('skill').innerHTML =
-      row('Sát thương một dao', `${num(s.hitMin)} – ${num(s.hitMax)}`, s.mods.damage ? `đồ cộng ${s.mods.damage}% increased` : '') +
+      row('Sát thương một dao', `${num(s.hitMin)} – ${num(s.hitMax)}`, s.increased ? `cộng tổng ${s.increased}% increased` : '') +
       (s.mods.pierce ? row('Xuyên thêm', `${s.mods.pierce} mục tiêu`) : '') +
-      row('Trung bình một dao', fine.format(s.average), 'tính cả chí mạng, chưa trừ phòng thủ') +
+      row('Trung bình một dao', fine.format(s.average), 'tính cả chí mạng') +
+      row('Tỉ lệ chí mạng', `${fine.format(s.critChance)}%`, `gấp ${fine.format(s.critMultiplier)}`) +
       row('Số dao mỗi lượt', String(s.projectiles), s.gem.quality.projectiles ? `${s.projectiles - s.quality * s.gem.quality.projectiles} của ngọc, ${s.quality * s.gem.quality.projectiles} nhờ chất lượng` : '') +
       row('Số lượt niệm mỗi giây', finer.format(1 / s.castTime)) +
       row('Tầm dao', `${fine.format(s.range.mean)} đơn vị`, `từng con từ ${fine.format(s.range.least)} tới ${fine.format(s.range.most)}`) +
       row('DPS lên một mục tiêu', fine.format(s.dps), 'chưa trừ phòng thủ của quái') +
       (s.gem.lingering ? '<p class="hint">Lingering Blade tự nó không gây sát thương. Nó nằm chờ kỹ năng khác dùng tới, như Blade Blast.</p>' : '') +
-      (lacking.level || lacking.dex || lacking.int ? '<p class="warn">Nhân vật chưa đủ yêu cầu (chữ đỏ). Trong game sẽ không dùng được ngọc; ở đây vẫn cho dùng vì chưa có đồ và cây nội tại để bù.</p>' : '');
+      (lacking.level || lacking.dex || lacking.int ? '<p class="warn">Nhân vật chưa đủ yêu cầu (chữ đỏ). Trong game sẽ không dùng được ngọc; ở đây vẫn cho dùng vì chưa có đủ đồ và cây nội tại để bù.</p>' : '');
     this.fillGear();
+    const taken = PASSIVES.filter((p) => setup.passives.includes(p.id)).reduce((sum, p) => sum + p.nodes.length, 0);
+    this.box('passives').textContent = `Đang lấy ${taken} điểm, chưa tính những điểm phải đi qua để tới nơi.`;
     this.box('character').innerHTML =
       row('Cấp', String(c.level)) +
       row('Máu', num(c.life)) +
@@ -170,7 +189,7 @@ export class Panel {
       <p>${tags.join(', ')}</p>
       ${line('Level', `${s.level}${s.level === g.maxLevel ? ' (Max)' : ''}`)}
       ${line('Cost', `${s.mana} Mana`)}
-      ${line('Cast Time', `${s.castTime.toFixed(2)} sec`)}
+      ${line('Cast Time', `${s.gem.castTime.toFixed(2)} sec`)}
       ${line('Critical Strike Chance', `${g.critChance.toFixed(2)}%`)}
       ${line('Effectiveness of Added Damage', `${s.effectiveness}%`)}
       ${s.quality ? line('Quality', `<em>+${s.quality}%</em>`) : ''}

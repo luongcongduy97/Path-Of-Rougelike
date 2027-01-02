@@ -1,19 +1,7 @@
+import type { Mods } from './mods.ts';
+
 // Đồ chỉ tác động tới Ethereal Knives. Chữ trên đồ giữ nguyên như trong game.
 // Nguồn: trang poewiki chủ dự án gửi, đã đối chiếu từng dòng với file game 3.30.0.9.2 (mods của repoe-fork.github.io).
-
-/** Phần đồ cộng cho kỹ năng. "increased" cộng dồn với nhau trước rồi mới nhân. */
-export interface Mods {
-  /** Phần trăm increased Damage, gồm cả increased Physical Damage vì Ethereal Knives gây sát thương vật lý. */
-  damage: number;
-  /** Phần trăm increased Projectile Speed. */
-  projectileSpeed: number;
-  /** Số mục tiêu xuyên thêm. */
-  pierce: number;
-  /** Phóng dao thành vòng tròn. */
-  circle: boolean;
-}
-
-export const NO_MODS: Mods = { damage: 0, projectileSpeed: 0, pierce: 0, circle: false };
 
 /** Ngọc nội tại độc nhất. Không còn rơi từ bản 3.20, chỉ số theo bản mới nhất của nó (đổi lần cuối ở 3.17). Cần 40 Dexterity trong vùng ảnh hưởng trên cây nội tại. */
 export const RING_OF_BLADES = {

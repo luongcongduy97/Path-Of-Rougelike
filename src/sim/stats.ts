@@ -1,12 +1,14 @@
 import { CHARACTER, SHADOW } from '../data/character.ts';
 import { ETHEREAL_KNIVES, GEMS, type Gem, type GemLevel } from '../data/ethereal-knives.ts';
-import { ENCHANTS, NO_MODS, RING_OF_BLADES, type Mods } from '../data/gear.ts';
+import { ENCHANTS, RING_OF_BLADES } from '../data/gear.ts';
+import { addMods, NO_MODS, type Mods } from '../data/mods.ts';
 import { MAP_LIFE, MONSTER_LEVELS } from '../data/monster-levels.ts';
 import { MONSTER, RESTLESS_SKELETON } from '../data/restless-skeleton.ts';
+import { PASSIVES } from '../data/passives.ts';
 import { OPPRESSIVE } from '../data/spell.ts';
 import { armourReduction } from './formulas.ts';
 
-/** Chỉ số nhân vật sau khi tính cấp và thuộc tính. Chưa có đồ và cây nội tại nên chưa có gì cộng thêm. */
+/** Chỉ số nhân vật sau khi tính cấp, thuộc tính và những gì đồ với cây nội tại cộng thêm. */
 export interface CharacterSheet {
   level: number;
   str: number;
@@ -22,9 +24,12 @@ export interface CharacterSheet {
   critMultiplier: number;
 }
 
-export function characterSheet(level: number): CharacterSheet {
-  const { str, dex, int } = SHADOW;
-  const mana = SHADOW.mana + CHARACTER.manaPerLevel * level + Math.floor(int / 2);
+export function characterSheet(level: number, mods: Mods = NO_MODS): CharacterSheet {
+  const { dex } = SHADOW;
+  const str = SHADOW.str + mods.str;
+  const int = SHADOW.int + mods.int;
+  const flatMana = SHADOW.mana + CHARACTER.manaPerLevel * level + Math.floor(int / 2) + mods.mana;
+  const mana = Math.round(flatMana * (1 + mods.manaIncreased / 100));
   return {
     level, str, dex, int, mana,
     life: SHADOW.life + CHARACTER.lifePerLevel * level + Math.floor(str / 2),
@@ -39,17 +44,16 @@ export function characterSheet(level: number): CharacterSheet {
 
 /** Cộng mọi món đồ đang mang. Chỉ số có khoảng thì luôn lấy mức cao nhất. */
 export function gearMods(ring: boolean, enchant: string): Mods {
-  const e = ENCHANTS.find((x) => x.id === enchant)?.mods;
-  return {
-    damage: (ring ? RING_OF_BLADES.roll[1] : 0) + (e?.damage ?? 0),
-    projectileSpeed: e?.projectileSpeed ?? 0,
-    pierce: e?.pierce ?? 0,
-    circle: ring || (e?.circle ?? false),
-  };
+  return addMods(ring ? { damage: RING_OF_BLADES.roll[1], circle: true } : {}, ENCHANTS.find((x) => x.id === enchant)?.mods ?? {});
+}
+
+/** Cộng các điểm nội tại đã chọn. Điểm có nhiều bản trên cây thì lấy hết. */
+export function passiveMods(chosen: readonly string[]): Mods {
+  return addMods(...PASSIVES.filter((p) => chosen.includes(p.id)).flatMap((p) => p.nodes.map(() => p.mods)));
 }
 
 /** Ethereal Knives ở một cấp và chất lượng, trong tay nhân vật đang chơi.
- *  `min`, `max` là số ghi trên ngọc; `hitMin`, `hitMax` là sát thương thật của một dao sau khi tính đồ.
+ *  `min`, `max` là số ghi trên ngọc; `hitMin`, `hitMax` là sát thương thật của một dao sau khi tính đồ và cây nội tại.
  *  `projectiles` đã gồm dao thêm nhờ chất lượng. */
 export interface SkillSheet extends GemLevel {
   gem: Gem;
@@ -57,6 +61,8 @@ export interface SkillSheet extends GemLevel {
   quality: number;
   hitMin: number;
   hitMax: number;
+  /** Tổng phần trăm increased đang cộng cho sát thương của kỹ năng này. */
+  increased: number;
   mods: Mods;
   /** Phóng thành vòng tròn, nhờ đồ hoặc do chính viên ngọc. */
   circle: boolean;
@@ -77,17 +83,21 @@ export function skillSheet(level: number, quality: number, who: CharacterSheet, 
   // Cấp cộng thêm từ đồ không làm tăng yêu cầu, nên yêu cầu dừng ở cấp cao nhất của chính viên ngọc
   const { requiredLevel, dex, int } = gem.levels[Math.min(level, ETHEREAL_KNIVES.corruptedLevel) - 1];
   const at = gem.levels[level - 1];
-  const { castTime } = gem;
-  const { critChance, projectileSpeed, projectileLife, speedVariation } = ETHEREAL_KNIVES;
+  const castTime = gem.castTime / (1 + mods.castSpeed / 100);
+  const { projectileSpeed, projectileLife, speedVariation } = ETHEREAL_KNIVES;
   // "increased" của đồ cộng dồn, rồi mới nhân với "more" của chất lượng
   const speed = projectileSpeed * (1 + mods.projectileSpeed / 100) * (1 + (quality * gem.quality.speed) / 100);
-  const hitMin = Math.round(at.min * (1 + mods.damage / 100));
-  const hitMax = Math.round(at.max * (1 + mods.damage / 100));
+  // Spell Damage và chí mạng của phép chỉ tính cho kỹ năng có nhãn Spell. Cả ba ngọc hiện có đều là phép
+  const spell = gem.tags.includes('Spell');
+  const increased = mods.damage + (spell ? mods.spellDamage : 0);
+  const critChance = Math.min(100, ETHEREAL_KNIVES.critChance * (1 + (spell ? mods.spellCrit : 0) / 100));
+  const hitMin = Math.round(at.min * (1 + increased / 100));
+  const hitMax = Math.round(at.max * (1 + increased / 100));
   const average = ((hitMin + hitMax) / 2) * (1 + (critChance / 100) * (who.critMultiplier - 1));
   return {
     ...at, requiredLevel, dex, int, gem,
     projectiles: at.projectiles + Math.floor(quality * gem.quality.projectiles + 1e-9),
-    level, quality, hitMin, hitMax, mods, circle: gem.circle || mods.circle, castTime, critChance, average, speed,
+    level, quality, hitMin, hitMax, increased, mods, circle: gem.circle || mods.circle, castTime, critChance, average, speed,
     range: { least: speed * projectileLife * (1 - speedVariation), mean: speed * projectileLife, most: speed * projectileLife * (1 + speedVariation) },
     critMultiplier: who.critMultiplier,
     dps: average / castTime,

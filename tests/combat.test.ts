@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ETHEREAL_KNIVES, GEMS } from '../src/data/ethereal-knives.ts';
 import { ENCHANTS } from '../src/data/gear.ts';
+import { PASSIVES } from '../src/data/passives.ts';
 import { OPPRESSIVE, SPELL_SUPPRESSION } from '../src/data/spell.ts';
 import { armourReduction, Entropy, hitChance } from '../src/sim/formulas.ts';
 import { DEFAULT_SETUP, Game, type Setup } from '../src/sim/game.ts';
-import { characterSheet, gearMods, monsterSheet, physicalHit, skillSheet, unmet } from '../src/sim/stats.ts';
+import { characterSheet, gearMods, monsterSheet, passiveMods, physicalHit, skillSheet, unmet } from '../src/sim/stats.ts';
 
 const GEM_LEVELS = GEMS.knives.levels;
 
@@ -370,6 +371,78 @@ test('mod Oppressive không giảm đòn đánh của quái và bật tắt đư
   g.apply({ ...g.setup, oppressive: false });
   assert.deepEqual([g.monster.min, g.monster.max, g.monster.suppressChance], [min, max, 0]);
   assert.ok(g.monsters.includes(m), 'không phải gọi lại quái');
+});
+
+// --- Cây nội tại: Spell Damage ------------------------------------------------------
+
+const ALL_PASSIVES = PASSIVES.map((p) => p.id);
+
+test('điểm nội tại: phần cộng khớp chữ ghi trên điểm, không trùng điểm nào', () => {
+  const nodes = PASSIVES.flatMap((p) => p.nodes);
+  assert.equal(nodes.length, 15);
+  assert.equal(new Set(nodes).size, 15);
+  for (const { name, text, mods } of PASSIVES) {
+    const on = (pattern: RegExp) => text.reduce((sum, line) => sum + Number(pattern.exec(line)?.[1] ?? 0), 0);
+    assert.deepEqual(
+      [on(/(\d+)% increased Spell Damage/), on(/(\d+)% increased Cast Speed/), on(/(\d+)% increased Spell Critical/), on(/(\d+)% increased maximum Mana/), on(/\+(\d+) to maximum Mana/), on(/\+(\d+) to (?:Strength and )?Intelligence/), on(/\+(\d+) to Strength/)],
+      [mods.spellDamage ?? 0, mods.castSpeed ?? 0, mods.spellCrit ?? 0, mods.manaIncreased ?? 0, mods.mana ?? 0, mods.int ?? 0, mods.str ?? 0], name);
+  }
+});
+
+test('lấy hết điểm nội tại: 178% Spell Damage, thêm thuộc tính, năng lượng, tốc độ niệm và chí mạng', () => {
+  const mods = passiveMods(ALL_PASSIVES);
+  const who = characterSheet(100, mods);
+  assert.deepEqual([who.str, who.dex, who.int], [24, 23, 78]);
+  assert.equal(who.life, 1250);
+  // (34 + 600 + 39 nhờ Int + 36) × 1,05
+  assert.equal(who.mana, 744);
+  const s = skillSheet(20, 20, who, mods);
+  assert.deepEqual([s.increased, s.hitMin, s.hitMax], [178, Math.round(1104 * 2.78), Math.round(1656 * 2.78)]);
+  assert.ok(Math.abs(s.castTime - 0.6 / 1.05) < 1e-9);
+  assert.ok(Math.abs(s.critChance - 13) < 1e-9);
+  assert.equal(unmet(s, who).int, false, 'đủ 68 Int để dùng ngọc');
+  assert.deepEqual(passiveMods(['không có thật']), passiveMods([]));
+});
+
+test('Spell Damage cộng dồn với increased của đồ rồi mới nhân', () => {
+  const g = arena({ gemLevel: 20, ringOfBlades: true, enchant: 'damage2', passives: ALL_PASSIVES });
+  assert.equal(g.skill.increased, 15 + 40 + 178);
+  assert.equal(g.skill.hitMin, Math.round(1104 * 3.33));
+});
+
+test('Spell Damage, chí mạng của phép không cộng cho kỹ năng không phải phép', () => {
+  const attack = { ...GEMS.knives, tags: ['Attack', 'Projectile', 'Physical'] };
+  const s = skillSheet(20, 0, characterSheet(100), passiveMods(ALL_PASSIVES), attack);
+  assert.deepEqual([s.increased, s.hitMin, s.critChance], [0, 1104, 10]);
+  for (const gem of Object.values(GEMS)) assert.ok(gem.tags.includes('Spell'), gem.name);
+});
+
+test("Arcanist's Dominion niệm nhanh hơn đúng 5% trong ván", () => {
+  for (const fps of [30, 144]) {
+    const g = arena({ freeMana: true, passives: ['arcanist'] });
+    g.casting = true;
+    run(g, 60, fps);
+    assert.ok(Math.abs(g.player.casts - 105) <= 1, `${fps} khung hình mỗi giây ra ${g.player.casts} lượt`);
+  }
+});
+
+test('DPS đo được khớp DPS tính ra khi có đủ điểm nội tại', () => {
+  const g = arena({ gemLevel: 20, monsterLevel: 100, immortal: true, freeMana: true, passives: ALL_PASSIVES });
+  const m = g.addMonster(5, 0, 0);
+  g.monster.armour = 0;
+  m.life = 1e9;
+  g.casting = true;
+  run(g, 600);
+  const measured = (1e9 - m.life) / 600;
+  assert.ok(Math.abs(measured / g.skill.dps - 1) < 0.05, `đo ${measured}, tính ${g.skill.dps}`);
+});
+
+test('bỏ điểm nội tại giữa ván thì năng lượng không vượt mức tối đa mới', () => {
+  const g = arena({ passives: ALL_PASSIVES });
+  const more = g.player.mana;
+  g.apply({ ...g.setup, passives: [] });
+  assert.ok(more > g.character.mana);
+  assert.deepEqual([g.player.mana, g.player.life], [g.character.mana, g.character.life]);
 });
 
 test('build mặc định ở mức cao nhất: nhân vật cấp 100, ngọc cấp 20 chất lượng 20%', () => {

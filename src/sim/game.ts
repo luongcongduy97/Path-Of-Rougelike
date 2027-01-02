@@ -1,10 +1,11 @@
 import { CHARACTER } from '../data/character.ts';
 import { ETHEREAL_KNIVES, GEMS, type Gem, type GemId } from '../data/ethereal-knives.ts';
+import { addMods } from '../data/mods.ts';
 import { MONSTER, RESTLESS_SKELETON } from '../data/restless-skeleton.ts';
 import { SPELL_SUPPRESSION } from '../data/spell.ts';
 import { UNVERIFIED } from '../data/unverified.ts';
 import { Entropy, hitChance } from './formulas.ts';
-import { characterSheet, gearMods, monsterSheet, physicalHit, skillSheet, type CharacterSheet, type Hit, type MonsterSheet, type SkillSheet } from './stats.ts';
+import { characterSheet, gearMods, monsterSheet, passiveMods, physicalHit, skillSheet, type CharacterSheet, type Hit, type MonsterSheet, type SkillSheet } from './stats.ts';
 
 // Luật chơi. Toạ độ nằm trên mặt đất, tính bằng đơn vị của Path of Exile (10 đơn vị là 1 mét).
 // Không đụng tới three.js hay DOM, nên chạy thử được bằng Node.
@@ -19,6 +20,8 @@ export interface Setup {
   ringOfBlades: boolean;
   /** `id` trong `ENCHANTS`, rỗng là mũ không có enchant. */
   enchant: string;
+  /** `id` trong `PASSIVES` của các điểm nội tại đã lấy. */
+  passives: readonly string[];
   monsterLevel: number;
   /** Số quái luôn có trên sân. */
   monsterCount: number;
@@ -37,6 +40,7 @@ export const DEFAULT_SETUP: Setup = {
   quality: ETHEREAL_KNIVES.maxQuality,
   ringOfBlades: false,
   enchant: '',
+  passives: [],
   // Cấp 68 là nơi bắt đầu đánh bản đồ
   monsterLevel: 68,
   monsterCount: 6,
@@ -47,7 +51,7 @@ export const DEFAULT_SETUP: Setup = {
 };
 
 /** Những thứ chỉnh được trong bảng, và được nhớ lại sau khi tải lại trang. */
-export const ADJUSTABLE = ['gem', 'ringOfBlades', 'enchant', 'monsterLevel', 'monsterCount', 'oppressive', 'autoCast', 'immortal', 'freeMana'] as const satisfies readonly (keyof Setup)[];
+export const ADJUSTABLE = ['gem', 'ringOfBlades', 'enchant', 'passives', 'monsterLevel', 'monsterCount', 'oppressive', 'autoCast', 'immortal', 'freeMana'] as const satisfies readonly (keyof Setup)[];
 
 export interface Point {
   x: number;
@@ -174,10 +178,14 @@ export class Game {
   apply(next: Setup): void {
     const old = this.setup as Setup | undefined;
     this.setup = { ...next };
-    this.character = characterSheet(next.characterLevel);
-    this.skill = skillSheet(next.gemLevel, next.quality, this.character, gearMods(next.ringOfBlades, next.enchant), GEMS[next.gem]);
+    const mods = addMods(gearMods(next.ringOfBlades, next.enchant), passiveMods(next.passives));
+    this.character = characterSheet(next.characterLevel, mods);
+    this.skill = skillSheet(next.gemLevel, next.quality, this.character, mods, GEMS[next.gem]);
     this.monster = monsterSheet(next.monsterLevel, next.oppressive);
     if (old?.characterLevel !== next.characterLevel) this.refill();
+    // Bỏ bớt điểm nội tại thì máu và năng lượng không được vượt mức tối đa mới
+    this.player.life = Math.min(this.player.life, this.character.life);
+    this.player.mana = Math.min(this.player.mana, this.character.mana);
     if (old?.monsterLevel !== next.monsterLevel) this.monsters.length = 0;
     else this.monsters.length = Math.min(this.monsters.length, next.monsterCount);
     this.resetMeter();

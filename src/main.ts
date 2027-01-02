@@ -12,6 +12,7 @@ import './ui/style.css';
 import { Sfx } from './audio.ts';
 import { GEMS } from './data/ethereal-knives.ts';
 import { ENCHANTS } from './data/gear.ts';
+import { PASSIVES } from './data/passives.ts';
 import { SKINS, type SkinId } from './data/skins.ts';
 import { View } from './gfx/view.ts';
 import { Input } from './input.ts';
@@ -32,6 +33,7 @@ function savedSetup(): Setup {
     // Thứ đã nhớ có thể không còn trong danh sách
     if (!(setup.gem in GEMS)) setup.gem = DEFAULT_SETUP.gem;
     if (!ENCHANTS.some((e) => e.id === setup.enchant)) setup.enchant = '';
+    setup.passives = PASSIVES.map((p) => p.id).filter((id) => [...setup.passives].includes(id));
     return setup;
   } catch {
     return DEFAULT_SETUP;
