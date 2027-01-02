@@ -1,8 +1,6 @@
 /** Những con số KHÔNG tìm được nguồn, đang đặt tạm. Chơi game thật thấy khác thì sửa ở đây.
  *  Mọi con số khác trong thư mục data đều có nguồn. */
 export const UNVERIFIED = {
-  /** Cung dao rộng bao nhiêu độ. Wiki chỉ nói góc này cố định, không phụ thuộc con trỏ chuột. */
-  arcDegrees: 100,
   /** Bán kính va chạm của một con dao. */
   knifeRadius: 1,
   /** Dao rời tay lúc đã qua chừng này phần của thời gian niệm. */

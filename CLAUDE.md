@@ -8,5 +8,6 @@
 - Chủ dự án đưa yêu cầu mới hoặc đổi yêu cầu cũ: ghi vào mục 1 của `DESIGN.md` trong cùng commit với code, và thêm một dòng vào nhật ký.
 - Chữ trong bảng ngọc, đồ, tên quái: giữ nguyên tiếng Anh như trong game. Phần còn lại của giao diện viết tiếng Việt.
 - Trước khi commit: `npm test` và `npm run build` phải đạt.
+- Làm xong thì commit và đẩy thẳng lên `main` để chủ dự án tải về thử ngay, không tạo nhánh riêng.
 - Dự án chỉ chạy trên máy của chủ dự án. Không đăng lên trang chơi thử hay nơi nào khác.
 - Trả lời chủ dự án bằng tiếng Việt.

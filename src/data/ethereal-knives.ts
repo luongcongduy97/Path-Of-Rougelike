@@ -15,11 +15,15 @@ export const ETHEREAL_KNIVES = {
   critChance: 10,
   /** Phần trăm "more Projectile Speed" cho mỗi 1% chất lượng. */
   speedPerQuality: 1,
-  /** Mỗi con dao bay nhanh hơn hoặc chậm hơn ngẫu nhiên trong khoảng này. File game 3.30 ghi
-   *  active_skill_projectile_speed_+%_variation_final = 50. Chỉ số cùng họ của Spectral Throw có giá trị 80
-   *  thì game ghi là "between 40% more and 40% less", tức là chia đôi, nên 50 là ±25%.
-   *  poewiki ghi ±40%, không khớp với file game hiện tại. */
-  speedVariation: 0.25,
+  /** Mỗi con dao bay nhanh hơn hoặc chậm hơn ngẫu nhiên trong khoảng này. Nguồn: poewiki ("+/−40% base speed").
+   *  Ảnh chụp trong game chủ dự án đưa cũng cho thấy vậy: con xa nhất bay gấp ít nhất 1,76 lần con gần nhất.
+   *  File game ghi active_skill_projectile_speed_+%_variation_final = 50, chưa rõ game đổi ra ±40% thế nào. */
+  speedVariation: 0.4,
+  /** Dao chia đều trong cung rộng chừng này độ, rồi mỗi con lệch hướng ngẫu nhiên. Cung không phụ thuộc con trỏ.
+   *  Đo từ một ảnh chụp 10 dao trong game: dao hai bên cách nhau khoảng 87 độ, khoảng cách giữa các dao rất không đều
+   *  (từ 1 tới 23 độ). Hai số này là cặp khớp nhất, sai số chừng 5 độ vì chỉ có một ảnh và phải đoán góc máy quay. */
+  arcDegrees: 85,
+  arcJitter: 12,
   /** Đơn vị mỗi giây, và số giây bay. Nguồn: wiki ("close to 120 units/s for roughly 0.25 seconds"). */
   projectileSpeed: 120,
   projectileLife: 0.25,

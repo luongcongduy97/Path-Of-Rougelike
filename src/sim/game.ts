@@ -253,15 +253,15 @@ export class Game {
     const p = this.player;
     const c = p.cast!;
     const { projectiles: n, speed } = this.skill;
-    const arc = (UNVERIFIED.arcDegrees * Math.PI) / 180;
+    const { arcDegrees, arcJitter, speedVariation, projectileLife } = ETHEREAL_KNIVES;
+    const either = () => this.random() * 2 - 1;
     const volley: Volley = { crit: c.crit, struck: new Set() };
     c.launched = true;
     p.casts++;
     p.sinceLaunch = late;
     for (let i = 0; i < n; i++) {
-      const spread = n > 1 ? (i / (n - 1) - 0.5) * arc : 0;
-      const vary = 1 + (this.random() * 2 - 1) * ETHEREAL_KNIVES.speedVariation;
-      this.knives.push({ x: p.x, y: p.y, angle: c.angle + spread, speed: speed * vary, left: ETHEREAL_KNIVES.projectileLife, age: 0, volley });
+      const degrees = (i / (n - 1) - 0.5) * arcDegrees + either() * arcJitter;
+      this.knives.push({ x: p.x, y: p.y, angle: c.angle + (degrees * Math.PI) / 180, speed: speed * (1 + either() * speedVariation), left: projectileLife, age: 0, volley });
     }
     this.on.launch?.(c.angle);
   }

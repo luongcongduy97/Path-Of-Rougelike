@@ -23,6 +23,7 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 | 7 | Một nhân vật đã gắn ngọc này | Xong |
 | 8 | Một loại quái để thử | Xong |
 | 9 | Nhân vật tự đánh, người chơi không cần bấm nút đánh, vì chủ yếu để thử build | Xong |
+| 10 | Làm xong thì đẩy thẳng lên `main`, không cần nhánh riêng | |
 
 **Ethereal Knives trong ảnh:** Spell, Projectile, Physical. Level 1–20, 5–20 Mana, Cast Time 0,60 giây, Critical Strike Chance 10%, Effectiveness of Added Damage 210–250%. Yêu cầu Level 1–70, 0–98 Dex, 0–68 Int. Deals (7–1104) to (11–1656) Physical Damage, Fires (10–15) Projectiles. Chất lượng 1–20% cho 1–20% more Projectile Speed.
 
@@ -33,15 +34,16 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 | Nguồn | Lấy gì |
 | --- | --- |
 | https://poedb.tw/us/Ethereal_Knives | Bảng ngọc, tốc độ và thời gian bay của dao (phần wiki) |
+| Ảnh chụp trong game chủ dự án đưa ngày 02/01/2027 (10 dao đang bay) | Độ rộng cung dao, độ lệch hướng, độ nhanh chậm giữa các dao |
 | https://repoe-fork.github.io (`gems`, `default_monster_stats`, `characters`) | File game 3.30.0.9.2: từng cấp ngọc, chỉ số quái theo cấp, chỉ số gốc của lớp nhân vật |
 | https://repoe-fork.github.io/pob-data/poe1/Misc.json | Hằng số của nhân vật và quái, hệ số máu trong bản đồ |
 | https://poedb.tw/us/Restless_Skeleton | Hệ số riêng của con quái |
 | poedb, phần wiki của Armour, Evasion, Critical_strike, Projectile, Distance | Luật chiến đấu |
 
 - poewiki.net chặn đọc tự động, đừng thử lại.
-- **Ethereal Knives, đối chiếu với poewiki ngày 02/01/2027** (chủ dự án dán nội dung trang): 40 cấp khớp hết về sát thương, số dao, mana, hiệu quả sát thương cộng thêm. Hai chỗ lệch, dự án giữ số của file game:
-  - Tốc độ dao xê dịch ±25% thay vì ±40%. File game ghi 50, mà game diễn giải chỉ số cùng họ là chia đôi (80 thành "40% more and 40% less").
-  - Dex/Int cấp 5, 11, 14: 19/14, 53/37, 69/48 thay vì 19/0, 52/36, 68/48. poedb và file game giống nhau, và một công thức duy nhất ra đúng mọi ô.
+- **Ethereal Knives, đối chiếu với poewiki ngày 02/01/2027** (chủ dự án dán nội dung trang): 40 cấp khớp hết về sát thương, số dao, mana, hiệu quả sát thương cộng thêm.
+  - Tốc độ dao xê dịch ±40%, theo poewiki. File game ghi 50; có lúc đã hiểu là ±25% theo cách game diễn giải chỉ số cùng họ, nhưng ảnh trong game bác bỏ: con xa nhất bay gấp ít nhất 1,76 lần con gần nhất, còn ±25% nhiều nhất là 1,67.
+  - Một chỗ lệch, dự án giữ số của file game: Dex/Int cấp 5, 11, 14: 19/14, 53/37, 69/48 thay vì 19/0, 52/36, 68/48. poedb và file game giống nhau, và một công thức duy nhất ra đúng mọi ô.
 - **Giáp của quái:** file game 3.30 và trang quái của poedb cho giáp gấp khoảng 2,4 lần Path of Building 2.69.1 và bảng tổng hợp của poedb (28.790 so với 12.009 ở cấp 68). Bản Path of Building đó chưa có kỹ năng mới của 3.30 nên vẫn là số cũ. Dự án dùng số của 3.30.
 - **Chính xác của quái:** trang quái của poedb ghi gấp đôi file game. Dự án dùng số của file game. Hiện chưa ảnh hưởng gì, vì nhân vật chưa có né tránh nên quái luôn đánh trúng.
 
@@ -49,7 +51,7 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 
 **Điều khiển:** WASD hoặc chuột trái để đi (giữ hoặc bấm một điểm). Esc tạm dừng, Tab ẩn hiện bảng bên phải.
 
-**Tự đánh:** đứng yên thì tự phóng vào con gần nhất nằm trong tầm của con dao chậm nhất (22,5 đơn vị khi chưa có chất lượng), như cách game chọn khoảng cách dùng kỹ năng này theo lời Mark_GGG (diễn đàn, chủ đề 30765). Niệm phép phải đứng yên như trong game, nên đang đi thì không đánh; nếu để đánh trước thì hễ có quái gần là không chạy được nữa. Muốn đi giữa lúc niệm thì niệm xong lượt đó mới đi. Tắt được trong bảng. Giữ chuột phải hoặc Q thì vẫn tự tay phóng về phía con trỏ.
+**Tự đánh:** đứng yên thì tự phóng vào con gần nhất nằm trong tầm của con dao chậm nhất (18 đơn vị khi chưa có chất lượng), như cách game chọn khoảng cách dùng kỹ năng này theo lời Mark_GGG (diễn đàn, chủ đề 30765). Niệm phép phải đứng yên như trong game, nên đang đi thì không đánh; nếu để đánh trước thì hễ có quái gần là không chạy được nữa. Muốn đi giữa lúc niệm thì niệm xong lượt đó mới đi. Tắt được trong bảng. Giữ chuột phải hoặc Q thì vẫn tự tay phóng về phía con trỏ.
 
 **Nhân vật:** Shadow, vì là lớp được tặng Ethereal Knives ở nhiệm vụ đầu. Str 14, Dex 23, Int 23.
 
@@ -58,7 +60,7 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 - Niệm phép thì đứng yên cho tới hết thời gian niệm. Thiếu năng lượng thì không niệm được.
 - Chưa đủ cấp, Dex, Int thì số yêu cầu hiện đỏ nhưng **vẫn cho dùng**, vì chưa có đồ và cây nội tại để bù. Trong game thật sẽ không dùng được.
 
-**Ethereal Knives:** cấp 1–40. Cấp 21 nhờ Vaal Orb, cao hơn nhờ đồ và ngọc hỗ trợ cộng cấp, khi đó yêu cầu vẫn tính theo cấp 21. Mỗi lượt phóng đủ số dao theo cấp, trải đều trong một cung cố định. Dao bay 120 đơn vị mỗi giây trong 0,25 giây (khoảng 30 đơn vị), mỗi dao nhanh chậm ngẫu nhiên 25%. Trúng ai thì mất dao. Chí mạng gieo một lần cho cả lượt, gấp 1,5.
+**Ethereal Knives:** cấp 1–40. Cấp 21 nhờ Vaal Orb, cao hơn nhờ đồ và ngọc hỗ trợ cộng cấp, khi đó yêu cầu vẫn tính theo cấp 21. Mỗi lượt phóng đủ số dao theo cấp, chia đều trong cung cố định 85° rồi mỗi con lệch hướng ngẫu nhiên tới 12°. Vì vậy một mục tiêu đứng xa có thể lọt giữa hai dao. Dao bay 120 đơn vị mỗi giây trong 0,25 giây (khoảng 30 đơn vị), mỗi dao nhanh chậm ngẫu nhiên tới 40%. Trúng ai thì mất dao. Chí mạng gieo một lần cho cả lượt, gấp 1,5.
 
 **Restless Skeleton:** máu 90%, giáp +25%, sát thương 160% ±30% so với quái gốc cùng cấp. Chí mạng 5%, gấp 1,3. Mỗi đòn 0,975 giây, tầm 4–11 đơn vị. Từ cấp 66 máu nhân thêm hệ số bản đồ. Trồi lên quanh người chơi cho đủ số đã đặt.
 
@@ -79,13 +81,14 @@ Tất cả nằm trong `src/data/unverified.ts`. Chủ dự án chơi game thậ
 
 | Thứ | Đang đặt |
 | --- | --- |
-| Độ rộng cung dao | 100° |
 | Bán kính va chạm của dao | 1 đơn vị |
 | Lúc dao rời tay | giữa thời gian niệm |
 | Tốc độ đi của Restless Skeleton | 18 đơn vị mỗi giây (file game chỉ ghi nhãn "very_slow_movement") |
 | Bán kính thân quái, khoảng cách giữa hai con | 2 và 6,5 đơn vị |
 | Lúc lưỡi kiếm của quái chạm tới | giữa đòn đánh |
 | Khoảng nhìn thấy theo chiều dọc | 140 đơn vị |
+
+Cung dao 85° và độ lệch 12° nằm trong `ethereal-knives.ts` vì có nguồn, nhưng mới đo từ một ảnh, sai số chừng 5°. Có thêm ảnh thì đo lại được chính xác hơn.
 
 Cách hiểu, chưa có nguồn khẳng định: dao gặp kẻ đã trúng dao cùng lượt thì bay xuyên qua; "tầm đánh 4 ~ 11" được hiểu là quái vung kiếm khi cách 4 tới 11 đơn vị, và trúng nếu người chơi còn trong 11 đơn vị lúc kiếm chạm tới. Ngọc trên cấp 21 giữ yêu cầu của cấp 21 (Level 72, 100 Dex, 70 Int), trong khi bảng poewiki ghi Level tăng dần tới 100.
 
@@ -127,6 +130,7 @@ Chưa kiểm tra: so trực tiếp với game thật, FPS trên máy có GPU, â
 
 ## 8. Nhật ký
 
+- **02/01/2027:** Đo cung dao từ ảnh chụp trong game: 85°, mỗi dao lệch hướng ngẫu nhiên tới 12°, thay cho 100° chia đều. Tốc độ dao xê dịch ±40% thay cho ±25%.
 - **02/01/2027:** Đối chiếu Ethereal Knives với poewiki. Thêm cấp 21–40, hiện tầm dao, tự đánh chờ quái vào tầm của con dao chậm nhất.
 - **02/01/2027:** Nhân vật tự đánh khi đứng yên, theo yêu cầu chủ dự án.
 - **02/01/2027:** Làm lại từ đầu thành công cụ thử build Path of Exile. Bước 1: Ethereal Knives cấp 1–20, nhân vật Shadow, quái Restless Skeleton cấp 1–100.

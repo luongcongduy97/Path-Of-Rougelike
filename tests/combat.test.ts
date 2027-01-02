@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GEM_LEVELS } from '../src/data/ethereal-knives.ts';
-import { UNVERIFIED } from '../src/data/unverified.ts';
 import { armourReduction, Entropy, hitChance } from '../src/sim/formulas.ts';
 import { DEFAULT_SETUP, Game, type Setup } from '../src/sim/game.ts';
 import { characterSheet, monsterSheet, physicalHit, skillSheet, unmet } from '../src/sim/stats.ts';
@@ -183,7 +182,7 @@ test('quái ngoài tầm dao hoặc đang trồi lên thì chưa đánh, không 
 });
 
 test('tự đánh chờ quái vào tầm của con dao chậm nhất', () => {
-  for (const [x, fires] of [[25, true], [27, false]] as const) {
+  for (const [x, fires] of [[20, true], [22, false]] as const) {
     const g = arena({ autoCast: true });
     g.addMonster(x, 0, 0);
     g.update(1 / 60);
@@ -193,7 +192,7 @@ test('tự đánh chờ quái vào tầm của con dao chậm nhất', () => {
 
 test('đang đi thì không tự đánh, dừng lại là đánh', () => {
   const g = arena({ autoCast: true, immortal: true });
-  g.addMonster(10, 0, 0);
+  g.addMonster(7, 0, 0);
   g.steer.x = -1;
   run(g, 0.3);
   assert.equal(g.player.casts, 0);
@@ -223,22 +222,29 @@ test('bấm tới chỗ bị quái chặn thì bỏ cuộc và quay lại đánh
 
 // --- Dao -------------------------------------------------------------------------
 
-test('phóng đủ số dao, trải đều trong cung cố định, không phụ thuộc con trỏ xa hay gần', () => {
-  const spread = (far: number) => {
-    const g = arena({ gemLevel: 20 });
+test('phóng đủ số dao trong cung cố định, không phụ thuộc con trỏ xa hay gần', () => {
+  const volley = (far: number, seed = 1) => {
+    const g = arena({ gemLevel: 1 }, {}, seeded(seed));
     Object.assign(g.aimAt, { x: 0, y: far });
     g.casting = true;
     while (!g.player.cast?.launched) g.update(1 / 240);
-    return g.knives.map((k) => k.angle);
+    return g.knives.map((k) => ((k.angle - Math.PI / 2) * 180) / Math.PI);
   };
-  const a = spread(5);
-  assert.equal(a.length, 15);
-  assert.deepEqual(a, spread(500));
-  assert.ok(Math.abs(a[14] - a[0] - (UNVERIFIED.arcDegrees * Math.PI) / 180) < 1e-9);
-  assert.ok(Math.abs(a[7] - Math.PI / 2) < 1e-9, 'dao giữa bay thẳng tới con trỏ');
+  assert.equal(volley(5).length, 10);
+  assert.deepEqual(volley(5), volley(500));
+  const widths: number[] = [];
+  const all: number[] = [];
+  for (let seed = 1; seed <= 400; seed++) {
+    const a = volley(50, seed);
+    widths.push(Math.max(...a) - Math.min(...a));
+    all.push(...a);
+  }
+  const mean = (v: number[]) => v.reduce((t, x) => t + x, 0) / v.length;
+  assert.ok(Math.abs(mean(widths) - 87) < 5, `độ rộng trung bình ${mean(widths)}, ảnh trong game là 87`);
+  assert.ok(Math.abs(mean(all)) < 1, 'cung dao cân hai bên con trỏ');
 });
 
-test('dao bay khoảng 30 đơn vị, xê dịch 25% mỗi dao', () => {
+test('dao bay khoảng 30 đơn vị, mỗi con nhanh chậm tới 40%', () => {
   const far: number[] = [];
   const g = arena({ gemLevel: 20, freeMana: true });
   g.casting = true;
@@ -247,8 +253,9 @@ test('dao bay khoảng 30 đơn vị, xê dịch 25% mỗi dao', () => {
     g.update(1 / 240);
   }
   const mean = far.reduce((s, x) => s + x, 0) / far.length;
-  assert.ok(Math.abs(mean - 30) < 0.5, `trung bình ${mean}`);
-  assert.ok(Math.min(...far) >= 22.4 && Math.max(...far) <= 37.6);
+  assert.ok(Math.abs(mean - 30) < 0.8, `trung bình ${mean}`);
+  assert.ok(Math.min(...far) >= 17.9 && Math.max(...far) <= 42.1);
+  assert.ok(Math.min(...far) < 19 && Math.max(...far) > 41);
 });
 
 test('mỗi lượt, một mục tiêu chỉ trúng một dao', () => {
