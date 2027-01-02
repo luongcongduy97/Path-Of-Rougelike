@@ -5,7 +5,6 @@ export const smoothstep = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 export const outCubic = (t: number) => 1 - (1 - t) ** 3;
-export const inCubic = (t: number) => t * t * t;
 export const outBack = (t: number) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
 /** Đổi giá trị quay người (-1..1) thành bề ngang: lướt nhanh qua lúc nghiêng để không bị mỏng như giấy. */
 export const turnWidth = (turn: number) => (turn >= 0 ? 1 : -1) * Math.max(0.35, Math.sqrt(Math.abs(turn)));

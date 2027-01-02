@@ -1,0 +1,283 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { GEM_LEVELS } from '../src/data/ethereal-knives.ts';
+import { UNVERIFIED } from '../src/data/unverified.ts';
+import { armourReduction, Entropy, hitChance } from '../src/sim/formulas.ts';
+import { DEFAULT_SETUP, Game, type Setup } from '../src/sim/game.ts';
+import { characterSheet, monsterSheet, physicalHit, skillSheet, unmet } from '../src/sim/stats.ts';
+
+/** Số ngẫu nhiên lặp lại được, để test luôn ra cùng kết quả. */
+function seeded(seed = 1): () => number {
+  let s = seed;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Ván chỉ có những con quái do test đặt vào. */
+function arena(setup: Partial<Setup> = {}, on = {}, random = seeded()): Game {
+  return new Game({ ...DEFAULT_SETUP, monsterCount: 0, ...setup }, on, random);
+}
+
+function run(g: Game, seconds: number, fps = 60): void {
+  for (let i = 0; i < Math.round(seconds * fps); i++) g.update(1 / fps);
+}
+
+// --- Dữ liệu ---------------------------------------------------------------------
+
+test('Ethereal Knives khớp các khoảng ghi trong ảnh gốc', () => {
+  const [a, z] = [GEM_LEVELS[0], GEM_LEVELS[19]];
+  assert.equal(GEM_LEVELS.length, 20);
+  assert.deepEqual([a.mana, z.mana], [5, 20]);
+  assert.deepEqual([a.min, z.min], [7, 1104]);
+  assert.deepEqual([a.max, z.max], [11, 1656]);
+  assert.deepEqual([a.projectiles, z.projectiles], [10, 15]);
+  assert.deepEqual([a.effectiveness, z.effectiveness], [210, 250]);
+  assert.deepEqual([a.requiredLevel, z.requiredLevel], [1, 70]);
+  assert.deepEqual([a.dex, z.dex, a.int, z.int], [0, 98, 0, 68]);
+  const s = skillSheet(1, 20, characterSheet(1));
+  assert.deepEqual([s.castTime, s.critChance], [0.6, 10]);
+  assert.equal(Math.round(s.speed), 144, 'chất lượng 20% cho 20% more Projectile Speed');
+});
+
+test('chỉ số ngọc không giảm khi lên cấp', () => {
+  for (let i = 1; i < 20; i++)
+    for (const key of Object.keys(GEM_LEVELS[0]) as (keyof (typeof GEM_LEVELS)[0])[]) assert.ok(GEM_LEVELS[i][key] >= GEM_LEVELS[i - 1][key], `${key} ở cấp ${i + 1}`);
+});
+
+test('Shadow cấp 1 có 57 máu và 51 năng lượng như trong game', () => {
+  const c = characterSheet(1);
+  assert.deepEqual([c.life, c.mana, c.evasion], [57, 51, 16]);
+  const c70 = characterSheet(70);
+  assert.deepEqual([c70.life, c70.mana], [885, 465]);
+});
+
+test('Restless Skeleton cấp 68 khớp trang poedb', () => {
+  const m = monsterSheet(68);
+  assert.deepEqual([m.life, m.armour, m.min, m.max], [5790, 35988, 418, 777]);
+});
+
+test('báo đúng yêu cầu còn thiếu của ngọc', () => {
+  assert.deepEqual(unmet(GEM_LEVELS[4], characterSheet(11)), { level: false, dex: false, int: false });
+  assert.deepEqual(unmet(GEM_LEVELS[19], characterSheet(69)), { level: true, dex: true, int: true });
+});
+
+// --- Công thức -------------------------------------------------------------------
+
+test('giáp: bằng 5 lần sát thương thì chặn một nửa, và không vượt trần', () => {
+  assert.equal(armourReduction(500, 100, 0.9), 0.5);
+  assert.ok(Math.abs(armourReduction(250, 100, 0.9) - 1 / 3) < 1e-9);
+  assert.equal(armourReduction(1e9, 1, 0.75), 0.75);
+  assert.equal(armourReduction(0, 100, 0.9), 0);
+});
+
+test('tỉ lệ đánh trúng nằm trong 5 tới 100', () => {
+  assert.equal(hitChance(14, 16), 100);
+  assert.equal(hitChance(10, 1e7), 5);
+  assert.equal(hitChance(500, 5000), 62);
+});
+
+test('entropy: tỉ lệ trúng 25% thì đúng 4 đòn trúng 1', () => {
+  const e = new Entropy(seeded());
+  const hits = Array.from({ length: 400 }, (_, i) => e.hits(25, i * 0.5));
+  assert.equal(hits.filter(Boolean).length, 100);
+  const first = hits.indexOf(true);
+  hits.forEach((h, i) => assert.equal(h, i % 4 === first % 4));
+});
+
+test('một cú đánh: chí mạng nhân trước, giáp trừ sau', () => {
+  const h = physicalHit(100, 100, 0, 1.5, 750, 0.75);
+  assert.deepEqual(h, { roll: 100, crit: true, raw: 150, reduction: 0.5, final: 75 });
+  assert.equal(physicalHit(7, 11, 0, null, 0, 0.75).roll, 7);
+  assert.equal(physicalHit(7, 11, 0.9999, null, 0, 0.75).roll, 11);
+});
+
+// --- Niệm phép -------------------------------------------------------------------
+
+test('tốc độ niệm đúng 0,6 giây một lượt ở mọi tốc độ khung hình', () => {
+  for (const fps of [30, 60, 144]) {
+    const g = arena({ freeMana: true });
+    g.casting = true;
+    run(g, 60, fps);
+    assert.ok(Math.abs(g.player.casts - 100) <= 1, `${fps} khung hình mỗi giây ra ${g.player.casts} lượt`);
+  }
+});
+
+test('mỗi lượt tốn mana, hết mana thì không niệm được', () => {
+  let empty = 0;
+  const g = arena({}, { noMana: () => empty++ });
+  g.casting = true;
+  run(g, 0.1);
+  assert.ok(Math.abs(g.player.mana - 46) < 0.1);
+  run(g, 20);
+  assert.ok(empty > 0);
+  // 51 mana ban đầu cộng phần hồi trong 20 giây, chia 5 mỗi lượt
+  assert.ok(Math.abs(g.player.casts - (51 + g.character.manaRegen * 20) / 5) <= 1.5);
+});
+
+test('đang niệm thì đứng yên, niệm xong mới đi tiếp', () => {
+  const g = arena();
+  g.steer.x = 1;
+  run(g, 1);
+  assert.ok(Math.abs(g.player.x - 37) < 0.01, '37 đơn vị mỗi giây');
+  g.casting = true;
+  run(g, 0.1);
+  g.casting = false;
+  const x = g.player.x;
+  run(g, 0.45);
+  assert.equal(g.player.x, x);
+  run(g, 0.3);
+  assert.ok(g.player.x > x);
+});
+
+test('bấm chuột thì đi tới đúng điểm đó rồi dừng', () => {
+  const g = arena();
+  g.goal = { x: 20, y: -15 };
+  run(g, 1);
+  assert.ok(Math.hypot(g.player.x - 20, g.player.y + 15) < 0.31);
+  assert.equal(g.goal, null);
+});
+
+// --- Dao -------------------------------------------------------------------------
+
+test('phóng đủ số dao, trải đều trong cung cố định, không phụ thuộc con trỏ xa hay gần', () => {
+  const spread = (far: number) => {
+    const g = arena({ gemLevel: 20 });
+    Object.assign(g.aimAt, { x: 0, y: far });
+    g.casting = true;
+    while (!g.player.cast?.launched) g.update(1 / 240);
+    return g.knives.map((k) => k.angle);
+  };
+  const a = spread(5);
+  assert.equal(a.length, 15);
+  assert.deepEqual(a, spread(500));
+  assert.ok(Math.abs(a[14] - a[0] - (UNVERIFIED.arcDegrees * Math.PI) / 180) < 1e-9);
+  assert.ok(Math.abs(a[7] - Math.PI / 2) < 1e-9, 'dao giữa bay thẳng tới con trỏ');
+});
+
+test('dao bay khoảng 30 đơn vị, xê dịch 25% mỗi dao', () => {
+  const far: number[] = [];
+  const g = arena({ gemLevel: 20, freeMana: true });
+  g.casting = true;
+  for (let i = 0; i < 240 * 30; i++) {
+    for (const k of g.knives) if (k.left <= 1 / 240 + 1e-9) far.push(Math.hypot(k.x, k.y) + k.speed * k.left);
+    g.update(1 / 240);
+  }
+  const mean = far.reduce((s, x) => s + x, 0) / far.length;
+  assert.ok(Math.abs(mean - 30) < 0.5, `trung bình ${mean}`);
+  assert.ok(Math.min(...far) >= 22.4 && Math.max(...far) <= 37.6);
+});
+
+test('mỗi lượt, một mục tiêu chỉ trúng một dao', () => {
+  let hits = 0;
+  const g = arena({ monsterLevel: 50, immortal: true, freeMana: true }, { hit: () => hits++ });
+  g.addMonster(5, 0, 0);
+  g.casting = true;
+  run(g, 6);
+  assert.ok(hits >= 9 && hits <= 10, `${hits} lần trúng trong 10 lượt`);
+});
+
+test('dao không xuyên: kẻ đứng sau không trúng con dao đã trúng kẻ đứng trước', () => {
+  const struck: number[] = [];
+  const g = arena({ monsterLevel: 50, immortal: true }, { hit: (m: { seed: number }) => struck.push(m.seed) });
+  const front = g.addMonster(14, 0, 0);
+  const back = g.addMonster(20, 0, 0);
+  g.casting = true;
+  while (!g.player.cast?.launched) g.update(1 / 60);
+  // Chỉ giữ lại một con dao, bay thẳng qua cả hai
+  g.knives.length = 1;
+  g.knives[0].angle = 0;
+  g.casting = false;
+  run(g, 0.25);
+  assert.ok(struck.includes(front.seed));
+  assert.ok(!struck.includes(back.seed));
+});
+
+test('chí mạng gieo một lần cho cả lượt dao', () => {
+  const crits = new Map<number, Set<boolean>>();
+  const g: Game = arena({ monsterLevel: 90, immortal: true, freeMana: true }, {
+    hit: (_: unknown, h: { crit: boolean }) => crits.set(g.player.casts, (crits.get(g.player.casts) ?? new Set()).add(h.crit)),
+  });
+  for (let i = -3; i <= 3; i++) g.addMonster(Math.cos(i * 0.28) * 20, Math.sin(i * 0.28) * 20, 0);
+  g.casting = true;
+  run(g, 120);
+  const all = [...crits.values()];
+  assert.ok(all.length > 150);
+  assert.ok(all.every((s) => s.size === 1));
+  const rate = all.filter((s) => s.has(true)).length / all.length;
+  assert.ok(rate > 0.04 && rate < 0.17, `tỉ lệ chí mạng ${rate}`);
+});
+
+test('DPS đo được lên một mục tiêu khớp DPS tính ra, sau khi trừ giáp', () => {
+  const g = arena({ gemLevel: 20, monsterLevel: 100, immortal: true, freeMana: true });
+  const m = g.addMonster(5, 0, 0);
+  m.life = 1e9;
+  g.casting = true;
+  run(g, 300);
+  const dealt = 1e9 - m.life;
+  // Giáp cấp 100 đè hẳn lên đòn này nên luôn chạm trần 75%
+  const want = g.skill.dps * 0.25;
+  assert.ok(Math.abs(dealt / 300 / want - 1) < 0.05, `đo ${dealt / 300}, tính ${want}`);
+});
+
+// --- Quái ------------------------------------------------------------------------
+
+test('quái đi tới, vung kiếm đúng nhịp và gây sát thương trong khoảng ghi trên bảng', () => {
+  const blows: { at: number; roll: number; crit: boolean }[] = [];
+  const g: Game = arena({ immortal: true }, { hurt: (h: { roll: number; crit: boolean }) => blows.push({ at: g.time, ...h }) });
+  g.addMonster(40, 0, 0);
+  run(g, 60);
+  assert.ok(blows.length > 40);
+  for (const b of blows) assert.ok(b.roll >= g.monster.min && b.roll <= g.monster.max);
+  for (let i = 1; i < blows.length; i++) assert.ok(Math.abs(blows[i].at - blows[i - 1].at - 0.975) < 0.02);
+});
+
+test('bước ra khỏi tầm trước khi kiếm chạm tới thì không trúng', () => {
+  let blows = 0;
+  const g = arena({}, { hurt: () => blows++ });
+  const m = g.addMonster(7, 0, 0);
+  run(g, 0.05);
+  assert.ok(m.attack >= 0);
+  g.steer.x = -1;
+  run(g, 0.9);
+  assert.equal(blows, 0);
+});
+
+test('hết máu thì gục, hồi sinh thì đầy máu và sân trống', () => {
+  let died = 0;
+  const g = arena({ monsterLevel: 30 }, { died: () => died++ });
+  for (let i = 0; i < 4; i++) g.addMonster(8, i * 5 - 8, 0);
+  run(g, 10);
+  assert.equal(died, 1);
+  assert.ok(g.player.dead);
+  g.revive();
+  assert.equal(g.player.life, g.character.life);
+  assert.equal(g.monsters.length, 0);
+});
+
+test('luôn giữ đủ số quái đã đặt trên sân', () => {
+  const g = new Game({ ...DEFAULT_SETUP, monsterCount: 20, immortal: true }, {}, seeded());
+  run(g, 5);
+  assert.equal(g.monsters.length, 20);
+  g.apply({ ...g.setup, monsterCount: 6 });
+  assert.equal(g.monsters.length, 6);
+});
+
+test('chạy lâu với mọi cấp không sinh ra số hỏng', () => {
+  for (const level of [1, 20, 68, 100]) {
+    const g = new Game({ ...DEFAULT_SETUP, characterLevel: level, gemLevel: Math.min(20, level), monsterLevel: level, monsterCount: 40 }, {}, seeded(level));
+    for (let i = 0; i < 60 * 40; i++) {
+      g.casting = i % 200 < 140;
+      g.steer.x = Math.sin(i / 50);
+      g.steer.y = Math.cos(i / 70);
+      const target = g.monsters[0];
+      if (target) Object.assign(g.aimAt, { x: target.x, y: target.y });
+      g.update(1 / 60);
+      if (g.player.dead) g.revive();
+      for (const v of [g.player.x, g.player.y, g.player.life, g.player.mana, g.measuredDps]) assert.ok(Number.isFinite(v));
+    }
+  }
+});

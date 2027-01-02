@@ -124,7 +124,6 @@ export class Ground {
       uTile: { value: tex },
       uView: { value: view },
       uLight: { value: new THREE.Vector2() },
-      uDread: { value: 0 },
     };
     this.mesh = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
@@ -138,7 +137,7 @@ export class Ground {
             gl_Position = vec4(position.xy, 0.0, 1.0);
           }`,
         fragmentShader: /* glsl */ `
-          uniform sampler2D uTile; uniform vec2 uLight; uniform float uDread;
+          uniform sampler2D uTile; uniform vec2 uLight;
           varying vec2 vW;
           float h(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
           float noise(vec2 p) {
@@ -154,7 +153,6 @@ export class Ground {
             vec2 d = (vW - uLight) * vec2(1.0, 1.25);
             float light = exp(-dot(d, d) / 122500.0);
             g *= mix(0.62, 1.4, light);
-            g = mix(g, vec3(dot(g, vec3(0.4))) * vec3(1.7, 0.72, 0.68), uDread * (0.75 - light * 0.4));
             gl_FragColor = vec4(g, 1.0);
           }`,
         depthTest: false,

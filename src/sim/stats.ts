@@ -1,0 +1,118 @@
+import { CHARACTER, SHADOW } from '../data/character.ts';
+import { ETHEREAL_KNIVES, GEM_LEVELS, type GemLevel } from '../data/ethereal-knives.ts';
+import { MAP_LIFE, MONSTER_LEVELS } from '../data/monster-levels.ts';
+import { MONSTER, RESTLESS_SKELETON } from '../data/restless-skeleton.ts';
+import { armourReduction } from './formulas.ts';
+
+/** Chỉ số nhân vật sau khi tính cấp và thuộc tính. Chưa có đồ và cây nội tại nên chưa có gì cộng thêm. */
+export interface CharacterSheet {
+  level: number;
+  str: number;
+  dex: number;
+  int: number;
+  life: number;
+  mana: number;
+  /** Năng lượng hồi mỗi giây. */
+  manaRegen: number;
+  evasion: number;
+  armour: number;
+  moveSpeed: number;
+  critMultiplier: number;
+}
+
+export function characterSheet(level: number): CharacterSheet {
+  const { str, dex, int } = SHADOW;
+  const mana = SHADOW.mana + CHARACTER.manaPerLevel * level + Math.floor(int / 2);
+  return {
+    level, str, dex, int, mana,
+    life: SHADOW.life + CHARACTER.lifePerLevel * level + Math.floor(str / 2),
+    manaRegen: (mana * CHARACTER.manaRegen) / 100,
+    // Mỗi 5 Dex tăng 1% né tránh, phần lẻ làm tròn lên
+    evasion: Math.round(CHARACTER.evasion * (1 + Math.ceil(dex / 5) / 100)),
+    armour: 0,
+    moveSpeed: CHARACTER.moveSpeed,
+    critMultiplier: CHARACTER.critMultiplier,
+  };
+}
+
+/** Ethereal Knives ở một cấp và chất lượng, trong tay nhân vật đang chơi. */
+export interface SkillSheet extends GemLevel {
+  level: number;
+  quality: number;
+  castTime: number;
+  critChance: number;
+  critMultiplier: number;
+  /** Đơn vị mỗi giây, chưa tính phần nhanh chậm ngẫu nhiên của từng dao. */
+  speed: number;
+  /** Sát thương trung bình một dao, đã tính chí mạng, chưa trừ giáp. */
+  average: number;
+  /** Như ô DPS trong game: sát thương trung bình nhân số lần niệm mỗi giây, lên một mục tiêu. */
+  dps: number;
+}
+
+export function skillSheet(level: number, quality: number, who: CharacterSheet): SkillSheet {
+  const gem = GEM_LEVELS[level - 1];
+  const { castTime, critChance, projectileSpeed, speedPerQuality } = ETHEREAL_KNIVES;
+  const average = ((gem.min + gem.max) / 2) * (1 + (critChance / 100) * (who.critMultiplier - 1));
+  return {
+    ...gem, level, quality, castTime, critChance, average,
+    critMultiplier: who.critMultiplier,
+    speed: projectileSpeed * (1 + (quality * speedPerQuality) / 100),
+    dps: average / castTime,
+  };
+}
+
+/** Những yêu cầu của ngọc mà nhân vật chưa đạt. */
+export function unmet(gem: GemLevel, who: CharacterSheet): { level: boolean; dex: boolean; int: boolean } {
+  return { level: who.level < gem.requiredLevel, dex: who.dex < gem.dex, int: who.int < gem.int };
+}
+
+export interface MonsterSheet {
+  level: number;
+  life: number;
+  armour: number;
+  evasion: number;
+  accuracy: number;
+  min: number;
+  max: number;
+  critChance: number;
+  critMultiplier: number;
+}
+
+export function monsterSheet(level: number): MonsterSheet {
+  const i = level - 1;
+  const base = RESTLESS_SKELETON;
+  const damage = MONSTER_LEVELS.damage[i] * base.damage;
+  const inMap = level < 66 ? 1 : MAP_LIFE[Math.min(level, 90)];
+  return {
+    level,
+    life: Math.round(MONSTER_LEVELS.life[i] * base.life * inMap),
+    armour: Math.round(MONSTER_LEVELS.armour[i] * base.armour),
+    evasion: MONSTER_LEVELS.evasion[i],
+    accuracy: Math.round(MONSTER_LEVELS.accuracy[i] * base.accuracy),
+    min: Math.round(damage * (1 - base.damageSpread)),
+    max: Math.round(damage * (1 + base.damageSpread)),
+    critChance: base.critChance,
+    critMultiplier: MONSTER.critMultiplier,
+  };
+}
+
+/** Một cú đánh, tách từng bước để xem lại được. */
+export interface Hit {
+  /** Sát thương gieo được trong khoảng thấp nhất tới cao nhất. */
+  roll: number;
+  crit: boolean;
+  /** Sau chí mạng, trước giáp. */
+  raw: number;
+  /** Phần bị giáp chặn, 0..1. */
+  reduction: number;
+  final: number;
+}
+
+/** `luck` trong 0..1 quyết định sát thương rơi vào đâu giữa `min` và `max`. */
+export function physicalHit(min: number, max: number, luck: number, crit: number | null, armour: number, cap: number): Hit {
+  const roll = Math.min(max, min + Math.floor(luck * (max - min + 1)));
+  const raw = roll * (crit ?? 1);
+  const reduction = armourReduction(armour, raw, cap);
+  return { roll, crit: crit !== null, raw, reduction, final: Math.round(raw * (1 - reduction)) };
+}

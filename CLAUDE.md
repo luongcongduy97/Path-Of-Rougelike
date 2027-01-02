@@ -3,9 +3,10 @@
 # Khi làm việc trong dự án này
 
 - Nắm dự án qua `DESIGN.md` ở trên. Chỉ mở những tệp code mà việc đang làm cần tới.
-- Chủ dự án đưa yêu cầu mới hoặc đổi yêu cầu cũ: ghi vào mục 1 của `DESIGN.md` trong cùng commit với code.
-- Đổi con số, thêm quái, kỹ năng hay tệp mới: sửa mục tương ứng trong `DESIGN.md` và thêm một dòng vào nhật ký.
-- Chữ hiển thị trong game: thêm vào `src/ui/text.ts` cho cả hai ngôn ngữ. Tiếng Việt dịch hết, tiếng Anh giữ đúng tên chủ dự án đưa.
+- Làm từng bước nhỏ nhất. Chỉ làm thứ chủ dự án yêu cầu ở bước này, đừng làm trước bước sau.
+- Con số và luật của Path of Exile phải lấy từ nguồn (mục 2 của `DESIGN.md`), ghi nguồn cạnh số trong `src/data/`. Không tìm được nguồn thì đặt vào `src/data/unverified.ts` và báo cho chủ dự án biết.
+- Chủ dự án đưa yêu cầu mới hoặc đổi yêu cầu cũ: ghi vào mục 1 của `DESIGN.md` trong cùng commit với code, và thêm một dòng vào nhật ký.
+- Chữ trong bảng ngọc, đồ, tên quái: giữ nguyên tiếng Anh như trong game. Phần còn lại của giao diện viết tiếng Việt.
 - Trước khi commit: `npm test` và `npm run build` phải đạt.
-- Cập nhật trang chơi thử có sẵn (đường dẫn ở đầu `DESIGN.md`) thay vì tạo trang mới.
+- Dự án chỉ chạy trên máy của chủ dự án. Không đăng lên trang chơi thử hay nơi nào khác.
 - Trả lời chủ dự án bằng tiếng Việt.

@@ -1,87 +1,72 @@
-/** Chỉ có di chuyển: bàn phím, hoặc giữ và kéo chuột/ngón tay như cần joystick. */
+/** Điều khiển như Path of Exile: chuột trái để đi, giữ chuột phải hoặc Q để dùng kỹ năng, WASD cũng đi được. */
 export class Input {
-  x = 0;
-  y = 0;
-  enabled = false;
+  /** Vị trí con trỏ trong màn chơi, tính bằng điểm ảnh CSS. */
+  px = 0;
+  py = 0;
+  /** Đang giữ chuột trái, hoặc vừa bấm mà khung hình trước chưa kịp xử lý. */
+  walking = false;
 
+  private left = false;
+  private right = false;
   private readonly keys = new Set<string>();
-  private readonly stick: HTMLElement;
-  private readonly knob: HTMLElement;
-  private pointer = -1;
-  private ox = 0;
-  private oy = 0;
-  private sx = 0;
-  private sy = 0;
 
-  constructor(surface: HTMLElement, stick: HTMLElement) {
-    this.stick = stick;
-    this.knob = stick.firstElementChild as HTMLElement;
+  constructor(surface: HTMLElement) {
     addEventListener('keydown', (e) => {
-      if (!MOVES[e.code]) return;
+      if (e.target instanceof HTMLInputElement && e.target.type === 'range' && e.code.startsWith('Arrow')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || !(MOVES[e.code] || e.code === 'KeyQ')) return;
       this.keys.add(e.code);
-      if (this.enabled) e.preventDefault();
+      e.preventDefault();
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.release());
 
+    surface.addEventListener('contextmenu', (e) => e.preventDefault());
     surface.addEventListener('pointerdown', (e) => {
-      if (!this.enabled || this.pointer >= 0) return;
-      this.pointer = e.pointerId;
+      // Bấm vào màn chơi thì bỏ chọn thanh kéo, để phím mũi tên lại điều khiển nhân vật
+      (document.activeElement as HTMLElement | null)?.blur();
       surface.setPointerCapture(e.pointerId);
-      this.ox = e.clientX;
-      this.oy = e.clientY;
-      this.sx = this.sy = 0;
-      stick.style.translate = `${e.clientX}px ${e.clientY}px`;
-      this.knob.style.translate = '0 0';
-      stick.classList.add('on');
+      this.track(e, surface);
+      if (e.button === 0) this.left = this.walking = true;
+      if (e.button === 2) this.right = true;
     });
+    // Khi đã giữ một nút, trình duyệt báo nút thứ hai qua pointermove nên phải đọc `buttons`
     surface.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== this.pointer) return;
-      const R = 52;
-      let dx = e.clientX - this.ox;
-      let dy = e.clientY - this.oy;
-      const d = Math.hypot(dx, dy);
-      if (d > R) {
-        // Gốc joystick trôi theo ngón tay nên đổi hướng luôn nhạy
-        this.ox += dx * (1 - R / d);
-        this.oy += dy * (1 - R / d);
-        dx *= R / d;
-        dy *= R / d;
-        stick.style.translate = `${this.ox}px ${this.oy}px`;
-      }
-      const k = Math.min(1, d / 26);
-      this.sx = d < 5 ? 0 : (dx / Math.hypot(dx, dy)) * k;
-      this.sy = d < 5 ? 0 : (dy / Math.hypot(dx, dy)) * k;
-      this.knob.style.translate = `${dx}px ${dy}px`;
+      this.track(e, surface);
+      if (!this.left && e.buttons & 1) this.walking = true;
+      this.left = (e.buttons & 1) > 0;
+      this.right = (e.buttons & 2) > 0;
     });
-    for (const type of ['pointerup', 'pointercancel'] as const)
-      surface.addEventListener(type, (e) => {
-        if (e.pointerId === this.pointer) this.dropStick();
-      });
+    for (const type of ['pointerup', 'pointercancel'] as const) surface.addEventListener(type, () => (this.left = this.right = false));
   }
 
-  /** Thả cần điều khiển nhưng vẫn nhớ phím đang giữ, để chọn thẻ xong là chạy tiếp. */
-  dropStick(): void {
-    this.pointer = -1;
-    this.sx = this.sy = 0;
-    this.stick.classList.remove('on');
+  private track(e: PointerEvent, surface: HTMLElement): void {
+    const box = surface.getBoundingClientRect();
+    this.px = e.clientX - box.left;
+    this.py = e.clientY - box.top;
   }
 
   release(): void {
     this.keys.clear();
-    this.dropStick();
+    this.left = this.right = this.walking = false;
   }
 
-  read(): void {
-    let x = this.sx;
-    let y = this.sy;
+  get casting(): boolean {
+    return this.right || this.keys.has('KeyQ');
+  }
+
+  get steer(): { x: number; y: number } {
+    let x = 0;
+    let y = 0;
     for (const k of this.keys) {
-      x += MOVES[k][0];
-      y += MOVES[k][1];
+      x += MOVES[k]?.[0] ?? 0;
+      y += MOVES[k]?.[1] ?? 0;
     }
-    const d = Math.hypot(x, y);
-    this.x = d > 1 ? x / d : x;
-    this.y = d > 1 ? y / d : y;
+    return { x, y };
+  }
+
+  /** Gọi sau khi đã đọc xong ý muốn của khung hình này. */
+  done(): void {
+    this.walking = this.left;
   }
 }
 
