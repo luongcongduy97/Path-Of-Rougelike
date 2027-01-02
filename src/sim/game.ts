@@ -287,7 +287,7 @@ export class Game {
   private launch(late: number): void {
     const p = this.player;
     const c = p.cast!;
-    const { projectiles: n, speed, mods } = this.skill;
+    const { projectiles: n, speed, mods, circle } = this.skill;
     const { arcDegrees, arcJitter, speedVariation, projectileLife } = ETHEREAL_KNIVES;
     const either = () => this.random() * 2 - 1;
     const volley: Volley = { crit: c.crit, lingering: this.skill.gem.lingering, struck: new Set() };
@@ -296,7 +296,7 @@ export class Game {
     p.sinceLaunch = late;
     for (let i = 0; i < n; i++) {
       // Vòng tròn thì chia đều 360 độ, con đầu tiên bay về phía đang ngắm
-      const degrees = (mods.circle ? (i / n) * 360 : (i / (n - 1) - 0.5) * arcDegrees) + either() * arcJitter;
+      const degrees = (circle ? (i / n) * 360 : (i / (n - 1) - 0.5) * arcDegrees) + either() * arcJitter;
       this.knives.push({ x: p.x, y: p.y, angle: c.angle + (degrees * Math.PI) / 180, speed: speed * (1 + either() * speedVariation), left: projectileLife, age: 0, pierce: mods.pierce, volley });
     }
     this.on.launch?.(c.angle);

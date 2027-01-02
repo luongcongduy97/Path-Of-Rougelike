@@ -7,8 +7,6 @@ export const ETHEREAL_KNIVES = {
   maxLevel: 20,
   corruptedLevel: 21,
   maxQuality: 20,
-  /** Giây. */
-  castTime: 0.6,
   /** Phần trăm. */
   critChance: 10,
   /** Mỗi con dao bay nhanh hơn hoặc chậm hơn ngẫu nhiên trong khoảng này. Nguồn: poewiki ("+/−40% base speed").
@@ -85,9 +83,54 @@ const ROWS = [
   [100, 100, 70, 26, 5642, 8464, 19, 250],
 ];
 
-const LEVELS: GemLevel[] = ROWS.map(([requiredLevel, dex, int, mana, min, max, projectiles, effectiveness]) => ({
+/** Bản Massacre, cùng thứ tự cột. Dex và Int lệch poewiki ở đúng ba cấp như trên. */
+const MASSACRE_ROWS = [
+  [1, 0, 0, 6, 7, 10, 12, 190],
+  [2, 0, 0, 6, 9, 12, 12, 190],
+  [4, 0, 0, 6, 10, 15, 12, 190],
+  [7, 14, 0, 8, 14, 20, 13, 190],
+  [11, 19, 14, 9, 20, 30, 13, 190],
+  [16, 26, 18, 10, 31, 46, 13, 200],
+  [20, 31, 22, 11, 42, 63, 13, 200],
+  [24, 37, 25, 13, 56, 85, 13, 200],
+  [28, 42, 29, 14, 75, 112, 14, 200],
+  [32, 47, 33, 14, 98, 147, 14, 200],
+  [36, 53, 37, 15, 128, 191, 14, 200],
+  [40, 58, 40, 16, 165, 247, 14, 200],
+  [44, 63, 44, 18, 211, 316, 15, 200],
+  [48, 69, 48, 19, 269, 403, 15, 210],
+  [52, 74, 51, 20, 341, 511, 15, 210],
+  [56, 79, 55, 21, 431, 646, 15, 210],
+  [60, 84, 59, 23, 542, 813, 15, 210],
+  [64, 90, 62, 23, 679, 1019, 16, 210],
+  [67, 94, 65, 24, 804, 1205, 16, 210],
+  [70, 98, 68, 25, 949, 1423, 16, 220],
+  [72, 100, 70, 25, 1059, 1589, 16, 220],
+  [74, 100, 70, 26, 1182, 1773, 16, 220],
+  [76, 100, 70, 26, 1318, 1977, 17, 220],
+  [78, 100, 70, 26, 1469, 2204, 17, 220],
+  [80, 100, 70, 28, 1636, 2455, 17, 220],
+  [82, 100, 70, 28, 1822, 2733, 17, 220],
+  [84, 100, 70, 29, 2027, 3041, 17, 220],
+  [86, 100, 70, 29, 2255, 3383, 18, 220],
+  [88, 100, 70, 30, 2507, 3761, 18, 220],
+  [90, 100, 70, 30, 2787, 4180, 18, 220],
+  [91, 100, 70, 30, 2937, 4406, 18, 220],
+  [92, 100, 70, 31, 3096, 4644, 18, 220],
+  [93, 100, 70, 31, 3263, 4894, 18, 220],
+  [94, 100, 70, 31, 3438, 5157, 19, 220],
+  [95, 100, 70, 31, 3622, 5434, 19, 220],
+  [96, 100, 70, 31, 3816, 5725, 19, 220],
+  [97, 100, 70, 33, 4020, 6031, 19, 220],
+  [98, 100, 70, 33, 4235, 6352, 19, 220],
+  [99, 100, 70, 33, 4461, 6691, 19, 220],
+  [100, 100, 70, 33, 4698, 7047, 19, 220],
+];
+
+const toLevels = (rows: number[][]): GemLevel[] => rows.map(([requiredLevel, dex, int, mana, min, max, projectiles, effectiveness]) => ({
   requiredLevel, dex, int, mana, min, max, projectiles, effectiveness,
 }));
+const LEVELS = toLevels(ROWS);
 
 /** Số dao của bản Lingering Blades theo cấp 1–40. Mọi cột khác giống hệt bản thường. */
 const LINGERING_PROJECTILES = [
@@ -95,7 +138,7 @@ const LINGERING_PROJECTILES = [
   11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12,
 ];
 
-export type GemId = 'knives' | 'lingering';
+export type GemId = 'knives' | 'lingering' | 'massacre';
 
 export interface Gem {
   name: string;
@@ -103,6 +146,10 @@ export interface Gem {
   /** Mỗi phần tử là một dòng mô tả. */
   description: string[];
   levels: GemLevel[];
+  /** Giây. */
+  castTime: number;
+  /** Tự phóng thành vòng tròn, không cần đồ. */
+  circle: boolean;
   /** Mỗi 1% chất lượng cho bao nhiêu phần trăm "more Projectile Speed", và bao nhiêu dao. */
   quality: { speed: number; projectiles: number };
   /** Dao nằm lại trên đất: số giây, và số dao nhiều nhất cùng lúc. Mọi dao phóng ra đều nằm lại.
@@ -116,6 +163,8 @@ export const GEMS: Record<GemId, Gem> = {
     tags: ['Spell', 'Projectile', 'Physical'],
     description: ['Fires an arc of knives outwards in front of the caster which deal physical damage.'],
     levels: LEVELS,
+    castTime: 0.6,
+    circle: false,
     quality: { speed: 1, projectiles: 0 },
     lingering: null,
   },
@@ -124,7 +173,19 @@ export const GEMS: Record<GemId, Gem> = {
     tags: ['Spell', 'Projectile', 'Physical', 'Duration'],
     description: ['Fires an arc of knives down into the ground in front of the caster which deal physical damage.', 'Cannot be supported by Volley.'],
     levels: LEVELS.map((l, i) => ({ ...l, projectiles: LINGERING_PROJECTILES[i] })),
+    castTime: 0.6,
+    circle: false,
     quality: { speed: 0, projectiles: 0.1 },
     lingering: { duration: 6, max: 40 },
+  },
+  massacre: {
+    name: 'Ethereal Knives of the Massacre',
+    tags: ['Spell', 'Projectile', 'Physical'],
+    description: ['Fires a circle of knives outwards around the caster which deal physical damage.'],
+    levels: toLevels(MASSACRE_ROWS),
+    castTime: 0.75,
+    circle: true,
+    quality: { speed: 0, projectiles: 0.15 },
+    lingering: null,
   },
 };

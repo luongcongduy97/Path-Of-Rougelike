@@ -4,7 +4,7 @@
 
 - Cập nhật lần cuối: 02/01/2027
 - Phiên bản Path of Exile đang bám theo: **3.30** (Path of Exile 1)
-- Giai đoạn: bước 1, mới có Ethereal Knives với một bản biến thể, một nhân vật, một loại quái
+- Giai đoạn: bước 1, mới có Ethereal Knives với đủ hai bản biến thể, một nhân vật, một loại quái
 
 Ngày 02/01/2027 chủ dự án đổi hẳn ý tưởng và cho bỏ hết để làm lại. Game roguelike cũ nằm ở commit `02f9b8d`, chỉ còn giữ lại bộ máy vẽ cùng hình nhân vật và bộ xương.
 
@@ -30,6 +30,7 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 | 14 | Các lựa chọn trùng chỉ số thì chỉ giữ bậc cao nhất, bỏ bậc thấp hơn | Áp dụng cho mọi món |
 | 15 | Thêm các skin của ngọc Ethereal Knives: Ethereal Stars, Ebony, Sawblade, Illusionist | Xong |
 | 16 | Ngọc Ethereal Knives of Lingering Blades, theo trang poewiki chủ dự án gửi | Xong |
+| 17 | Ngọc Ethereal Knives of the Massacre, theo trang poewiki chủ dự án gửi | Xong |
 
 **Ethereal Knives trong ảnh:** Spell, Projectile, Physical. Level 1–20, 5–20 Mana, Cast Time 0,60 giây, Critical Strike Chance 10%, Effectiveness of Added Damage 210–250%. Yêu cầu Level 1–70, 0–98 Dex, 0–68 Int. Deals (7–1104) to (11–1656) Physical Damage, Fires (10–15) Projectiles. Chất lượng 1–20% cho 1–20% more Projectile Speed.
 
@@ -51,6 +52,7 @@ Chỉ sửa khi chủ dự án nói thay đổi.
   - Tốc độ dao xê dịch ±40%, theo poewiki. File game ghi 50; có lúc đã hiểu là ±25% theo cách game diễn giải chỉ số cùng họ, nhưng ảnh trong game bác bỏ: con xa nhất bay gấp ít nhất 1,76 lần con gần nhất, còn ±25% nhiều nhất là 1,67.
   - Một chỗ lệch, dự án giữ số của file game: Dex/Int cấp 5, 11, 14: 19/14, 53/37, 69/48 thay vì 19/0, 52/36, 68/48. poedb và file game giống nhau, và một công thức duy nhất ra đúng mọi ô.
 - **Ethereal Knives of Lingering Blades** (chủ dự án dán trang poewiki ngày 02/01/2027): 40 cấp khớp hết file game, và chỉ khác bản thường ở số dao. Dex/Int cấp 5, 11, 14 lệch như trên.
+- **Ethereal Knives of the Massacre** (chủ dự án dán trang poewiki ngày 02/01/2027): 40 cấp khớp hết file game, trừ ba ô Dex/Int như trên.
 - **Ring of Blades, enchant mũ, mod Crucible** (chủ dự án dán bảng của poewiki ngày 02/01/2027): chữ, con số, cấp đồ và tỉ lệ ra đều khớp `mods` của file game 3.30.
 - **Giáp của quái:** file game 3.30 và trang quái của poedb cho giáp gấp khoảng 2,4 lần Path of Building 2.69.1 và bảng tổng hợp của poedb (28.790 so với 12.009 ở cấp 68). Bản Path of Building đó chưa có kỹ năng mới của 3.30 nên vẫn là số cũ. Dự án dùng số của 3.30.
 - **Chính xác của quái:** trang quái của poedb ghi gấp đôi file game. Dự án dùng số của file game. Hiện chưa ảnh hưởng gì, vì nhân vật chưa có né tránh nên quái luôn đánh trúng.
@@ -78,7 +80,10 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 - Mỗi dao phóng ra đều cắm lại trên đất thành Lingering Blade, ở nơi trúng đích hoặc cuối đường bay. Kéo dài 6 giây, nhiều nhất 40 con; dư thì con cũ nhất biến mất.
 - **Lingering Blade tự nó không gây sát thương.** Nó chỉ để kỹ năng khác dùng tới, như Blade Blast hay Animate Weapon (nguồn: poedb, "can be used by specific skills"). Đổi sang ngọc khác thì dao đã cắm vẫn còn tới khi hết giờ.
 - Đồ, enchant và skin dùng chung với bản thường.
-- Thêm bản biến thể khác: khai báo trong `GEMS` ở `src/data/ethereal-knives.ts`.
+
+**Ethereal Knives of the Massacre:** tự phóng dao thành vòng tròn quanh người, không cần đồ. Ở cấp 20: 949–1423 sát thương, 25 Mana, niệm 0,75 giây, 16 dao cộng 3 dao nhờ chất lượng 20% là 19. Chất lượng không cho tốc độ. Cách chia vòng tròn giống Ring of Blades (poewiki: "Its effect is identical to Ring of Blades"). Mang thêm Ring of Blades thì chỉ được phần 15% sát thương; enchant vòng tròn thì không thêm gì.
+
+Cả ba bản khai báo trong `GEMS` ở `src/data/ethereal-knives.ts`.
 
 **Đồ cho Ethereal Knives** (`src/data/gear.ts`), bật tắt trong bảng bên phải:
 
@@ -154,12 +159,13 @@ TypeScript, three.js, Vite. `npm start` để chạy, `npm test` kiểm tra lu�
 
 ## 7. Tình trạng
 
-42 test đều đạt, trong đó có đối chiếu DPS đo trong ván với DPS tính ra (lệch dưới 5% sau 300 giây). Đã chạy trong trình duyệt ở cỡ 1600 × 900: đi, tự đánh, tự tay niệm, giữ cả hai nút chuột, tạm dừng, chết và hồi sinh, ẩn bảng, đổi mọi thanh kéo.
+45 test đều đạt, trong đó có đối chiếu DPS đo trong ván với DPS tính ra (lệch dưới 5% sau 300 giây). Đã chạy trong trình duyệt ở cỡ 1600 × 900: đi, tự đánh, tự tay niệm, giữ cả hai nút chuột, tạm dừng, chết và hồi sinh, ẩn bảng, đổi mọi thanh kéo.
 
 Chưa kiểm tra: so trực tiếp với game thật, FPS trên máy có GPU, âm thanh.
 
 ## 8. Nhật ký
 
+- **02/01/2027:** Thêm ngọc Ethereal Knives of the Massacre.
 - **02/01/2027:** Thêm ngọc Ethereal Knives of Lingering Blades và ô chọn ngọc.
 - **02/01/2027:** Thêm 4 skin cho Ethereal Knives và vẽ lại hình mặc định theo ảnh trong game. Bỏ hai enchant bậc thấp.
 - **02/01/2027:** Mọi chỉ số của build luôn ở mức cao nhất, bỏ thanh kéo cấp ngọc, chất lượng, cấp nhân vật và chỉ số Ring of Blades. Chốt quy ước giữ đủ đồ không còn kiếm được.

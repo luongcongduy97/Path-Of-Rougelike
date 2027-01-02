@@ -57,6 +57,8 @@ export interface SkillSheet extends GemLevel {
   hitMin: number;
   hitMax: number;
   mods: Mods;
+  /** Phóng thành vòng tròn, nhờ đồ hoặc do chính viên ngọc. */
+  circle: boolean;
   castTime: number;
   critChance: number;
   critMultiplier: number;
@@ -74,7 +76,8 @@ export function skillSheet(level: number, quality: number, who: CharacterSheet, 
   // Cấp cộng thêm từ đồ không làm tăng yêu cầu, nên yêu cầu dừng ở cấp cao nhất của chính viên ngọc
   const { requiredLevel, dex, int } = gem.levels[Math.min(level, ETHEREAL_KNIVES.corruptedLevel) - 1];
   const at = gem.levels[level - 1];
-  const { castTime, critChance, projectileSpeed, projectileLife, speedVariation } = ETHEREAL_KNIVES;
+  const { castTime } = gem;
+  const { critChance, projectileSpeed, projectileLife, speedVariation } = ETHEREAL_KNIVES;
   // "increased" của đồ cộng dồn, rồi mới nhân với "more" của chất lượng
   const speed = projectileSpeed * (1 + mods.projectileSpeed / 100) * (1 + (quality * gem.quality.speed) / 100);
   const hitMin = Math.round(at.min * (1 + mods.damage / 100));
@@ -83,7 +86,7 @@ export function skillSheet(level: number, quality: number, who: CharacterSheet, 
   return {
     ...at, requiredLevel, dex, int, gem,
     projectiles: at.projectiles + Math.floor(quality * gem.quality.projectiles + 1e-9),
-    level, quality, hitMin, hitMax, mods, castTime, critChance, average, speed,
+    level, quality, hitMin, hitMax, mods, circle: gem.circle || mods.circle, castTime, critChance, average, speed,
     range: { least: speed * projectileLife * (1 - speedVariation), mean: speed * projectileLife, most: speed * projectileLife * (1 + speedVariation) },
     critMultiplier: who.critMultiplier,
     dps: average / castTime,

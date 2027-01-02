@@ -130,7 +130,7 @@ export class Panel {
   }
 
   private fillGear(): void {
-    const { setup } = this.game;
+    const { setup, skill } = this.game;
     const r = RING_OF_BLADES;
     this.box('ring').hidden = !setup.ringOfBlades;
     this.box('ringCard').innerHTML = `
@@ -142,7 +142,7 @@ export class Panel {
       <p class="mod">${r.threshold}</p>`;
     const e = ENCHANTS.find((x) => x.id === setup.enchant);
     this.box('enchant').hidden = !e;
-    if (e) this.box('enchant').textContent = `${e.labyrinth}, mũ cấp ${e.level} trở lên. Bản cuối còn kiếm được: ${e.lastVersion}.`;
+    if (e) this.box('enchant').textContent = `${e.labyrinth}, mũ cấp ${e.level} trở lên. Bản cuối còn kiếm được: ${e.lastVersion}.${skill.gem.circle && e.mods.circle ? ' Ngọc này tự phóng vòng tròn rồi nên enchant không thêm gì.' : ''}`;
   }
 
   private box(name: string): HTMLElement {
@@ -164,7 +164,7 @@ export class Panel {
       <p>${tags.join(', ')}</p>
       ${line('Level', `${s.level}${s.level === g.maxLevel ? ' (Max)' : ''}`)}
       ${line('Cost', `${s.mana} Mana`)}
-      ${line('Cast Time', `${g.castTime.toFixed(2)} sec`)}
+      ${line('Cast Time', `${s.castTime.toFixed(2)} sec`)}
       ${line('Critical Strike Chance', `${g.critChance.toFixed(2)}%`)}
       ${line('Effectiveness of Added Damage', `${s.effectiveness}%`)}
       ${s.quality ? line('Quality', `<em>+${s.quality}%</em>`) : ''}
@@ -176,6 +176,7 @@ export class Panel {
       <p class="mod">Deals ${s.min} to ${s.max} Physical Damage</p>
       ${lingering ? `<p class="mod">Base duration is ${lingering.duration.toFixed(2)} seconds</p>` : ''}
       <p class="mod">Fires ${s.projectiles} Projectiles</p>
+      ${s.gem.circle ? '<p class="mod">Fires Projectiles in a circle</p>' : ''}
       ${lingering ? `<p class="mod">Each Projectile fired remains in the ground as a Lingering Blade</p><p class="mod">Maximum ${lingering.max} Lingering Blades can be left in the ground at a time</p>` : ''}
       ${s.quality * quality.speed ? `<p class="mod">${s.quality * quality.speed}% more Projectile Speed</p>` : ''}
       <div class="icon">${GEM_ICON}</div>`;

@@ -391,6 +391,45 @@ test('bản thường không để lại dao; đổi ngọc thì dao đã cắm 
   assert.equal(g.blades.length, 0);
 });
 
+// --- Ethereal Knives of the Massacre -------------------------------------------------
+
+test('bản Massacre khớp bảng của poewiki', () => {
+  const who = characterSheet(100);
+  const at = (level: number, quality = 0) => skillSheet(level, quality, who, undefined, GEMS.massacre);
+  const pick = (l: number) => [at(l).mana, at(l).effectiveness, at(l).min, at(l).max, at(l).projectiles];
+  assert.equal(GEMS.massacre.levels.length, 40);
+  assert.deepEqual(pick(1), [6, 190, 7, 10, 12]);
+  assert.deepEqual(pick(13), [18, 200, 211, 316, 15]);
+  assert.deepEqual(pick(14), [19, 210, 269, 403, 15]);
+  assert.deepEqual(pick(20), [25, 220, 949, 1423, 16]);
+  assert.deepEqual(pick(40), [33, 220, 4698, 7047, 19]);
+  assert.deepEqual([at(20, 20).projectiles, at(20, 13).projectiles], [19, 17], 'mỗi 1% chất lượng cho 0,15 dao');
+  assert.deepEqual([at(20, 20).castTime, at(20, 20).speed, at(20, 20).critChance], [0.75, 120, 10]);
+  for (const g of GEMS.massacre.levels.slice(0, 21)) {
+    const twin = GEMS.knives.levels.find((l) => l.requiredLevel === g.requiredLevel)!;
+    assert.deepEqual([g.dex, g.int], [twin.dex, twin.int], 'yêu cầu giống bản thường');
+  }
+});
+
+test('bản Massacre tự phóng đủ 360 độ, niệm 0,75 giây một lượt', () => {
+  const a = volleyAngles({ gem: 'massacre', gemLevel: 20, quality: 20 });
+  assert.equal(a.length, 19);
+  const gaps = a.map((v, i) => (i ? v - a[i - 1] : v + 360 - a[a.length - 1]));
+  assert.ok(Math.max(...gaps) <= 360 / 19 + 24 + 1e-6);
+  const g = arena({ gem: 'massacre', gemLevel: 20, freeMana: true });
+  g.casting = true;
+  run(g, 60);
+  assert.ok(Math.abs(g.player.casts - 80) <= 1, `${g.player.casts} lượt`);
+});
+
+test('Ring of Blades trên bản Massacre chỉ cộng sát thương, không đổi số dao', () => {
+  const who = characterSheet(100);
+  const plain = skillSheet(20, 20, who, gearMods(false, ''), GEMS.massacre);
+  const ring = skillSheet(20, 20, who, gearMods(true, ''), GEMS.massacre);
+  assert.deepEqual([ring.projectiles, ring.circle], [plain.projectiles, plain.circle]);
+  assert.equal(ring.hitMin, Math.round(949 * 1.15));
+});
+
 // --- Đồ --------------------------------------------------------------------------
 
 /** Góc của từng dao trong một lượt, tính từ hướng ngắm, 0 tới 360 độ. */
