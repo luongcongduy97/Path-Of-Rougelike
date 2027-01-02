@@ -58,6 +58,9 @@ export class Hud {
     this.meterWait = 0.15;
     this.text($('mDps'), num(g.measuredDps));
     this.text($('mKills'), num(g.kills));
+    const { lingering } = skill.gem;
+    $('mBladeBox').hidden = !lingering;
+    if (lingering) this.text($('mBlades'), `${g.blades.length} / ${lingering.max}`);
     const html = g.lastHit ? explain(g.lastHit) : 'Chưa đánh trúng con nào';
     if (this.shown.get($('mHit')) !== html) {
       this.shown.set($('mHit'), html);

@@ -1,5 +1,5 @@
 import { CHARACTER, SHADOW } from '../data/character.ts';
-import { ETHEREAL_KNIVES, GEM_LEVELS, type GemLevel } from '../data/ethereal-knives.ts';
+import { ETHEREAL_KNIVES, GEMS, type Gem, type GemLevel } from '../data/ethereal-knives.ts';
 import { ENCHANTS, NO_MODS, RING_OF_BLADES, type Mods } from '../data/gear.ts';
 import { MAP_LIFE, MONSTER_LEVELS } from '../data/monster-levels.ts';
 import { MONSTER, RESTLESS_SKELETON } from '../data/restless-skeleton.ts';
@@ -48,8 +48,10 @@ export function gearMods(ring: boolean, enchant: string): Mods {
 }
 
 /** Ethereal Knives ở một cấp và chất lượng, trong tay nhân vật đang chơi.
- *  `min`, `max` là số ghi trên ngọc; `hitMin`, `hitMax` là sát thương thật của một dao sau khi tính đồ. */
+ *  `min`, `max` là số ghi trên ngọc; `hitMin`, `hitMax` là sát thương thật của một dao sau khi tính đồ.
+ *  `projectiles` đã gồm dao thêm nhờ chất lượng. */
 export interface SkillSheet extends GemLevel {
+  gem: Gem;
   level: number;
   quality: number;
   hitMin: number;
@@ -68,18 +70,20 @@ export interface SkillSheet extends GemLevel {
   dps: number;
 }
 
-export function skillSheet(level: number, quality: number, who: CharacterSheet, mods: Mods = NO_MODS): SkillSheet {
+export function skillSheet(level: number, quality: number, who: CharacterSheet, mods: Mods = NO_MODS, gem: Gem = GEMS.knives): SkillSheet {
   // Cấp cộng thêm từ đồ không làm tăng yêu cầu, nên yêu cầu dừng ở cấp cao nhất của chính viên ngọc
-  const { requiredLevel, dex, int } = GEM_LEVELS[Math.min(level, ETHEREAL_KNIVES.corruptedLevel) - 1];
-  const gem = { ...GEM_LEVELS[level - 1], requiredLevel, dex, int };
-  const { castTime, critChance, projectileSpeed, projectileLife, speedPerQuality, speedVariation } = ETHEREAL_KNIVES;
+  const { requiredLevel, dex, int } = gem.levels[Math.min(level, ETHEREAL_KNIVES.corruptedLevel) - 1];
+  const at = gem.levels[level - 1];
+  const { castTime, critChance, projectileSpeed, projectileLife, speedVariation } = ETHEREAL_KNIVES;
   // "increased" của đồ cộng dồn, rồi mới nhân với "more" của chất lượng
-  const speed = projectileSpeed * (1 + mods.projectileSpeed / 100) * (1 + (quality * speedPerQuality) / 100);
-  const hitMin = Math.round(gem.min * (1 + mods.damage / 100));
-  const hitMax = Math.round(gem.max * (1 + mods.damage / 100));
+  const speed = projectileSpeed * (1 + mods.projectileSpeed / 100) * (1 + (quality * gem.quality.speed) / 100);
+  const hitMin = Math.round(at.min * (1 + mods.damage / 100));
+  const hitMax = Math.round(at.max * (1 + mods.damage / 100));
   const average = ((hitMin + hitMax) / 2) * (1 + (critChance / 100) * (who.critMultiplier - 1));
   return {
-    ...gem, level, quality, hitMin, hitMax, mods, castTime, critChance, average, speed,
+    ...at, requiredLevel, dex, int, gem,
+    projectiles: at.projectiles + Math.floor(quality * gem.quality.projectiles + 1e-9),
+    level, quality, hitMin, hitMax, mods, castTime, critChance, average, speed,
     range: { least: speed * projectileLife * (1 - speedVariation), mean: speed * projectileLife, most: speed * projectileLife * (1 + speedVariation) },
     critMultiplier: who.critMultiplier,
     dps: average / castTime,

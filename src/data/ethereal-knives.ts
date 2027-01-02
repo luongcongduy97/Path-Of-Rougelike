@@ -1,9 +1,8 @@
-/** Ngọc Ethereal Knives đúng như ảnh chủ dự án đưa (poedb, bản 3.29 trở đi).
- *  Từng cấp lấy từ file game bản 3.30.0.9.2 (repoe-fork.github.io), đã đối chiếu với poedb và poewiki. */
+// Ethereal Knives và các bản biến thể của nó.
+// Từng cấp lấy từ file game bản 3.30.0.9.2 (repoe-fork.github.io), đã đối chiếu với poedb và poewiki.
+
+/** Phần giống nhau ở mọi bản của ngọc. */
 export const ETHEREAL_KNIVES = {
-  name: 'Ethereal Knives',
-  tags: ['Spell', 'Projectile', 'Physical'],
-  description: 'Fires an arc of knives outwards in front of the caster which deal physical damage.',
   /** Cấp cao nhất tự nuôi được; 21 là nhờ Vaal Orb. Cao hơn nữa chỉ có nhờ đồ và ngọc hỗ trợ cộng cấp. */
   maxLevel: 20,
   corruptedLevel: 21,
@@ -12,8 +11,6 @@ export const ETHEREAL_KNIVES = {
   castTime: 0.6,
   /** Phần trăm. */
   critChance: 10,
-  /** Phần trăm "more Projectile Speed" cho mỗi 1% chất lượng. */
-  speedPerQuality: 1,
   /** Mỗi con dao bay nhanh hơn hoặc chậm hơn ngẫu nhiên trong khoảng này. Nguồn: poewiki ("+/−40% base speed").
    *  Ảnh chụp trong game chủ dự án đưa cũng cho thấy vậy: con xa nhất bay gấp ít nhất 1,76 lần con gần nhất.
    *  File game ghi active_skill_projectile_speed_+%_variation_final = 50, chưa rõ game đổi ra ±40% thế nào. */
@@ -88,6 +85,46 @@ const ROWS = [
   [100, 100, 70, 26, 5642, 8464, 19, 250],
 ];
 
-export const GEM_LEVELS: GemLevel[] = ROWS.map(([requiredLevel, dex, int, mana, min, max, projectiles, effectiveness]) => ({
+const LEVELS: GemLevel[] = ROWS.map(([requiredLevel, dex, int, mana, min, max, projectiles, effectiveness]) => ({
   requiredLevel, dex, int, mana, min, max, projectiles, effectiveness,
 }));
+
+/** Số dao của bản Lingering Blades theo cấp 1–40. Mọi cột khác giống hệt bản thường. */
+const LINGERING_PROJECTILES = [
+  7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 10, 10, 10, 10,
+  11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12,
+];
+
+export type GemId = 'knives' | 'lingering';
+
+export interface Gem {
+  name: string;
+  tags: string[];
+  /** Mỗi phần tử là một dòng mô tả. */
+  description: string[];
+  levels: GemLevel[];
+  /** Mỗi 1% chất lượng cho bao nhiêu phần trăm "more Projectile Speed", và bao nhiêu dao. */
+  quality: { speed: number; projectiles: number };
+  /** Dao nằm lại trên đất: số giây, và số dao nhiều nhất cùng lúc. Mọi dao phóng ra đều nằm lại.
+   *  Chúng không tự gây sát thương, chỉ để kỹ năng khác dùng (Blade Blast, Animate Weapon). */
+  lingering: { duration: number; max: number } | null;
+}
+
+export const GEMS: Record<GemId, Gem> = {
+  knives: {
+    name: 'Ethereal Knives',
+    tags: ['Spell', 'Projectile', 'Physical'],
+    description: ['Fires an arc of knives outwards in front of the caster which deal physical damage.'],
+    levels: LEVELS,
+    quality: { speed: 1, projectiles: 0 },
+    lingering: null,
+  },
+  lingering: {
+    name: 'Ethereal Knives of Lingering Blades',
+    tags: ['Spell', 'Projectile', 'Physical', 'Duration'],
+    description: ['Fires an arc of knives down into the ground in front of the caster which deal physical damage.', 'Cannot be supported by Volley.'],
+    levels: LEVELS.map((l, i) => ({ ...l, projectiles: LINGERING_PROJECTILES[i] })),
+    quality: { speed: 0, projectiles: 0.1 },
+    lingering: { duration: 6, max: 40 },
+  },
+};

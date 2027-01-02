@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { RESTLESS_SKELETON } from '../data/restless-skeleton.ts';
+import { ETHEREAL_KNIVES } from '../data/ethereal-knives.ts';
 import type { SkinId } from '../data/skins.ts';
 import { UNVERIFIED } from '../data/unverified.ts';
-import { RISE_TIME, type Game, type Listener, type Monster, type Point } from '../sim/game.ts';
+import { RISE_TIME, type Blade, type Game, type Listener, type Monster, type Point } from '../sim/game.ts';
 import type { Hit } from '../sim/stats.ts';
 import { drawBoneArt, type BoneArt } from './art-bones.ts';
 import { drawFxArt, type FxArt } from './art-fx.ts';
@@ -10,7 +11,7 @@ import { drawHeroArt } from './art-hero.ts';
 import { drawKnifeArt, type KnifeLook } from './art-knives.ts';
 import { Atlas } from './atlas.ts';
 import { Batch, xf } from './batch.ts';
-import { approach, clamp01, outBack, smoothstep } from './ease.ts';
+import { approach, clamp01, lerp, outBack, outCubic, smoothstep } from './ease.ts';
 import { Fx } from './fx.ts';
 import { Ground, Vignette } from './ground.ts';
 import { drawBones, drawEyes, type BonePose } from './rig-bones.ts';
@@ -226,6 +227,7 @@ export class View implements Partial<Listener> {
     // Ai đứng thấp hơn trên màn hình thì che người phía sau
     const items: { y: number; draw: () => void }[] = [{ y: toY(p.y), draw: () => this.hero.draw(b, this.heroPose) }];
     for (const m of g.monsters) items.push({ y: toY(m.y), draw: () => this.drawMonster(m) });
+    for (const o of g.blades) items.push({ y: toY(o.y), draw: () => this.drawBlade(o) });
     for (const d of fx.debris) items.push({ y: d.y, draw: () => fx.drawDebris(b, d) });
     items.sort((u, v) => u.y - v.y);
     for (const it of items) it.draw();
@@ -264,6 +266,31 @@ export class View implements Partial<Listener> {
     b.reset();
   }
 
+  /** Dao cắm nghiêng trên đất, mũi chúc xuống; đĩa xoay thì cắm dựng đứng. */
+  private drawBlade(o: Blade): void {
+    const b = this.batch;
+    const { sprite, size, spin, halo } = this.knives[this.skin];
+    const drop = outCubic(clamp01(o.age / 0.14));
+    const fade = smoothstep(0, 0.5, o.left);
+    const x = toX(o.x);
+    const y = toY(o.y);
+    // Cắm xong còn rung nhẹ một nhịp
+    const wobble = Math.sin(o.age * 42) * 0.14 * Math.exp(-o.age * 9) * drop;
+    b.glow = 1;
+    b.tint(...halo.color, halo.alpha * 0.5 * fade * drop);
+    b.put(this.art.glow, x, y, 0, 0.42, 0.22);
+    b.glow = 0;
+    b.tint(1, 1, 1, fade);
+    b.clip = y + 1.5;
+    if (spin) b.put(sprite, x, y - 5, o.angle * 3 + wobble, size);
+    else {
+      const lean = Math.PI / 2 - Math.cos(o.angle) * 0.5;
+      const turn = Math.atan2(Math.sin(lean - toAngle(o.angle)), Math.cos(lean - toAngle(o.angle)));
+      b.put(sprite, x, y - lerp(4, 8, drop), toAngle(o.angle) + turn * drop + wobble, size);
+    }
+    b.reset();
+  }
+
   private drawKnives(): void {
     const { art, batch: b, m } = this;
     const { sprite, size, spin, trail, halo } = this.knives[this.skin];
@@ -271,7 +298,8 @@ export class View implements Partial<Listener> {
       const grow = outBack(clamp01(k.age / 0.07));
       const fade = smoothstep(0, 0.06, k.left);
       const x = toX(k.x);
-      const y = toY(k.y) - FLY;
+      // Bản Lingering Blades phóng chúc dần xuống đất
+      const y = toY(k.y) - (k.volley.lingering ? FLY * clamp01(k.left / ETHEREAL_KNIVES.projectileLife) : FLY);
       const a = toAngle(k.angle);
       // Vệt kéo ngược về phía người phóng, dài theo quãng đường đã bay
       const flown = k.speed * k.age * UNIT * Math.hypot(Math.cos(k.angle), Math.sin(k.angle) / SQUASH);

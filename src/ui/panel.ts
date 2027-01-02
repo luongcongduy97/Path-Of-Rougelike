@@ -1,5 +1,5 @@
 import { SHADOW } from '../data/character.ts';
-import { ETHEREAL_KNIVES } from '../data/ethereal-knives.ts';
+import { ETHEREAL_KNIVES, GEMS } from '../data/ethereal-knives.ts';
 import { ENCHANTS, RING_OF_BLADES } from '../data/gear.ts';
 import { MONSTER, RESTLESS_SKELETON } from '../data/restless-skeleton.ts';
 import { SKINS, type SkinId } from '../data/skins.ts';
@@ -33,6 +33,9 @@ export class Panel {
     const toggle = (key: Toggle, label: string) => `<label class="check"><input type="checkbox" data-key="${key}">${label}</label>`;
     root.innerHTML = `
       <section>
+        <label class="pick"><span>Ngọc</span>
+          <select data-key="gem">${Object.entries(GEMS).map(([id, g]) => `<option value="${id}">${g.name}</option>`).join('')}</select>
+        </label>
         <article class="gem" data-box="gem"></article>
         <label class="pick"><span>Skin</span>
           <select id="skin">${SKINS.map((s) => `<option value="${s.id}">${s.name}</option>`).join('')}</select>
@@ -100,9 +103,11 @@ export class Panel {
       row('Sát thương một dao', `${num(s.hitMin)} – ${num(s.hitMax)}`, s.mods.damage ? `đồ cộng ${s.mods.damage}% increased` : '') +
       (s.mods.pierce ? row('Xuyên thêm', `${s.mods.pierce} mục tiêu`) : '') +
       row('Sát thương trung bình một dao', fine.format(s.average), 'đã tính chí mạng, chưa trừ giáp') +
+      row('Số dao mỗi lượt', String(s.projectiles), s.gem.quality.projectiles ? `${s.projectiles - s.quality * s.gem.quality.projectiles} của ngọc, ${s.quality * s.gem.quality.projectiles} nhờ chất lượng` : '') +
       row('Số lượt niệm mỗi giây', finer.format(1 / s.castTime)) +
       row('Tầm dao', `${fine.format(s.range.mean)} đơn vị`, `từng con từ ${fine.format(s.range.least)} tới ${fine.format(s.range.most)}`) +
       row('DPS lên một mục tiêu', fine.format(s.dps), 'chưa trừ giáp') +
+      (s.gem.lingering ? '<p class="hint">Lingering Blade tự nó không gây sát thương. Nó nằm chờ kỹ năng khác dùng tới, như Blade Blast.</p>' : '') +
       (lacking.level || lacking.dex || lacking.int ? '<p class="warn">Nhân vật chưa đủ yêu cầu (chữ đỏ). Trong game sẽ không dùng được ngọc; ở đây vẫn cho dùng vì chưa có đồ và cây nội tại để bù.</p>' : '');
     this.fillGear();
     this.box('character').innerHTML =
@@ -148,14 +153,15 @@ export class Panel {
   private gem(): string {
     const { skill: s, character: c } = this.game;
     const g = ETHEREAL_KNIVES;
+    const { name, tags, description, quality, lingering } = s.gem;
     const line = (k: string, v: string) => `<p>${k}: <b>${v}</b></p>`;
     const no = unmet(s, c);
     const need = [`Level <b class="${no.level ? 'no' : ''}">${s.requiredLevel}</b>`];
     if (s.dex) need.push(`<b class="${no.dex ? 'no' : ''}">${s.dex}</b> Dex`);
     if (s.int) need.push(`<b class="${no.int ? 'no' : ''}">${s.int}</b> Int`);
     return `
-      <h1>${g.name}</h1>
-      <p>${g.tags.join(', ')}</p>
+      <h1>${name}</h1>
+      <p>${tags.join(', ')}</p>
       ${line('Level', `${s.level}${s.level === g.maxLevel ? ' (Max)' : ''}`)}
       ${line('Cost', `${s.mana} Mana`)}
       ${line('Cast Time', `${g.castTime.toFixed(2)} sec`)}
@@ -165,11 +171,13 @@ export class Panel {
       <hr>
       <p>Requires ${need.join(', ')}</p>
       <hr>
-      <p class="about">${g.description}</p>
+      ${description.map((d) => `<p class="about">${d}</p>`).join('')}
       <hr>
       <p class="mod">Deals ${s.min} to ${s.max} Physical Damage</p>
+      ${lingering ? `<p class="mod">Base duration is ${lingering.duration.toFixed(2)} seconds</p>` : ''}
       <p class="mod">Fires ${s.projectiles} Projectiles</p>
-      ${s.quality ? `<p class="mod">${s.quality * g.speedPerQuality}% more Projectile Speed</p>` : ''}
+      ${lingering ? `<p class="mod">Each Projectile fired remains in the ground as a Lingering Blade</p><p class="mod">Maximum ${lingering.max} Lingering Blades can be left in the ground at a time</p>` : ''}
+      ${s.quality * quality.speed ? `<p class="mod">${s.quality * quality.speed}% more Projectile Speed</p>` : ''}
       <div class="icon">${GEM_ICON}</div>`;
   }
 }

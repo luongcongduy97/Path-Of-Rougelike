@@ -89,6 +89,7 @@ svg { display: block; width: 100%; }
 .item .mod { color: var(--mod); }
 .unique { color: #d98547; }
 .pick { display: grid; gap: 5px; margin-top: 12px; }
+.pick:first-child { margin: 0 0 12px; }
 select { width: 100%; padding: 7px 8px; font: 400 15px "Alegreya Sans"; color: #b8daf2; background: #14110c; border: 1px solid #6d5937; }
 
 .slide { display: grid; grid-template-columns: 1fr auto; row-gap: 2px; margin-bottom: 10px; }

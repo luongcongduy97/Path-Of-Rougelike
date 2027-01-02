@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ETHEREAL_KNIVES, GEM_LEVELS } from '../src/data/ethereal-knives.ts';
+import { ETHEREAL_KNIVES, GEMS } from '../src/data/ethereal-knives.ts';
 import { ENCHANTS } from '../src/data/gear.ts';
 import { armourReduction, Entropy, hitChance } from '../src/sim/formulas.ts';
 import { DEFAULT_SETUP, Game, type Setup } from '../src/sim/game.ts';
 import { characterSheet, gearMods, monsterSheet, physicalHit, skillSheet, unmet } from '../src/sim/stats.ts';
+
+const GEM_LEVELS = GEMS.knives.levels;
 
 /** Số ngẫu nhiên lặp lại được, để test luôn ra cùng kết quả. */
 function seeded(seed = 1): () => number {
@@ -317,6 +319,76 @@ test('build mặc định ở mức cao nhất: nhân vật cấp 100, ngọc c�
   assert.deepEqual([g.skill.level, g.skill.quality, g.skill.projectiles], [20, 20, 15]);
   assert.equal(g.skill.quality, ETHEREAL_KNIVES.maxQuality);
   assert.ok(Math.abs(g.skill.range.mean - 36) < 1e-9);
+});
+
+// --- Ethereal Knives of Lingering Blades -------------------------------------------
+
+test('bản Lingering Blades khớp bảng của poewiki, chất lượng cho thêm dao chứ không cho tốc độ', () => {
+  const who = characterSheet(100);
+  const at = (level: number, quality = 0) => skillSheet(level, quality, who, undefined, GEMS.lingering);
+  assert.deepEqual([1, 4, 5, 10, 11, 16, 17, 20, 21, 28, 29, 40].map((l) => at(l).projectiles), [7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12]);
+  for (let l = 1; l <= 40; l++) {
+    const { projectiles: _a, ...a } = GEMS.lingering.levels[l - 1];
+    const { projectiles: _b, ...b } = GEMS.knives.levels[l - 1];
+    assert.deepEqual(a, b, `cấp ${l} chỉ khác số dao`);
+  }
+  assert.deepEqual([at(20, 20).projectiles, at(20, 19).projectiles, at(20, 10).projectiles], [12, 11, 11]);
+  assert.equal(at(20, 20).speed, 120);
+  assert.equal(skillSheet(20, 20, who).projectiles, 15, 'bản thường không thêm dao nhờ chất lượng');
+});
+
+test('mỗi dao phóng ra để lại đúng một Lingering Blade trong 6 giây', () => {
+  const g = arena({ gem: 'lingering', gemLevel: 20, monsterLevel: 100, immortal: true });
+  g.addMonster(8, 0, 0);
+  g.casting = true;
+  while (!g.player.casts) g.update(1 / 60);
+  g.casting = false;
+  run(g, 0.3);
+  assert.equal(g.knives.length, 0);
+  assert.equal(g.blades.length, 10, 'dao trúng quái cũng nằm lại');
+  for (const b of g.blades) assert.ok(Math.hypot(b.x, b.y) <= 42.1);
+  run(g, 5.6);
+  assert.equal(g.blades.length, 10);
+  run(g, 0.5);
+  assert.equal(g.blades.length, 0);
+});
+
+test('nhiều nhất 40 Lingering Blade, dư thì con cũ nhất biến mất', () => {
+  const g = arena({ gem: 'lingering', gemLevel: 20, freeMana: true });
+  g.casting = true;
+  run(g, 5);
+  assert.equal(g.blades.length, 40);
+  for (let i = 1; i < 40; i++) assert.ok(g.blades[i].left >= g.blades[i - 1].left);
+  assert.ok(g.blades[0].left > 3, '40 con mới nhất là của khoảng 4 lượt gần đây');
+});
+
+test('Lingering Blade không gây sát thương cho quái đứng lên', () => {
+  let hits = 0;
+  const g = arena({ gem: 'lingering', gemLevel: 20, monsterLevel: 100, immortal: true }, { hit: () => hits++ });
+  g.casting = true;
+  while (!g.player.casts) g.update(1 / 60);
+  g.casting = false;
+  run(g, 0.3);
+  const b = g.blades[0];
+  g.addMonster(b.x, b.y, 0);
+  run(g, 2);
+  assert.equal(hits, 0);
+});
+
+test('bản thường không để lại dao; đổi ngọc thì dao đã cắm vẫn còn', () => {
+  const g = arena({ gem: 'lingering', gemLevel: 20, freeMana: true });
+  g.casting = true;
+  run(g, 1);
+  const left = g.blades.length;
+  assert.ok(left > 0);
+  g.casting = false;
+  run(g, 0.5);
+  g.apply({ ...g.setup, gem: 'knives' });
+  assert.ok(g.blades.length >= left);
+  g.blades.length = 0;
+  g.casting = true;
+  run(g, 2);
+  assert.equal(g.blades.length, 0);
 });
 
 // --- Đồ --------------------------------------------------------------------------

@@ -4,7 +4,7 @@
 
 - Cập nhật lần cuối: 02/01/2027
 - Phiên bản Path of Exile đang bám theo: **3.30** (Path of Exile 1)
-- Giai đoạn: bước 1, mới có một ngọc, một nhân vật, một loại quái
+- Giai đoạn: bước 1, mới có Ethereal Knives với một bản biến thể, một nhân vật, một loại quái
 
 Ngày 02/01/2027 chủ dự án đổi hẳn ý tưởng và cho bỏ hết để làm lại. Game roguelike cũ nằm ở commit `02f9b8d`, chỉ còn giữ lại bộ máy vẽ cùng hình nhân vật và bộ xương.
 
@@ -29,6 +29,7 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 | 13 | Chỉ số có khoảng thì luôn lấy mức cao nhất, không cần thanh điều chỉnh. Ví dụ ngọc luôn cấp 20, chất lượng luôn 20% | Áp dụng cho mọi chỉ số của build |
 | 14 | Các lựa chọn trùng chỉ số thì chỉ giữ bậc cao nhất, bỏ bậc thấp hơn | Áp dụng cho mọi món |
 | 15 | Thêm các skin của ngọc Ethereal Knives: Ethereal Stars, Ebony, Sawblade, Illusionist | Xong |
+| 16 | Ngọc Ethereal Knives of Lingering Blades, theo trang poewiki chủ dự án gửi | Xong |
 
 **Ethereal Knives trong ảnh:** Spell, Projectile, Physical. Level 1–20, 5–20 Mana, Cast Time 0,60 giây, Critical Strike Chance 10%, Effectiveness of Added Damage 210–250%. Yêu cầu Level 1–70, 0–98 Dex, 0–68 Int. Deals (7–1104) to (11–1656) Physical Damage, Fires (10–15) Projectiles. Chất lượng 1–20% cho 1–20% more Projectile Speed.
 
@@ -49,6 +50,7 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 - **Ethereal Knives, đối chiếu với poewiki ngày 02/01/2027** (chủ dự án dán nội dung trang): 40 cấp khớp hết về sát thương, số dao, mana, hiệu quả sát thương cộng thêm.
   - Tốc độ dao xê dịch ±40%, theo poewiki. File game ghi 50; có lúc đã hiểu là ±25% theo cách game diễn giải chỉ số cùng họ, nhưng ảnh trong game bác bỏ: con xa nhất bay gấp ít nhất 1,76 lần con gần nhất, còn ±25% nhiều nhất là 1,67.
   - Một chỗ lệch, dự án giữ số của file game: Dex/Int cấp 5, 11, 14: 19/14, 53/37, 69/48 thay vì 19/0, 52/36, 68/48. poedb và file game giống nhau, và một công thức duy nhất ra đúng mọi ô.
+- **Ethereal Knives of Lingering Blades** (chủ dự án dán trang poewiki ngày 02/01/2027): 40 cấp khớp hết file game, và chỉ khác bản thường ở số dao. Dex/Int cấp 5, 11, 14 lệch như trên.
 - **Ring of Blades, enchant mũ, mod Crucible** (chủ dự án dán bảng của poewiki ngày 02/01/2027): chữ, con số, cấp đồ và tỉ lệ ra đều khớp `mods` của file game 3.30.
 - **Giáp của quái:** file game 3.30 và trang quái của poedb cho giáp gấp khoảng 2,4 lần Path of Building 2.69.1 và bảng tổng hợp của poedb (28.790 so với 12.009 ở cấp 68). Bản Path of Building đó chưa có kỹ năng mới của 3.30 nên vẫn là số cũ. Dự án dùng số của 3.30.
 - **Chính xác của quái:** trang quái của poedb ghi gấp đôi file game. Dự án dùng số của file game. Hiện chưa ảnh hưởng gì, vì nhân vật chưa có né tránh nên quái luôn đánh trúng.
@@ -70,6 +72,14 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 
 **Ethereal Knives:** cấp 20, chất lượng 20%. Dữ liệu có sẵn tới cấp 40 để dùng khi có đồ cộng cấp; khi đó yêu cầu vẫn tính theo cấp 21. Mỗi lượt phóng đủ số dao theo cấp, chia đều trong cung cố định 85° rồi mỗi con lệch hướng ngẫu nhiên tới 12°. Vì vậy một mục tiêu đứng xa có thể lọt giữa hai dao. Dao bay 120 đơn vị mỗi giây trong 0,25 giây (khoảng 30 đơn vị, thành 36 nhờ chất lượng 20%), mỗi dao nhanh chậm ngẫu nhiên tới 40%. Trúng ai thì mất dao. Chí mạng gieo một lần cho cả lượt, gấp 1,5.
 
+**Ethereal Knives of Lingering Blades:** chọn ở ô "Ngọc" trên cùng của bảng. Giống bản thường về sát thương, mana, thời gian niệm, cung dao, tốc độ dao. Khác ở chỗ:
+
+- 10 dao ở cấp 20, chất lượng 20% cho thêm 2 dao (không cho tốc độ), tổng 12.
+- Mỗi dao phóng ra đều cắm lại trên đất thành Lingering Blade, ở nơi trúng đích hoặc cuối đường bay. Kéo dài 6 giây, nhiều nhất 40 con; dư thì con cũ nhất biến mất.
+- **Lingering Blade tự nó không gây sát thương.** Nó chỉ để kỹ năng khác dùng tới, như Blade Blast hay Animate Weapon (nguồn: poedb, "can be used by specific skills"). Đổi sang ngọc khác thì dao đã cắm vẫn còn tới khi hết giờ.
+- Đồ, enchant và skin dùng chung với bản thường.
+- Thêm bản biến thể khác: khai báo trong `GEMS` ở `src/data/ethereal-knives.ts`.
+
 **Đồ cho Ethereal Knives** (`src/data/gear.ts`), bật tắt trong bảng bên phải:
 
 - Ring of Blades: 15% increased Global Physical Damage (trong game gieo từ 10 tới 15), phóng dao thành vòng tròn. Trong game cần 40 Dexterity trong vùng ảnh hưởng; chưa có cây nội tại nên coi như đã đủ.
@@ -77,7 +87,7 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 - increased của các món cộng dồn rồi mới nhân. "more" của chất lượng nhân riêng.
 - Vòng tròn: số dao giữ nguyên, chia đều 360°, con đầu bay về phía đang ngắm.
 - Xuyên: trúng xong bay tiếp, mỗi mục tiêu vẫn chỉ trúng một dao mỗi lượt.
-- Hai mod Crucible "requires 1/2 fewer Projectiles Fired to leave each Lingering Blade" không đưa vào bảng: Ethereal Knives thường không còn để lại Lingering Blade, chỉ bản Ethereal Knives of Lingering Blades mới có. Khi nào làm ngọc đó thì thêm.
+- Hai mod Crucible "requires 1/2 fewer Projectiles Fired to leave each Lingering Blade" không đưa vào bảng vì không còn tác dụng: bản thường không để lại Lingering Blade, còn bản Lingering Blades hiện đã để lại một con cho mỗi dao (trước 3.23 là ba dao một con), không bớt được nữa.
 
 **Skin** (`src/data/skins.ts`, hình ở `src/gfx/art-knives.ts`): chọn ngay dưới bảng ngọc, chỉ đổi hình và màu, không đổi chỉ số hay luật. Đủ 4 skin game từng bán. Hình mặc định vẽ theo ảnh chụp trong game: lưỡi đen, một cạnh trắng, một cạnh vàng lục, vệt xanh lục. Ethereal Stars và Sawblade là đĩa xoay nằm ngang. Mọi hình đều tự vẽ phỏng theo ảnh, không dùng tệp của game.
 
@@ -109,11 +119,11 @@ Tất cả nằm trong `src/data/unverified.ts`. Chủ dự án chơi game thậ
 
 Cung dao 85° và độ lệch 12° nằm trong `ethereal-knives.ts` vì có nguồn, nhưng mới đo từ một ảnh, sai số chừng 5°. Có thêm ảnh thì đo lại được chính xác hơn.
 
-Cách hiểu, chưa có nguồn khẳng định: khi phóng vòng tròn, từng dao vẫn lệch hướng ngẫu nhiên tới 12° như khi phóng hình cung; dao gặp kẻ đã trúng dao cùng lượt thì bay xuyên qua; "tầm đánh 4 ~ 11" được hiểu là quái vung kiếm khi cách 4 tới 11 đơn vị, và trúng nếu người chơi còn trong 11 đơn vị lúc kiếm chạm tới. Ngọc trên cấp 21 giữ yêu cầu của cấp 21 (Level 72, 100 Dex, 70 Int), trong khi bảng poewiki ghi Level tăng dần tới 100.
+Cách hiểu, chưa có nguồn khẳng định: Lingering Blade quá 40 thì bỏ con cũ nhất; khi phóng vòng tròn, từng dao vẫn lệch hướng ngẫu nhiên tới 12° như khi phóng hình cung; dao gặp kẻ đã trúng dao cùng lượt thì bay xuyên qua; "tầm đánh 4 ~ 11" được hiểu là quái vung kiếm khi cách 4 tới 11 đơn vị, và trúng nếu người chơi còn trong 11 đơn vị lúc kiếm chạm tới. Ngọc trên cấp 21 giữ yêu cầu của cấp 21 (Level 72, 100 Dex, 70 Int), trong khi bảng poewiki ghi Level tăng dần tới 100.
 
 ## 5. Chưa làm
 
-Đồ và chỉ số trên đồ (mới có Ring of Blades và enchant mũ), cây nội tại, ngọc hỗ trợ, bình máu và năng lượng, choáng (stun), các loại sát thương và kháng khác, trạng thái bất lợi, khiên năng lượng, kinh nghiệm và lên cấp, quái hiếm và boss. Khi làm tới Returning Projectiles Support: theo poewiki, dao quay về khi hết thời gian bay, với đúng tốc độ lúc phóng ra. Vì chưa có nguồn cộng sát thương nên Effectiveness of Added Damage mới chỉ hiển thị.
+Đồ và chỉ số trên đồ (mới có Ring of Blades và enchant mũ), cây nội tại, ngọc hỗ trợ, bình máu và năng lượng, choáng (stun), các loại sát thương và kháng khác, trạng thái bất lợi, khiên năng lượng, kinh nghiệm và lên cấp, quái hiếm và boss. Blade Blast để dùng tới Lingering Blade. Khi làm tới Returning Projectiles Support: theo poewiki, dao quay về khi hết thời gian bay, với đúng tốc độ lúc phóng ra. Vì chưa có nguồn cộng sát thương nên Effectiveness of Added Damage mới chỉ hiển thị.
 
 ## 6. Code
 
@@ -144,12 +154,13 @@ TypeScript, three.js, Vite. `npm start` để chạy, `npm test` kiểm tra lu�
 
 ## 7. Tình trạng
 
-37 test đều đạt, trong đó có đối chiếu DPS đo trong ván với DPS tính ra (lệch dưới 5% sau 300 giây). Đã chạy trong trình duyệt ở cỡ 1600 × 900: đi, tự đánh, tự tay niệm, giữ cả hai nút chuột, tạm dừng, chết và hồi sinh, ẩn bảng, đổi mọi thanh kéo.
+42 test đều đạt, trong đó có đối chiếu DPS đo trong ván với DPS tính ra (lệch dưới 5% sau 300 giây). Đã chạy trong trình duyệt ở cỡ 1600 × 900: đi, tự đánh, tự tay niệm, giữ cả hai nút chuột, tạm dừng, chết và hồi sinh, ẩn bảng, đổi mọi thanh kéo.
 
 Chưa kiểm tra: so trực tiếp với game thật, FPS trên máy có GPU, âm thanh.
 
 ## 8. Nhật ký
 
+- **02/01/2027:** Thêm ngọc Ethereal Knives of Lingering Blades và ô chọn ngọc.
 - **02/01/2027:** Thêm 4 skin cho Ethereal Knives và vẽ lại hình mặc định theo ảnh trong game. Bỏ hai enchant bậc thấp.
 - **02/01/2027:** Mọi chỉ số của build luôn ở mức cao nhất, bỏ thanh kéo cấp ngọc, chất lượng, cấp nhân vật và chỉ số Ring of Blades. Chốt quy ước giữ đủ đồ không còn kiếm được.
 - **02/01/2027:** Thêm Ring of Blades và sáu enchant mũ, dao biết xuyên và phóng vòng tròn.

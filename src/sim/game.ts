@@ -1,5 +1,5 @@
 import { CHARACTER } from '../data/character.ts';
-import { ETHEREAL_KNIVES } from '../data/ethereal-knives.ts';
+import { ETHEREAL_KNIVES, GEMS, type Gem, type GemId } from '../data/ethereal-knives.ts';
 import { MONSTER, RESTLESS_SKELETON } from '../data/restless-skeleton.ts';
 import { UNVERIFIED } from '../data/unverified.ts';
 import { Entropy, hitChance } from './formulas.ts';
@@ -12,6 +12,7 @@ import { characterSheet, gearMods, monsterSheet, physicalHit, skillSheet, type C
 export interface Setup {
   /** Cấp nhân vật, cấp ngọc và chất lượng luôn ở mức cao nhất; chỉ test mới đặt khác đi. */
   characterLevel: number;
+  gem: GemId;
   gemLevel: number;
   quality: number;
   ringOfBlades: boolean;
@@ -28,6 +29,7 @@ export interface Setup {
 
 export const DEFAULT_SETUP: Setup = {
   characterLevel: CHARACTER.maxLevel,
+  gem: 'knives',
   gemLevel: ETHEREAL_KNIVES.maxLevel,
   quality: ETHEREAL_KNIVES.maxQuality,
   ringOfBlades: false,
@@ -41,7 +43,7 @@ export const DEFAULT_SETUP: Setup = {
 };
 
 /** Những thứ chỉnh được trong bảng, và được nhớ lại sau khi tải lại trang. */
-export const ADJUSTABLE = ['ringOfBlades', 'enchant', 'monsterLevel', 'monsterCount', 'autoCast', 'immortal', 'freeMana'] as const satisfies readonly (keyof Setup)[];
+export const ADJUSTABLE = ['gem', 'ringOfBlades', 'enchant', 'monsterLevel', 'monsterCount', 'autoCast', 'immortal', 'freeMana'] as const satisfies readonly (keyof Setup)[];
 
 export interface Point {
   x: number;
@@ -66,6 +68,7 @@ export interface Player extends Point {
 /** Các dao phóng cùng một lượt: một mục tiêu chỉ trúng một dao trong lượt. */
 interface Volley {
   crit: boolean;
+  lingering: Gem['lingering'];
   struck: Set<Monster>;
 }
 
@@ -78,6 +81,14 @@ export interface Knife extends Point {
   /** Còn xuyên được bao nhiêu mục tiêu. */
   pierce: number;
   volley: Volley;
+}
+
+/** Lingering Blade: dao cắm lại trên đất, chờ kỹ năng khác dùng. Tự nó không gây sát thương. */
+export interface Blade extends Point {
+  angle: number;
+  age: number;
+  /** Số giây còn lại. */
+  left: number;
 }
 
 export interface Monster extends Point {
@@ -126,6 +137,8 @@ export class Game {
   readonly player: Player = { x: 0, y: 0, vx: 0, vy: 0, life: 0, mana: 0, cast: null, aim: 0, casts: 0, sinceLaunch: 9, sinceHurt: 9, dead: false };
   readonly monsters: Monster[] = [];
   readonly knives: Knife[] = [];
+  /** Cũ trước, mới sau. */
+  readonly blades: Blade[] = [];
 
   /** Ý muốn của người chơi: hướng phím, điểm bấm chuột, điểm ngắm, có đang giữ nút kỹ năng không. */
   readonly steer: Point = { x: 0, y: 0 };
@@ -158,7 +171,7 @@ export class Game {
     const old = this.setup as Setup | undefined;
     this.setup = { ...next };
     this.character = characterSheet(next.characterLevel);
-    this.skill = skillSheet(next.gemLevel, next.quality, this.character, gearMods(next.ringOfBlades, next.enchant));
+    this.skill = skillSheet(next.gemLevel, next.quality, this.character, gearMods(next.ringOfBlades, next.enchant), GEMS[next.gem]);
     this.monster = monsterSheet(next.monsterLevel);
     if (old?.characterLevel !== next.characterLevel) this.refill();
     if (old?.monsterLevel !== next.monsterLevel) this.monsters.length = 0;
@@ -171,7 +184,7 @@ export class Game {
     this.player.cast = null;
     this.player.sinceHurt = 9;
     this.goal = null;
-    this.monsters.length = this.knives.length = 0;
+    this.monsters.length = this.knives.length = this.blades.length = 0;
     this.refill();
   }
 
@@ -198,6 +211,7 @@ export class Game {
   update(dt: number): void {
     this.time += dt;
     this.updatePlayer(dt);
+    this.updateBlades(dt);
     this.updateKnives(dt);
     this.updateMonsters(dt);
     this.spawn(dt);
@@ -276,7 +290,7 @@ export class Game {
     const { projectiles: n, speed, mods } = this.skill;
     const { arcDegrees, arcJitter, speedVariation, projectileLife } = ETHEREAL_KNIVES;
     const either = () => this.random() * 2 - 1;
-    const volley: Volley = { crit: c.crit, struck: new Set() };
+    const volley: Volley = { crit: c.crit, lingering: this.skill.gem.lingering, struck: new Set() };
     c.launched = true;
     p.casts++;
     p.sinceLaunch = late;
@@ -345,8 +359,25 @@ export class Game {
       }
       k.left -= dt;
       k.age += dt;
-      if (gone || k.left <= 0) this.knives.splice(i, 1);
+      if (!gone && k.left > 0) continue;
+      this.knives.splice(i, 1);
+      if (k.volley.lingering) this.plant(k, k.volley.lingering);
     }
+  }
+
+  /** Dao cắm lại ở chỗ nó dừng: nơi trúng đích hoặc cuối đường bay. Quá số lượng thì con cũ nhất biến mất. */
+  private plant(k: Knife, { duration, max }: { duration: number; max: number }): void {
+    this.blades.push({ x: k.x, y: k.y, angle: k.angle, age: 0, left: duration });
+    if (this.blades.length > max) this.blades.splice(0, this.blades.length - max);
+  }
+
+  /** Đổi sang ngọc khác thì dao đã cắm vẫn còn cho tới khi hết giờ, như trong game. */
+  private updateBlades(dt: number): void {
+    for (const b of this.blades) {
+      b.age += dt;
+      b.left -= dt;
+    }
+    while (this.blades.length && this.blades[0].left <= 0) this.blades.shift();
   }
 
   /** Mục tiêu đầu tiên trên đoạn đường `length` sắp bay, bỏ qua kẻ đã trúng dao cùng lượt. */

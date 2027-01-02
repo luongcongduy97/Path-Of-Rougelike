@@ -10,6 +10,7 @@ import '@fontsource/alegreya-sans-sc/vietnamese-700.css';
 import '@fontsource/alegreya-sans-sc/latin-700.css';
 import './ui/style.css';
 import { Sfx } from './audio.ts';
+import { GEMS } from './data/ethereal-knives.ts';
 import { ENCHANTS } from './data/gear.ts';
 import { SKINS, type SkinId } from './data/skins.ts';
 import { View } from './gfx/view.ts';
@@ -28,7 +29,8 @@ function savedSetup(): Setup {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVED) ?? '{}');
     const setup = { ...DEFAULT_SETUP, ...Object.fromEntries(ADJUSTABLE.filter((k) => k in saved).map((k) => [k, saved[k]])) };
-    // Enchant đã nhớ có thể không còn trong danh sách
+    // Thứ đã nhớ có thể không còn trong danh sách
+    if (!(setup.gem in GEMS)) setup.gem = DEFAULT_SETUP.gem;
     if (!ENCHANTS.some((e) => e.id === setup.enchant)) setup.enchant = '';
     return setup;
   } catch {
