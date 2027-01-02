@@ -87,7 +87,7 @@ Tất cả nằm trong `src/data/unverified.ts`. Chủ dự án chơi game thậ
 | Lúc lưỡi kiếm của quái chạm tới | giữa đòn đánh |
 | Khoảng nhìn thấy theo chiều dọc | 140 đơn vị |
 
-Cách hiểu, chưa có nguồn khẳng định: dao gặp kẻ đã trúng dao cùng lượt thì bay xuyên qua; "tầm đánh 4 ~ 11" được hiểu là quái vung kiếm khi cách 4 tới 11 đơn vị, và trúng nếu người chơi còn trong 11 đơn vị lúc kiếm chạm tới.
+Cách hiểu, chưa có nguồn khẳng định: dao gặp kẻ đã trúng dao cùng lượt thì bay xuyên qua; "tầm đánh 4 ~ 11" được hiểu là quái vung kiếm khi cách 4 tới 11 đơn vị, và trúng nếu người chơi còn trong 11 đơn vị lúc kiếm chạm tới. Ngọc trên cấp 21 giữ yêu cầu của cấp 21 (Level 72, 100 Dex, 70 Int), trong khi bảng poewiki ghi Level tăng dần tới 100.
 
 ## 5. Chưa làm
 
