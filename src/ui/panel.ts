@@ -3,6 +3,7 @@ import { ETHEREAL_KNIVES, GEMS } from '../data/ethereal-knives.ts';
 import { ENCHANTS, RING_OF_BLADES } from '../data/gear.ts';
 import { MONSTER, RESTLESS_SKELETON } from '../data/restless-skeleton.ts';
 import { SKINS, type SkinId } from '../data/skins.ts';
+import { OPPRESSIVE, SPELL_SUPPRESSION } from '../data/spell.ts';
 import { armourReduction, hitChance } from '../sim/formulas.ts';
 import type { Game, Setup } from '../sim/game.ts';
 import { unmet } from '../sim/stats.ts';
@@ -15,7 +16,7 @@ export const num = (v: number) => whole.format(v);
 const percent = (v: number) => `${fine.format(v * 100)}%`;
 
 type Range = 'monsterLevel' | 'monsterCount';
-type Toggle = 'ringOfBlades' | 'autoCast' | 'immortal' | 'freeMana';
+type Toggle = 'ringOfBlades' | 'oppressive' | 'autoCast' | 'immortal' | 'freeMana';
 
 /** Bảng bên phải: xem ngọc, đồ, nhân vật, quái. Chỉ số của build luôn ở mức cao nhất nên không có thanh kéo;
  *  chỉ quái mới chỉnh được, vì đó là thứ để thử build lên. */
@@ -66,6 +67,7 @@ export class Panel {
         <h2>${RESTLESS_SKELETON.name}</h2>
         ${slider('monsterLevel', 'Cấp quái', 1, MONSTER.maxLevel)}
         ${slider('monsterCount', 'Số quái trên sân', 0, 60)}
+        ${toggle('oppressive', `<span>Mod bản đồ ${OPPRESSIVE.name}: <b class="mod">${OPPRESSIVE.text}</b></span>`)}
         <dl data-box="monster"></dl>
       </section>`;
     for (const el of root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-key]')) {
@@ -102,11 +104,11 @@ export class Panel {
     this.box('skill').innerHTML =
       row('Sát thương một dao', `${num(s.hitMin)} – ${num(s.hitMax)}`, s.mods.damage ? `đồ cộng ${s.mods.damage}% increased` : '') +
       (s.mods.pierce ? row('Xuyên thêm', `${s.mods.pierce} mục tiêu`) : '') +
-      row('Sát thương trung bình một dao', fine.format(s.average), 'đã tính chí mạng, chưa trừ giáp') +
+      row('Trung bình một dao', fine.format(s.average), 'tính cả chí mạng, chưa trừ phòng thủ') +
       row('Số dao mỗi lượt', String(s.projectiles), s.gem.quality.projectiles ? `${s.projectiles - s.quality * s.gem.quality.projectiles} của ngọc, ${s.quality * s.gem.quality.projectiles} nhờ chất lượng` : '') +
       row('Số lượt niệm mỗi giây', finer.format(1 / s.castTime)) +
       row('Tầm dao', `${fine.format(s.range.mean)} đơn vị`, `từng con từ ${fine.format(s.range.least)} tới ${fine.format(s.range.most)}`) +
-      row('DPS lên một mục tiêu', fine.format(s.dps), 'chưa trừ giáp') +
+      row('DPS lên một mục tiêu', fine.format(s.dps), 'chưa trừ phòng thủ của quái') +
       (s.gem.lingering ? '<p class="hint">Lingering Blade tự nó không gây sát thương. Nó nằm chờ kỹ năng khác dùng tới, như Blade Blast.</p>' : '') +
       (lacking.level || lacking.dex || lacking.int ? '<p class="warn">Nhân vật chưa đủ yêu cầu (chữ đỏ). Trong game sẽ không dùng được ngọc; ở đây vẫn cho dùng vì chưa có đồ và cây nội tại để bù.</p>' : '');
     this.fillGear();
@@ -120,10 +122,14 @@ export class Panel {
       row('Tốc độ chạy', `${c.moveSpeed} đơn vị/giây`);
     const plain = (s.hitMin + s.hitMax) / 2;
     const reduced = armourReduction(m.armour, plain, MONSTER.maxPhysicalReduction);
+    // Trung bình mỗi dao mất chừng này vì suppress
+    const suppressed = (m.suppressChance / 100) * SPELL_SUPPRESSION.prevented;
     this.box('monster').innerHTML =
       row('Máu', num(m.life)) +
       row('Giáp', num(m.armour), `chặn ${percent(reduced)} một dao thường của bạn`) +
-      row('Số dao trúng để hạ', fine.format(m.life / (plain * (1 - reduced))), 'không tính chí mạng') +
+      row('Né tránh', num(m.evasion), 'không né được phép của bạn') +
+      row('Suppress phép', `${m.suppressChance}%`, m.suppressChance ? `mỗi lần chặn ${percent(SPELL_SUPPRESSION.prevented)}, tính sau giáp` : '') +
+      row('Số dao trúng để hạ', fine.format(m.life / (plain * (1 - reduced) * (1 - suppressed))), 'không tính chí mạng') +
       row('Sát thương mỗi đòn', `${num(m.min)} – ${num(m.max)}`, `chí mạng ${m.critChance}%, gấp ${fine.format(m.critMultiplier)}`) +
       row('Nhịp đánh', `${String(RESTLESS_SKELETON.attackTime).replace('.', ',')} giây một đòn`) +
       row('Đánh trúng bạn', `${hitChance(m.accuracy, c.evasion)}%`);

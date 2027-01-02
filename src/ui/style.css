@@ -96,7 +96,8 @@ select { width: 100%; padding: 7px 8px; font: 400 15px "Alegreya Sans"; color: #
 .slide output { font-weight: 700; }
 .slide input { grid-column: 1 / -1; width: 100%; accent-color: var(--teal); cursor: pointer; }
 .check { display: flex; align-items: center; gap: 9px; padding: 4px 0; cursor: pointer; }
-.check input { width: 17px; height: 17px; accent-color: var(--teal); }
+.check input { flex: none; width: 17px; height: 17px; accent-color: var(--teal); }
+.check .mod { color: var(--mod); font-weight: 400; }
 #panel dl { margin: 4px 0 10px; }
 #panel dl div { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 4px 0; }
 #panel dt { color: #aaa69d; }

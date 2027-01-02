@@ -10,7 +10,8 @@ const decimal = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 /** Viết lại từng bước tính của một cú đánh. */
 function explain(h: Hit): string {
   const crit = h.crit ? ` × ${decimal.format(h.raw / h.roll)} chí mạng = ${decimal.format(h.raw)}` : '';
-  return `Cú trúng gần nhất: ${num(h.roll)}${crit}, giáp chặn ${decimal.format(h.reduction * 100)}% → <b>${num(h.final)}</b>`;
+  const suppressed = h.suppressed ? `, suppress chặn ${decimal.format(h.suppressed * 100)}%` : '';
+  return `Cú trúng gần nhất: ${num(h.roll)}${crit}, giáp chặn ${decimal.format(h.reduction * 100)}%${suppressed} → <b>${num(h.final)}</b>`;
 }
 
 /** Các số liệu nổi trên màn chơi. Chỉ chạm vào DOM khi chữ thật sự đổi. */

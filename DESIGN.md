@@ -31,6 +31,7 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 | 15 | Thêm các skin của ngọc Ethereal Knives: Ethereal Stars, Ebony, Sawblade, Illusionist | Xong |
 | 16 | Ngọc Ethereal Knives of Lingering Blades, theo trang poewiki chủ dự án gửi | Xong |
 | 17 | Ngọc Ethereal Knives of the Massacre, theo trang poewiki chủ dự án gửi | Xong |
+| 18 | Luật của phép (Spell), theo trang poewiki chủ dự án gửi: không xét chính xác và né tránh, bị spell suppression giảm sát thương | Xong |
 
 **Ethereal Knives trong ảnh:** Spell, Projectile, Physical. Level 1–20, 5–20 Mana, Cast Time 0,60 giây, Critical Strike Chance 10%, Effectiveness of Added Damage 210–250%. Yêu cầu Level 1–70, 0–98 Dex, 0–68 Int. Deals (7–1104) to (11–1656) Physical Damage, Fires (10–15) Projectiles. Chất lượng 1–20% cho 1–20% more Projectile Speed.
 
@@ -54,6 +55,10 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 - **Ethereal Knives of Lingering Blades** (chủ dự án dán trang poewiki ngày 02/01/2027): 40 cấp khớp hết file game, và chỉ khác bản thường ở số dao. Dex/Int cấp 5, 11, 14 lệch như trên.
 - **Ethereal Knives of the Massacre** (chủ dự án dán trang poewiki ngày 02/01/2027): 40 cấp khớp hết file game, trừ ba ô Dex/Int như trên.
 - **Ring of Blades, enchant mũ, mod Crucible** (chủ dự án dán bảng của poewiki ngày 02/01/2027): chữ, con số, cấp đồ và tỉ lệ ra đều khớp `mods` của file game 3.30.
+- **Spell và spell suppression** (chủ dự án dán trang Spell của poewiki ngày 02/01/2027):
+  - Chặn 40% sát thương: chữ giải thích trong file game 3.30 (`stat_translations`). Phần wiki của poedb ghi một nửa là số cũ. Cùng trang đó ghi mỗi cú trúng gieo riêng, và nhân vật không có sẵn tỉ lệ suppress.
+  - Tính sau giáp: Mark_GGG trả lời trên reddit năm 2022, xem lại ở https://devtrackers.gg/pathofexile/p/8192ae85-when-does-spell-suppression-happen-in-the-damage-calculation
+  - Mod bản đồ Oppressive: `MapUberModMonsterSuppress` trong `mods` của file game, khớp trang Spell_suppression của poedb.
 - **Giáp của quái:** file game 3.30 và trang quái của poedb cho giáp gấp khoảng 2,4 lần Path of Building 2.69.1 và bảng tổng hợp của poedb (28.790 so với 12.009 ở cấp 68). Bản Path of Building đó chưa có kỹ năng mới của 3.30 nên vẫn là số cũ. Dự án dùng số của 3.30.
 - **Chính xác của quái:** trang quái của poedb ghi gấp đôi file game. Dự án dùng số của file game. Hiện chưa ảnh hưởng gì, vì nhân vật chưa có né tránh nên quái luôn đánh trúng.
 
@@ -98,14 +103,22 @@ Cả ba bản khai báo trong `GEMS` ở `src/data/ethereal-knives.ts`.
 
 **Restless Skeleton:** máu 90%, giáp +25%, sát thương 160% ±30% so với quái gốc cùng cấp. Chí mạng 5%, gấp 1,3. Mỗi đòn 0,975 giây, tầm 4–11 đơn vị. Từ cấp 66 máu nhân thêm hệ số bản đồ. Trồi lên quanh người chơi cho đủ số đã đặt.
 
+**Phép và spell suppression** (`src/data/spell.ts`):
+
+- Cả ba ngọc đều là phép: dao chạm là trúng, không xét chính xác hay né tránh. Nhát kiếm của Restless Skeleton là đòn đánh nên có xét.
+- Spell suppression chỉ giảm sát thương phép. Mỗi dao trúng gieo riêng; bị suppress thì mất 40%, tính sau giáp.
+- Restless Skeleton không tự suppress. Bật "Mod bản đồ Oppressive" trong bảng thì quái có +100%, tức mọi dao đều mất 40%. Mặc định tắt.
+- +100% là bậc cao nhất, chỉ ra trên nhóm bản đồ khó nhất (Abomination, Citadel, Fortress, Ziggurat, Nightmare). Các bậc 30%, 45% và 60% (bản đồ cấp 11–16) đã bỏ theo yêu cầu 14.
+- Nhân vật chưa suppress được gì: Shadow không có sẵn, và quái hiện có chỉ dùng đòn đánh.
+
 **Công thức** (`src/sim/formulas.ts`, `stats.ts`):
 
 - Giáp chặn = giáp / (giáp + 5 × sát thương vật lý của đòn). Trần 75% cho quái, 90% cho người. Tính sau chí mạng.
 - Tỉ lệ đánh trúng = 1,25 × chính xác / (chính xác + (né tránh / 5)^0,9), từ 5% tới 100%. Phép luôn trúng. Công thức này theo hiểu biết chung về Path of Building, lần này không mở được nguồn gốc; nó ra đúng 62% như ví dụ của wiki.
 - Né tránh dùng bộ đếm entropy chung cho mọi quái, gieo lại sau 3,33 giây không bị đánh. Đòn chí mạng phải qua thêm một lần kiểm tra chính xác.
-- DPS trong bảng = sát thương trung bình một dao (tính cả chí mạng) × số lượt niệm mỗi giây, chưa trừ giáp.
+- DPS trong bảng = sát thương trung bình một dao (tính cả chí mạng) × số lượt niệm mỗi giây, chưa trừ giáp và suppress của quái.
 
-**Bảng bên phải:** ngọc trình bày như trong game; chọn đồ; kéo cấp quái và số quái; bật tắt tự đánh, bất tử và không tốn năng lượng. Lần chỉnh gần nhất được trình duyệt nhớ lại.
+**Bảng bên phải:** ngọc trình bày như trong game; chọn đồ; kéo cấp quái và số quái; bật tắt mod bản đồ Oppressive, tự đánh, bất tử và không tốn năng lượng. Lần chỉnh gần nhất được trình duyệt nhớ lại.
 
 **Góc trên bên trái:** DPS đo được trong 5 giây gần nhất (tổng lên mọi mục tiêu), số quái đã hạ, và từng bước tính của cú trúng gần nhất.
 
@@ -128,7 +141,7 @@ Cách hiểu, chưa có nguồn khẳng định: Lingering Blade quá 40 thì b�
 
 ## 5. Chưa làm
 
-Đồ và chỉ số trên đồ (mới có Ring of Blades và enchant mũ), cây nội tại, ngọc hỗ trợ, bình máu và năng lượng, choáng (stun), các loại sát thương và kháng khác, trạng thái bất lợi, khiên năng lượng, kinh nghiệm và lên cấp, quái hiếm và boss. Blade Blast để dùng tới Lingering Blade: chủ dự án bảo để sau, chờ khi được yêu cầu. Khi làm tới Returning Projectiles Support: theo poewiki, dao quay về khi hết thời gian bay, với đúng tốc độ lúc phóng ra. Vì chưa có nguồn cộng sát thương nên Effectiveness of Added Damage mới chỉ hiển thị.
+Đồ và chỉ số trên đồ (mới có Ring of Blades và enchant mũ), cây nội tại, ngọc hỗ trợ, bình máu và năng lượng, các mod bản đồ khác ngoài Oppressive, choáng (stun), các loại sát thương và kháng khác, trạng thái bất lợi, khiên năng lượng, kinh nghiệm và lên cấp, quái hiếm và boss. Blade Blast để dùng tới Lingering Blade: chủ dự án bảo để sau, chờ khi được yêu cầu. Khi làm tới Returning Projectiles Support: theo poewiki, dao quay về khi hết thời gian bay, với đúng tốc độ lúc phóng ra. Vì chưa có nguồn cộng sát thương nên Effectiveness of Added Damage mới chỉ hiển thị.
 
 ## 6. Code
 
@@ -138,6 +151,7 @@ TypeScript, three.js, Vite. `npm start` để chạy, `npm test` kiểm tra lu�
 | --- | --- |
 | `src/data/` | Dữ liệu Path of Exile, mỗi số kèm nguồn. `unverified.ts` là những số đặt tạm |
 | `src/data/gear.ts`, `skins.ts` | Đồ tác động tới Ethereal Knives, tên các skin |
+| `src/data/spell.ts` | Spell suppression và mod bản đồ Oppressive |
 | `src/sim/formulas.ts` | Công thức giáp, đánh trúng, entropy |
 | `src/sim/stats.ts` | Ra chỉ số cuối của nhân vật, kỹ năng, quái; tính một cú đánh |
 | `src/sim/game.ts` | Ván chơi: đi, niệm, dao, quái, đo DPS |
@@ -159,12 +173,13 @@ TypeScript, three.js, Vite. `npm start` để chạy, `npm test` kiểm tra lu�
 
 ## 7. Tình trạng
 
-45 test đều đạt, trong đó có đối chiếu DPS đo trong ván với DPS tính ra (lệch dưới 5% sau 300 giây). Đã chạy trong trình duyệt ở cỡ 1600 × 900: đi, tự đánh, tự tay niệm, giữ cả hai nút chuột, tạm dừng, chết và hồi sinh, ẩn bảng, đổi mọi thanh kéo.
+50 test đều đạt, trong đó có đối chiếu DPS đo trong ván với DPS tính ra (lệch dưới 5% sau 300 giây). Đã chạy trong trình duyệt ở cỡ 1600 × 900: đi, tự đánh, tự tay niệm, giữ cả hai nút chuột, tạm dừng, chết và hồi sinh, ẩn bảng, đổi mọi thanh kéo, bật tắt mod Oppressive.
 
 Chưa kiểm tra: so trực tiếp với game thật, FPS trên máy có GPU, âm thanh.
 
 ## 8. Nhật ký
 
+- **02/01/2027:** Thêm spell suppression và mod bản đồ Oppressive, hiện né tránh của quái. Kiểm tra lại: phép không xét chính xác và né tránh.
 - **02/01/2027:** Thêm ngọc Ethereal Knives of the Massacre.
 - **02/01/2027:** Thêm ngọc Ethereal Knives of Lingering Blades và ô chọn ngọc.
 - **02/01/2027:** Thêm 4 skin cho Ethereal Knives và vẽ lại hình mặc định theo ảnh trong game. Bỏ hai enchant bậc thấp.

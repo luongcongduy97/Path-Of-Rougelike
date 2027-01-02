@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ETHEREAL_KNIVES, GEMS } from '../src/data/ethereal-knives.ts';
 import { ENCHANTS } from '../src/data/gear.ts';
+import { OPPRESSIVE, SPELL_SUPPRESSION } from '../src/data/spell.ts';
 import { armourReduction, Entropy, hitChance } from '../src/sim/formulas.ts';
 import { DEFAULT_SETUP, Game, type Setup } from '../src/sim/game.ts';
 import { characterSheet, gearMods, monsterSheet, physicalHit, skillSheet, unmet } from '../src/sim/stats.ts';
@@ -111,7 +112,7 @@ test('entropy: tỉ lệ trúng 25% thì đúng 4 đòn trúng 1', () => {
 
 test('một cú đánh: chí mạng nhân trước, giáp trừ sau', () => {
   const h = physicalHit(100, 100, 0, 1.5, 750, 0.75);
-  assert.deepEqual(h, { roll: 100, crit: true, raw: 150, reduction: 0.5, final: 75 });
+  assert.deepEqual(h, { roll: 100, crit: true, raw: 150, reduction: 0.5, suppressed: 0, final: 75 });
   assert.equal(physicalHit(7, 11, 0, null, 0, 0.75).roll, 7);
   assert.equal(physicalHit(7, 11, 0.9999, null, 0, 0.75).roll, 11);
 });
@@ -311,6 +312,64 @@ test('DPS đo được lên một mục tiêu khớp DPS tính ra, sau khi trừ
   // Giáp cấp 100 đè hẳn lên đòn này nên luôn chạm trần 75%
   const want = g.skill.dps * 0.25;
   assert.ok(Math.abs(dealt / 300 / want - 1) < 0.05, `đo ${dealt / 300}, tính ${want}`);
+});
+
+// --- Phép và spell suppression -----------------------------------------------------
+
+test('phép không xét né tránh: quái né cỡ nào dao chạm tới vẫn trúng', () => {
+  const count = (evasion: number) => {
+    let hits = 0;
+    const g = arena({ monsterLevel: 50, immortal: true, freeMana: true }, { hit: () => hits++ });
+    g.monster.evasion = evasion;
+    g.addMonster(5, 0, 0).life = 1e9;
+    g.casting = true;
+    run(g, 60);
+    return hits;
+  };
+  assert.ok(count(0) > 90);
+  assert.equal(count(1e9), count(0));
+});
+
+test('suppress chặn 40% và tính sau giáp, không làm giáp mạnh lên', () => {
+  const h = physicalHit(100, 100, 0, 1.5, 750, 0.75, SPELL_SUPPRESSION.prevented);
+  // Giáp vẫn so với cả 150 nên chặn 50%. Nếu suppress trước thì đòn còn 90, giáp chặn 62,5%, chỉ còn 34
+  assert.deepEqual(h, { roll: 100, crit: true, raw: 150, reduction: 0.5, suppressed: 0.4, final: 45 });
+});
+
+test('Restless Skeleton không tự suppress, chỉ có nhờ mod Oppressive, và không quá 100%', () => {
+  assert.equal(monsterSheet(68).suppressChance, 0);
+  assert.equal(monsterSheet(68, true).suppressChance, 100);
+  assert.ok(OPPRESSIVE.text.includes(`+${OPPRESSIVE.chance}%`));
+  assert.equal(DEFAULT_SETUP.oppressive, false);
+});
+
+test('suppress gieo riêng cho từng cú trúng, đúng tỉ lệ và đúng mức giảm', () => {
+  const dealt = (chance: number) => {
+    const seen: number[] = [];
+    const g = arena({ gemLevel: 20, monsterLevel: 1, immortal: true, freeMana: true }, { hit: (_: unknown, h: { suppressed: number }) => seen.push(h.suppressed) });
+    g.monster.suppressChance = chance;
+    // Hai con cạnh nhau để cùng một lượt dao có hai lần gieo
+    const pair = [g.addMonster(8, -5, 0), g.addMonster(8, 5, 0)];
+    for (const m of pair) m.life = 1e9;
+    g.casting = true;
+    run(g, 300);
+    return { total: pair.reduce((sum, m) => sum + 1e9 - m.life, 0) / seen.length, share: seen.filter(Boolean).length / seen.length, count: seen.length };
+  };
+  const [none, half, all] = [dealt(0), dealt(50), dealt(100)];
+  assert.ok(none.count > 800, `${none.count} lần trúng`);
+  assert.deepEqual([none.share, all.share], [0, 1]);
+  assert.ok(Math.abs(half.share - 0.5) < 0.05, `tỉ lệ ${half.share}`);
+  assert.ok(Math.abs(all.total / none.total - 0.6) < 0.02, `còn ${all.total / none.total}`);
+  assert.ok(Math.abs(half.total / none.total - 0.8) < 0.03, `còn ${half.total / none.total}`);
+});
+
+test('mod Oppressive không giảm đòn đánh của quái và bật tắt được giữa ván', () => {
+  const g = arena({ monsterLevel: 68, monsterCount: 1, oppressive: true });
+  const m = g.addMonster(5, 0, 0);
+  const { min, max } = g.monster;
+  g.apply({ ...g.setup, oppressive: false });
+  assert.deepEqual([g.monster.min, g.monster.max, g.monster.suppressChance], [min, max, 0]);
+  assert.ok(g.monsters.includes(m), 'không phải gọi lại quái');
 });
 
 test('build mặc định ở mức cao nhất: nhân vật cấp 100, ngọc cấp 20 chất lượng 20%', () => {

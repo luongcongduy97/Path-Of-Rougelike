@@ -14,6 +14,8 @@ export const RESTLESS_SKELETON = {
   attackTime: 0.975,
   /** Tầm đánh 4 ~ 11 đơn vị, tính từ mép người tới mép người. */
   attackRange: [4, 11],
+  /** Phần trăm suppress sát thương phép. Trang của nó không ghi mod nào cho khả năng này. */
+  suppressChance: 0,
   /** Chưa dùng tới vì mới chỉ có sát thương vật lý. */
   resistances: { fire: 0, cold: 0, lightning: 40, chaos: 0 },
 };

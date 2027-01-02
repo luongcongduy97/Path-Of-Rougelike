@@ -1,6 +1,7 @@
 import { CHARACTER } from '../data/character.ts';
 import { ETHEREAL_KNIVES, GEMS, type Gem, type GemId } from '../data/ethereal-knives.ts';
 import { MONSTER, RESTLESS_SKELETON } from '../data/restless-skeleton.ts';
+import { SPELL_SUPPRESSION } from '../data/spell.ts';
 import { UNVERIFIED } from '../data/unverified.ts';
 import { Entropy, hitChance } from './formulas.ts';
 import { characterSheet, gearMods, monsterSheet, physicalHit, skillSheet, type CharacterSheet, type Hit, type MonsterSheet, type SkillSheet } from './stats.ts';
@@ -21,6 +22,8 @@ export interface Setup {
   monsterLevel: number;
   /** Số quái luôn có trên sân. */
   monsterCount: number;
+  /** Bản đồ có mod Oppressive: quái suppress sát thương phép. */
+  oppressive: boolean;
   /** Đứng yên thì tự phóng vào con quái gần nhất trong tầm dao. */
   autoCast: boolean;
   immortal: boolean;
@@ -37,13 +40,14 @@ export const DEFAULT_SETUP: Setup = {
   // Cấp 68 là nơi bắt đầu đánh bản đồ
   monsterLevel: 68,
   monsterCount: 6,
+  oppressive: false,
   autoCast: true,
   immortal: false,
   freeMana: false,
 };
 
 /** Những thứ chỉnh được trong bảng, và được nhớ lại sau khi tải lại trang. */
-export const ADJUSTABLE = ['gem', 'ringOfBlades', 'enchant', 'monsterLevel', 'monsterCount', 'autoCast', 'immortal', 'freeMana'] as const satisfies readonly (keyof Setup)[];
+export const ADJUSTABLE = ['gem', 'ringOfBlades', 'enchant', 'monsterLevel', 'monsterCount', 'oppressive', 'autoCast', 'immortal', 'freeMana'] as const satisfies readonly (keyof Setup)[];
 
 export interface Point {
   x: number;
@@ -172,7 +176,7 @@ export class Game {
     this.setup = { ...next };
     this.character = characterSheet(next.characterLevel);
     this.skill = skillSheet(next.gemLevel, next.quality, this.character, gearMods(next.ringOfBlades, next.enchant), GEMS[next.gem]);
-    this.monster = monsterSheet(next.monsterLevel);
+    this.monster = monsterSheet(next.monsterLevel, next.oppressive);
     if (old?.characterLevel !== next.characterLevel) this.refill();
     if (old?.monsterLevel !== next.monsterLevel) this.monsters.length = 0;
     else this.monsters.length = Math.min(this.monsters.length, next.monsterCount);
@@ -400,9 +404,11 @@ export class Game {
     return { target, at };
   }
 
+  /** Dao là phép: chạm là trúng, không xét chính xác hay né tránh. Chỉ suppress mới chặn riêng được nó. */
   private strike(m: Monster, k: Knife): void {
     const { hitMin, hitMax, critMultiplier } = this.skill;
-    const hit = physicalHit(hitMin, hitMax, this.random(), k.volley.crit ? critMultiplier : null, this.monster.armour, MONSTER.maxPhysicalReduction);
+    const suppressed = this.random() * 100 < this.monster.suppressChance ? SPELL_SUPPRESSION.prevented : 0;
+    const hit = physicalHit(hitMin, hitMax, this.random(), k.volley.crit ? critMultiplier : null, this.monster.armour, MONSTER.maxPhysicalReduction, suppressed);
     m.life -= hit.final;
     m.sinceHit = 0;
     m.hitAngle = k.angle;
@@ -488,7 +494,7 @@ export class Game {
     }
   }
 
-  /** Một nhát kiếm của quái vung tới người chơi. */
+  /** Một nhát kiếm của quái vung tới người chơi. Đây là đòn đánh: né được, và không suppress được. */
   private swing(): void {
     const p = this.player;
     if (p.dead) return;
