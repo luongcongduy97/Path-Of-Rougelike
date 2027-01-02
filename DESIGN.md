@@ -24,6 +24,7 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 | 8 | Một loại quái để thử | Xong |
 | 9 | Nhân vật tự đánh, người chơi không cần bấm nút đánh, vì chủ yếu để thử build | Xong |
 | 10 | Làm xong thì đẩy thẳng lên `main`, không cần nhánh riêng | |
+| 11 | Ring of Blades và các enchant mũ cho Ethereal Knives, theo bảng poewiki chủ dự án gửi | Xong |
 
 **Ethereal Knives trong ảnh:** Spell, Projectile, Physical. Level 1–20, 5–20 Mana, Cast Time 0,60 giây, Critical Strike Chance 10%, Effectiveness of Added Damage 210–250%. Yêu cầu Level 1–70, 0–98 Dex, 0–68 Int. Deals (7–1104) to (11–1656) Physical Damage, Fires (10–15) Projectiles. Chất lượng 1–20% cho 1–20% more Projectile Speed.
 
@@ -44,6 +45,7 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 - **Ethereal Knives, đối chiếu với poewiki ngày 02/01/2027** (chủ dự án dán nội dung trang): 40 cấp khớp hết về sát thương, số dao, mana, hiệu quả sát thương cộng thêm.
   - Tốc độ dao xê dịch ±40%, theo poewiki. File game ghi 50; có lúc đã hiểu là ±25% theo cách game diễn giải chỉ số cùng họ, nhưng ảnh trong game bác bỏ: con xa nhất bay gấp ít nhất 1,76 lần con gần nhất, còn ±25% nhiều nhất là 1,67.
   - Một chỗ lệch, dự án giữ số của file game: Dex/Int cấp 5, 11, 14: 19/14, 53/37, 69/48 thay vì 19/0, 52/36, 68/48. poedb và file game giống nhau, và một công thức duy nhất ra đúng mọi ô.
+- **Ring of Blades, enchant mũ, mod Crucible** (chủ dự án dán bảng của poewiki ngày 02/01/2027): chữ, con số, cấp đồ và tỉ lệ ra đều khớp `mods` của file game 3.30.
 - **Giáp của quái:** file game 3.30 và trang quái của poedb cho giáp gấp khoảng 2,4 lần Path of Building 2.69.1 và bảng tổng hợp của poedb (28.790 so với 12.009 ở cấp 68). Bản Path of Building đó chưa có kỹ năng mới của 3.30 nên vẫn là số cũ. Dự án dùng số của 3.30.
 - **Chính xác của quái:** trang quái của poedb ghi gấp đôi file game. Dự án dùng số của file game. Hiện chưa ảnh hưởng gì, vì nhân vật chưa có né tránh nên quái luôn đánh trúng.
 
@@ -61,6 +63,15 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 - Chưa đủ cấp, Dex, Int thì số yêu cầu hiện đỏ nhưng **vẫn cho dùng**, vì chưa có đồ và cây nội tại để bù. Trong game thật sẽ không dùng được.
 
 **Ethereal Knives:** cấp 1–40. Cấp 21 nhờ Vaal Orb, cao hơn nhờ đồ và ngọc hỗ trợ cộng cấp, khi đó yêu cầu vẫn tính theo cấp 21. Mỗi lượt phóng đủ số dao theo cấp, chia đều trong cung cố định 85° rồi mỗi con lệch hướng ngẫu nhiên tới 12°. Vì vậy một mục tiêu đứng xa có thể lọt giữa hai dao. Dao bay 120 đơn vị mỗi giây trong 0,25 giây (khoảng 30 đơn vị), mỗi dao nhanh chậm ngẫu nhiên tới 40%. Trúng ai thì mất dao. Chí mạng gieo một lần cho cả lượt, gấp 1,5.
+
+**Đồ cho Ethereal Knives** (`src/data/gear.ts`), bật tắt trong bảng bên phải:
+
+- Ring of Blades: 10–15% increased Global Physical Damage, phóng dao thành vòng tròn. Trong game cần 40 Dexterity trong vùng ảnh hưởng; chưa có cây nội tại nên coi như đã đủ.
+- Enchant mũ, chọn một trong sáu: 25% hoặc 40% increased Damage, 20% hoặc 30% increased Projectile Speed, phóng thành vòng tròn, xuyên thêm 1 mục tiêu. Cái nào cũng đã bị bỏ khỏi game (xuyên từ 3.20, còn lại từ 3.23), chỉ còn trên mũ cũ.
+- increased của các món cộng dồn rồi mới nhân. "more" của chất lượng nhân riêng.
+- Vòng tròn: số dao giữ nguyên, chia đều 360°, con đầu bay về phía đang ngắm.
+- Xuyên: trúng xong bay tiếp, mỗi mục tiêu vẫn chỉ trúng một dao mỗi lượt.
+- Hai mod Crucible "requires 1/2 fewer Projectiles Fired to leave each Lingering Blade" không đưa vào bảng: Ethereal Knives thường không còn để lại Lingering Blade, chỉ bản Ethereal Knives of Lingering Blades mới có. Khi nào làm ngọc đó thì thêm.
 
 **Restless Skeleton:** máu 90%, giáp +25%, sát thương 160% ±30% so với quái gốc cùng cấp. Chí mạng 5%, gấp 1,3. Mỗi đòn 0,975 giây, tầm 4–11 đơn vị. Từ cấp 66 máu nhân thêm hệ số bản đồ. Trồi lên quanh người chơi cho đủ số đã đặt.
 
@@ -90,11 +101,11 @@ Tất cả nằm trong `src/data/unverified.ts`. Chủ dự án chơi game thậ
 
 Cung dao 85° và độ lệch 12° nằm trong `ethereal-knives.ts` vì có nguồn, nhưng mới đo từ một ảnh, sai số chừng 5°. Có thêm ảnh thì đo lại được chính xác hơn.
 
-Cách hiểu, chưa có nguồn khẳng định: dao gặp kẻ đã trúng dao cùng lượt thì bay xuyên qua; "tầm đánh 4 ~ 11" được hiểu là quái vung kiếm khi cách 4 tới 11 đơn vị, và trúng nếu người chơi còn trong 11 đơn vị lúc kiếm chạm tới. Ngọc trên cấp 21 giữ yêu cầu của cấp 21 (Level 72, 100 Dex, 70 Int), trong khi bảng poewiki ghi Level tăng dần tới 100.
+Cách hiểu, chưa có nguồn khẳng định: khi phóng vòng tròn, từng dao vẫn lệch hướng ngẫu nhiên tới 12° như khi phóng hình cung; dao gặp kẻ đã trúng dao cùng lượt thì bay xuyên qua; "tầm đánh 4 ~ 11" được hiểu là quái vung kiếm khi cách 4 tới 11 đơn vị, và trúng nếu người chơi còn trong 11 đơn vị lúc kiếm chạm tới. Ngọc trên cấp 21 giữ yêu cầu của cấp 21 (Level 72, 100 Dex, 70 Int), trong khi bảng poewiki ghi Level tăng dần tới 100.
 
 ## 5. Chưa làm
 
-Đồ và chỉ số trên đồ, cây nội tại, ngọc hỗ trợ, bình máu và năng lượng, choáng (stun), các loại sát thương và kháng khác, trạng thái bất lợi, khiên năng lượng, kinh nghiệm và lên cấp, quái hiếm và boss. Khi làm tới Returning Projectiles Support: theo poewiki, dao quay về khi hết thời gian bay, với đúng tốc độ lúc phóng ra. Vì chưa có nguồn cộng sát thương nên Effectiveness of Added Damage mới chỉ hiển thị.
+Đồ và chỉ số trên đồ (mới có Ring of Blades và enchant mũ), cây nội tại, ngọc hỗ trợ, bình máu và năng lượng, choáng (stun), các loại sát thương và kháng khác, trạng thái bất lợi, khiên năng lượng, kinh nghiệm và lên cấp, quái hiếm và boss. Khi làm tới Returning Projectiles Support: theo poewiki, dao quay về khi hết thời gian bay, với đúng tốc độ lúc phóng ra. Vì chưa có nguồn cộng sát thương nên Effectiveness of Added Damage mới chỉ hiển thị.
 
 ## 6. Code
 
@@ -103,6 +114,7 @@ TypeScript, three.js, Vite. `npm start` để chạy, `npm test` kiểm tra lu�
 | Tệp | Việc |
 | --- | --- |
 | `src/data/` | Dữ liệu Path of Exile, mỗi số kèm nguồn. `unverified.ts` là những số đặt tạm |
+| `src/data/gear.ts` | Đồ tác động tới Ethereal Knives |
 | `src/sim/formulas.ts` | Công thức giáp, đánh trúng, entropy |
 | `src/sim/stats.ts` | Ra chỉ số cuối của nhân vật, kỹ năng, quái; tính một cú đánh |
 | `src/sim/game.ts` | Ván chơi: đi, niệm, dao, quái, đo DPS |
@@ -124,12 +136,13 @@ TypeScript, three.js, Vite. `npm start` để chạy, `npm test` kiểm tra lu�
 
 ## 7. Tình trạng
 
-32 test đều đạt, trong đó có đối chiếu DPS đo trong ván với DPS tính ra (lệch dưới 5% sau 300 giây). Đã chạy trong trình duyệt ở cỡ 1600 × 900: đi, tự đánh, tự tay niệm, giữ cả hai nút chuột, tạm dừng, chết và hồi sinh, ẩn bảng, đổi mọi thanh kéo.
+36 test đều đạt, trong đó có đối chiếu DPS đo trong ván với DPS tính ra (lệch dưới 5% sau 300 giây). Đã chạy trong trình duyệt ở cỡ 1600 × 900: đi, tự đánh, tự tay niệm, giữ cả hai nút chuột, tạm dừng, chết và hồi sinh, ẩn bảng, đổi mọi thanh kéo.
 
 Chưa kiểm tra: so trực tiếp với game thật, FPS trên máy có GPU, âm thanh.
 
 ## 8. Nhật ký
 
+- **02/01/2027:** Thêm Ring of Blades và sáu enchant mũ, dao biết xuyên và phóng vòng tròn.
 - **02/01/2027:** Đo cung dao từ ảnh chụp trong game: 85°, mỗi dao lệch hướng ngẫu nhiên tới 12°, thay cho 100° chia đều. Tốc độ dao xê dịch ±40% thay cho ±25%.
 - **02/01/2027:** Đối chiếu Ethereal Knives với poewiki. Thêm cấp 21–40, hiện tầm dao, tự đánh chờ quái vào tầm của con dao chậm nhất.
 - **02/01/2027:** Nhân vật tự đánh khi đứng yên, theo yêu cầu chủ dự án.

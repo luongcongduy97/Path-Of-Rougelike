@@ -82,6 +82,15 @@ button:hover { background: #241d13; border-color: var(--gold); }
 .gem .icon { width: 64px; margin: 10px auto 0; }
 svg { display: block; width: 100%; }
 
+.item { margin: 6px 0 12px; padding: 0 10px 10px; border: 1px solid #7a4a1d; background: #000; text-align: center; font: 400 16px/1.28 var(--sc); color: var(--label); text-wrap: balance; }
+.item h3 { margin: 0 -10px 8px; padding: 5px 0 6px; font: 400 20px/1.15 var(--sc); color: #c8702f; background: linear-gradient(90deg, #120a04, #2c180a 50%, #120a04); border-bottom: 1px solid #7a4a1d; }
+.item b { font-weight: 400; color: #fff; }
+.item hr { height: 1px; margin: 6px 12%; border: 0; background: linear-gradient(90deg, #0000, #7a4a1d 20% 80%, #0000); }
+.item .mod { color: var(--mod); }
+.unique { color: #d98547; }
+.pick { display: grid; gap: 5px; margin-top: 12px; }
+select { width: 100%; padding: 7px 8px; font: 400 15px "Alegreya Sans"; color: #b8daf2; background: #14110c; border: 1px solid #6d5937; }
+
 .slide { display: grid; grid-template-columns: 1fr auto; row-gap: 2px; margin-bottom: 10px; }
 .slide output { font-weight: 700; }
 .slide input { grid-column: 1 / -1; width: 100%; accent-color: var(--teal); cursor: pointer; }

@@ -1,5 +1,6 @@
 import { CHARACTER, SHADOW } from '../data/character.ts';
 import { ETHEREAL_KNIVES, GEM_LEVELS, type GemLevel } from '../data/ethereal-knives.ts';
+import { ENCHANTS, NO_MODS, type Mods } from '../data/gear.ts';
 import { MAP_LIFE, MONSTER_LEVELS } from '../data/monster-levels.ts';
 import { MONSTER, RESTLESS_SKELETON } from '../data/restless-skeleton.ts';
 import { armourReduction } from './formulas.ts';
@@ -35,10 +36,25 @@ export function characterSheet(level: number): CharacterSheet {
   };
 }
 
-/** Ethereal Knives ở một cấp và chất lượng, trong tay nhân vật đang chơi. */
+/** Cộng mọi món đồ đang mang. `ring` là phần trăm gieo được trên Ring of Blades, 0 là không mang. */
+export function gearMods(ring: number, enchant: string): Mods {
+  const e = ENCHANTS.find((x) => x.id === enchant)?.mods;
+  return {
+    damage: ring + (e?.damage ?? 0),
+    projectileSpeed: e?.projectileSpeed ?? 0,
+    pierce: e?.pierce ?? 0,
+    circle: ring > 0 || (e?.circle ?? false),
+  };
+}
+
+/** Ethereal Knives ở một cấp và chất lượng, trong tay nhân vật đang chơi.
+ *  `min`, `max` là số ghi trên ngọc; `hitMin`, `hitMax` là sát thương thật của một dao sau khi tính đồ. */
 export interface SkillSheet extends GemLevel {
   level: number;
   quality: number;
+  hitMin: number;
+  hitMax: number;
+  mods: Mods;
   castTime: number;
   critChance: number;
   critMultiplier: number;
@@ -52,15 +68,18 @@ export interface SkillSheet extends GemLevel {
   dps: number;
 }
 
-export function skillSheet(level: number, quality: number, who: CharacterSheet): SkillSheet {
+export function skillSheet(level: number, quality: number, who: CharacterSheet, mods: Mods = NO_MODS): SkillSheet {
   // Cấp cộng thêm từ đồ không làm tăng yêu cầu, nên yêu cầu dừng ở cấp cao nhất của chính viên ngọc
   const { requiredLevel, dex, int } = GEM_LEVELS[Math.min(level, ETHEREAL_KNIVES.corruptedLevel) - 1];
   const gem = { ...GEM_LEVELS[level - 1], requiredLevel, dex, int };
   const { castTime, critChance, projectileSpeed, projectileLife, speedPerQuality, speedVariation } = ETHEREAL_KNIVES;
-  const speed = projectileSpeed * (1 + (quality * speedPerQuality) / 100);
-  const average = ((gem.min + gem.max) / 2) * (1 + (critChance / 100) * (who.critMultiplier - 1));
+  // "increased" của đồ cộng dồn, rồi mới nhân với "more" của chất lượng
+  const speed = projectileSpeed * (1 + mods.projectileSpeed / 100) * (1 + (quality * speedPerQuality) / 100);
+  const hitMin = Math.round(gem.min * (1 + mods.damage / 100));
+  const hitMax = Math.round(gem.max * (1 + mods.damage / 100));
+  const average = ((hitMin + hitMax) / 2) * (1 + (critChance / 100) * (who.critMultiplier - 1));
   return {
-    ...gem, level, quality, castTime, critChance, average, speed,
+    ...gem, level, quality, hitMin, hitMax, mods, castTime, critChance, average, speed,
     range: { least: speed * projectileLife * (1 - speedVariation), mean: speed * projectileLife, most: speed * projectileLife * (1 + speedVariation) },
     critMultiplier: who.critMultiplier,
     dps: average / castTime,

@@ -1,5 +1,6 @@
 import { CHARACTER, SHADOW } from '../data/character.ts';
 import { ETHEREAL_KNIVES } from '../data/ethereal-knives.ts';
+import { ENCHANTS, RING_OF_BLADES } from '../data/gear.ts';
 import { MONSTER, RESTLESS_SKELETON } from '../data/restless-skeleton.ts';
 import { armourReduction, hitChance } from '../sim/formulas.ts';
 import type { Game, Setup } from '../sim/game.ts';
@@ -12,8 +13,8 @@ const finer = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 export const num = (v: number) => whole.format(v);
 const percent = (v: number) => `${fine.format(v * 100)}%`;
 
-type Level = 'gemLevel' | 'quality' | 'characterLevel' | 'monsterLevel' | 'monsterCount';
-type Toggle = 'autoCast' | 'immortal' | 'freeMana';
+type Level = 'gemLevel' | 'quality' | 'ringRoll' | 'characterLevel' | 'monsterLevel' | 'monsterCount';
+type Toggle = 'ringOfBlades' | 'autoCast' | 'immortal' | 'freeMana';
 
 /** Bảng bên phải: xem ngọc, nhân vật, quái và chỉnh cấp của từng thứ. */
 export class Panel {
@@ -36,6 +37,19 @@ export class Panel {
         <dl data-box="skill"></dl>
       </section>
       <section>
+        <h2>Đồ cho Ethereal Knives</h2>
+        ${toggle('ringOfBlades', `<b class="unique">${RING_OF_BLADES.name}</b>`)}
+        <div data-box="ring">
+          <div class="item" data-box="ringCard"></div>
+          ${slider('ringRoll', 'increased Global Physical Damage', RING_OF_BLADES.roll[0], RING_OF_BLADES.roll[1])}
+          <p class="hint">Chưa có cây nội tại nên coi như đã đủ 40 Dexterity quanh ngọc.</p>
+        </div>
+        <label class="pick"><span>Enchant trên mũ</span>
+          <select data-key="enchant"><option value="">Không có</option>${ENCHANTS.map((e) => `<option value="${e.id}">${e.text}</option>`).join('')}</select>
+        </label>
+        <p class="hint" data-box="enchant"></p>
+      </section>
+      <section>
         <h2>${SHADOW.name}</h2>
         ${slider('characterLevel', 'Cấp nhân vật', 1, CHARACTER.maxLevel)}
         <dl data-box="character"></dl>
@@ -49,12 +63,13 @@ export class Panel {
         ${slider('monsterCount', 'Số quái trên sân', 0, 60)}
         <dl data-box="monster"></dl>
       </section>`;
-    for (const el of root.querySelectorAll<HTMLInputElement>('input')) {
+    for (const el of root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')) {
       const key = el.dataset.key as keyof Setup;
-      if (el.type === 'checkbox') el.checked = game.setup[key] as boolean;
+      const box = el instanceof HTMLInputElement && el.type === 'checkbox' ? el : null;
+      if (box) box.checked = game.setup[key] as boolean;
       else el.value = String(game.setup[key]);
       el.addEventListener('input', () => {
-        game.apply({ ...game.setup, [key]: el.type === 'checkbox' ? el.checked : Number(el.value) });
+        game.apply({ ...game.setup, [key]: box ? box.checked : el instanceof HTMLSelectElement ? el.value : Number(el.value) });
         this.fill();
         this.onChange();
       });
@@ -66,19 +81,22 @@ export class Panel {
     const { setup, character: c, skill: s, monster: m } = this.game;
     for (const el of this.root.querySelectorAll<HTMLOutputElement>('output')) {
       const key = el.dataset.out as Level;
-      el.textContent = key === 'quality' ? `${setup.quality}%` : String(setup[key]);
+      el.textContent = `${setup[key]}${key === 'quality' || key === 'ringRoll' ? '%' : ''}`;
     }
     this.box('gem').innerHTML = this.gem();
 
     const lacking = unmet(s, c);
     const row = (k: string, v: string, note = '') => `<div><dt>${k}</dt><dd>${v}${note && `<small>${note}</small>`}</dd></div>`;
     this.box('skill').innerHTML =
+      row('Sát thương một dao', `${num(s.hitMin)} – ${num(s.hitMax)}`, s.mods.damage ? `đồ cộng ${s.mods.damage}% increased` : '') +
+      (s.mods.pierce ? row('Xuyên thêm', `${s.mods.pierce} mục tiêu`) : '') +
       row('Sát thương trung bình một dao', fine.format(s.average), 'đã tính chí mạng, chưa trừ giáp') +
       row('Số lượt niệm mỗi giây', finer.format(1 / s.castTime)) +
       row('Tầm dao', `${fine.format(s.range.mean)} đơn vị`, `từng con từ ${fine.format(s.range.least)} tới ${fine.format(s.range.most)}`) +
       row('DPS lên một mục tiêu', fine.format(s.dps), 'chưa trừ giáp') +
       (s.level > ETHEREAL_KNIVES.maxLevel ? `<p class="hint">${s.level === ETHEREAL_KNIVES.corruptedLevel ? 'Cấp 21 chỉ có khi dùng Vaal Orb.' : 'Trên cấp 21 là nhờ đồ hoặc ngọc hỗ trợ cộng cấp. Yêu cầu vẫn tính theo cấp 21.'}</p>` : '') +
       (lacking.level || lacking.dex || lacking.int ? '<p class="warn">Nhân vật chưa đủ yêu cầu (chữ đỏ). Trong game sẽ không dùng được ngọc; ở đây vẫn cho dùng vì chưa có đồ và cây nội tại để bù.</p>' : '');
+    this.fillGear();
     this.box('character').innerHTML =
       row('Máu', num(c.life)) +
       row('Năng lượng', num(c.mana), `hồi ${finer.format(c.manaRegen)} mỗi giây`) +
@@ -86,7 +104,7 @@ export class Panel {
       row('Né tránh', num(c.evasion)) +
       row('Giáp', num(c.armour)) +
       row('Tốc độ chạy', `${c.moveSpeed} đơn vị/giây`);
-    const plain = (s.min + s.max) / 2;
+    const plain = (s.hitMin + s.hitMax) / 2;
     const reduced = armourReduction(m.armour, plain, MONSTER.maxPhysicalReduction);
     this.box('monster').innerHTML =
       row('Máu', num(m.life)) +
@@ -95,6 +113,22 @@ export class Panel {
       row('Sát thương mỗi đòn', `${num(m.min)} – ${num(m.max)}`, `chí mạng ${m.critChance}%, gấp ${fine.format(m.critMultiplier)}`) +
       row('Nhịp đánh', `${String(RESTLESS_SKELETON.attackTime).replace('.', ',')} giây một đòn`) +
       row('Đánh trúng bạn', `${hitChance(m.accuracy, c.evasion)}%`);
+  }
+
+  private fillGear(): void {
+    const { setup } = this.game;
+    const r = RING_OF_BLADES;
+    this.box('ring').hidden = !setup.ringOfBlades;
+    this.box('ringCard').innerHTML = `
+      <h3>${r.name}<br>${r.base}</h3>
+      <p>Limited to: <b>${r.limit}</b></p>
+      <p>Radius: <b>${r.radius}</b></p>
+      <hr>
+      <p class="mod">${setup.ringRoll}% increased Global Physical Damage</p>
+      <p class="mod">${r.threshold}</p>`;
+    const e = ENCHANTS.find((x) => x.id === setup.enchant);
+    this.box('enchant').hidden = !e;
+    if (e) this.box('enchant').textContent = `${e.labyrinth}, mũ cấp ${e.level} trở lên. Đã bỏ từ bản ${e.removed}, giờ chỉ còn trên mũ cũ ở giải vĩnh viễn.`;
   }
 
   private box(name: string): HTMLElement {

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GEM_LEVELS } from '../src/data/ethereal-knives.ts';
+import { ENCHANTS, RING_OF_BLADES } from '../src/data/gear.ts';
 import { armourReduction, Entropy, hitChance } from '../src/sim/formulas.ts';
 import { DEFAULT_SETUP, Game, type Setup } from '../src/sim/game.ts';
-import { characterSheet, monsterSheet, physicalHit, skillSheet, unmet } from '../src/sim/stats.ts';
+import { characterSheet, gearMods, monsterSheet, physicalHit, skillSheet, unmet } from '../src/sim/stats.ts';
 
 /** Số ngẫu nhiên lặp lại được, để test luôn ra cùng kết quả. */
 function seeded(seed = 1): () => number {
@@ -308,6 +309,70 @@ test('DPS đo được lên một mục tiêu khớp DPS tính ra, sau khi trừ
   // Giáp cấp 100 đè hẳn lên đòn này nên luôn chạm trần 75%
   const want = g.skill.dps * 0.25;
   assert.ok(Math.abs(dealt / 300 / want - 1) < 0.05, `đo ${dealt / 300}, tính ${want}`);
+});
+
+// --- Đồ --------------------------------------------------------------------------
+
+/** Góc của từng dao trong một lượt, tính từ hướng ngắm, 0 tới 360 độ. */
+function volleyAngles(setup: Partial<Setup>): number[] {
+  const g = arena({ gemLevel: 1, ...setup });
+  g.casting = true;
+  while (!g.player.cast?.launched) g.update(1 / 240);
+  return g.knives.map((k) => (((k.angle * 180) / Math.PI) % 360 + 360) % 360).sort((a, b) => a - b);
+}
+
+test('increased của đồ cộng dồn rồi mới nhân, chất lượng nhân riêng', () => {
+  const who = characterSheet(70);
+  const s = skillSheet(20, 20, who, gearMods(15, 'damage2'));
+  assert.deepEqual([s.hitMin, s.hitMax], [Math.round(1104 * 1.55), Math.round(1656 * 1.55)]);
+  assert.deepEqual([s.min, s.max], [1104, 1656], 'số ghi trên ngọc giữ nguyên');
+  const fast = skillSheet(20, 20, who, gearMods(0, 'speed2'));
+  assert.ok(Math.abs(fast.speed - 120 * 1.3 * 1.2) < 1e-9);
+  assert.ok(Math.abs(fast.range.mean - 46.8) < 1e-9);
+});
+
+test('mỗi enchant chỉ làm đúng việc ghi trên đó', () => {
+  const none = gearMods(0, '');
+  const want: Record<string, object> = {
+    damage1: { damage: 25 }, damage2: { damage: 40 }, speed1: { projectileSpeed: 20 }, speed2: { projectileSpeed: 30 }, circle: { circle: true }, pierce: { pierce: 1 },
+  };
+  assert.equal(ENCHANTS.length, 6);
+  for (const e of ENCHANTS) assert.deepEqual(gearMods(0, e.id), { ...none, ...want[e.id] });
+  assert.deepEqual(gearMods(0, 'không có thật'), none);
+  assert.deepEqual(gearMods(RING_OF_BLADES.roll[0], ''), { ...none, damage: 10, circle: true });
+});
+
+test('Ring of Blades và enchant vòng tròn phóng dao ra đủ mọi phía, số dao không đổi', () => {
+  for (const setup of [{ ringOfBlades: true }, { enchant: 'circle' }, { ringOfBlades: true, enchant: 'circle' }]) {
+    const a = volleyAngles(setup);
+    assert.equal(a.length, 10);
+    const gaps = a.map((v, i) => (i ? v - a[i - 1] : v + 360 - a[a.length - 1]));
+    assert.ok(Math.max(...gaps) <= 36 + 24 + 1e-6, `khe lớn nhất ${Math.max(...gaps)}`);
+  }
+  assert.ok(volleyAngles({}).every((v) => v < 55 || v > 305));
+});
+
+/** Một con dao bay dọc trục x qua ba bộ xương đứng thẳng hàng; trả về những con đã trúng. */
+function throwThrough(enchant: string, step: number): unknown[] {
+  const struck: unknown[] = [];
+  const g = arena({ enchant, monsterLevel: 50, immortal: true }, { hit: (m: unknown) => struck.push(m) });
+  g.casting = true;
+  while (!g.player.cast?.launched) g.update(1 / 60);
+  g.casting = false;
+  for (const x of [9, 16, 23]) g.addMonster(x, 0, 0);
+  g.knives.length = 1;
+  Object.assign(g.knives[0], { x: 0, y: 0, angle: 0, speed: 120, left: 0.25 });
+  for (let t = 0; t < 0.25; t += step) g.update(step);
+  return struck;
+}
+
+test('xuyên thêm 1 mục tiêu: một dao trúng đúng hai con, mỗi con một lần, khung hình ngắn hay dài cũng vậy', () => {
+  for (const step of [1 / 144, 1 / 60, 0.25]) {
+    assert.equal(throwThrough('', step).length, 1);
+    const struck = throwThrough('pierce', step);
+    assert.equal(struck.length, 2);
+    assert.equal(new Set(struck).size, 2);
+  }
 });
 
 // --- Quái ------------------------------------------------------------------------

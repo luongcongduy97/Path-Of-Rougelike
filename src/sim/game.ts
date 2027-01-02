@@ -3,7 +3,7 @@ import { ETHEREAL_KNIVES } from '../data/ethereal-knives.ts';
 import { MONSTER, RESTLESS_SKELETON } from '../data/restless-skeleton.ts';
 import { UNVERIFIED } from '../data/unverified.ts';
 import { Entropy, hitChance } from './formulas.ts';
-import { characterSheet, monsterSheet, physicalHit, skillSheet, type CharacterSheet, type Hit, type MonsterSheet, type SkillSheet } from './stats.ts';
+import { characterSheet, gearMods, monsterSheet, physicalHit, skillSheet, type CharacterSheet, type Hit, type MonsterSheet, type SkillSheet } from './stats.ts';
 
 // Luật chơi. Toạ độ nằm trên mặt đất, tính bằng đơn vị của Path of Exile (10 đơn vị là 1 mét).
 // Không đụng tới three.js hay DOM, nên chạy thử được bằng Node.
@@ -13,6 +13,11 @@ export interface Setup {
   characterLevel: number;
   gemLevel: number;
   quality: number;
+  ringOfBlades: boolean;
+  /** increased Global Physical Damage gieo được trên Ring of Blades. */
+  ringRoll: number;
+  /** `id` trong `ENCHANTS`, rỗng là mũ không có enchant. */
+  enchant: string;
   monsterLevel: number;
   /** Số quái luôn có trên sân. */
   monsterCount: number;
@@ -22,7 +27,7 @@ export interface Setup {
   freeMana: boolean;
 }
 
-export const DEFAULT_SETUP: Setup = { characterLevel: 1, gemLevel: 1, quality: 0, monsterLevel: 1, monsterCount: 6, autoCast: true, immortal: false, freeMana: false };
+export const DEFAULT_SETUP: Setup = { characterLevel: 1, gemLevel: 1, quality: 0, ringOfBlades: false, ringRoll: 15, enchant: '', monsterLevel: 1, monsterCount: 6, autoCast: true, immortal: false, freeMana: false };
 
 export interface Point {
   x: number;
@@ -56,6 +61,8 @@ export interface Knife extends Point {
   /** Số giây còn bay. */
   left: number;
   age: number;
+  /** Còn xuyên được bao nhiêu mục tiêu. */
+  pierce: number;
   volley: Volley;
 }
 
@@ -137,7 +144,7 @@ export class Game {
     const old = this.setup as Setup | undefined;
     this.setup = { ...next };
     this.character = characterSheet(next.characterLevel);
-    this.skill = skillSheet(next.gemLevel, next.quality, this.character);
+    this.skill = skillSheet(next.gemLevel, next.quality, this.character, gearMods(next.ringOfBlades ? next.ringRoll : 0, next.enchant));
     this.monster = monsterSheet(next.monsterLevel);
     if (old?.characterLevel !== next.characterLevel) this.refill();
     if (old?.monsterLevel !== next.monsterLevel) this.monsters.length = 0;
@@ -252,7 +259,7 @@ export class Game {
   private launch(late: number): void {
     const p = this.player;
     const c = p.cast!;
-    const { projectiles: n, speed } = this.skill;
+    const { projectiles: n, speed, mods } = this.skill;
     const { arcDegrees, arcJitter, speedVariation, projectileLife } = ETHEREAL_KNIVES;
     const either = () => this.random() * 2 - 1;
     const volley: Volley = { crit: c.crit, struck: new Set() };
@@ -260,8 +267,9 @@ export class Game {
     p.casts++;
     p.sinceLaunch = late;
     for (let i = 0; i < n; i++) {
-      const degrees = (i / (n - 1) - 0.5) * arcDegrees + either() * arcJitter;
-      this.knives.push({ x: p.x, y: p.y, angle: c.angle + (degrees * Math.PI) / 180, speed: speed * (1 + either() * speedVariation), left: projectileLife, age: 0, volley });
+      // Vòng tròn thì chia đều 360 độ, con đầu tiên bay về phía đang ngắm
+      const degrees = (mods.circle ? (i / n) * 360 : (i / (n - 1) - 0.5) * arcDegrees) + either() * arcJitter;
+      this.knives.push({ x: p.x, y: p.y, angle: c.angle + (degrees * Math.PI) / 180, speed: speed * (1 + either() * speedVariation), left: projectileLife, age: 0, pierce: mods.pierce, volley });
     }
     this.on.launch?.(c.angle);
   }
@@ -306,40 +314,50 @@ export class Game {
   // --- Dao ---------------------------------------------------------------------
 
   private updateKnives(dt: number): void {
-    const reach = UNVERIFIED.knifeRadius + UNVERIFIED.skeletonRadius;
     for (let i = this.knives.length - 1; i >= 0; i--) {
       const k = this.knives[i];
-      const length = k.speed * Math.min(dt, k.left);
-      const ux = Math.cos(k.angle);
-      const uy = Math.sin(k.angle);
-      // Mục tiêu đầu tiên trên đoạn đường vừa bay, bỏ qua kẻ đã trúng dao cùng lượt
-      let first: Monster | null = null;
-      let at = Infinity;
-      for (const m of this.monsters) {
-        if (m.rise > 0 || k.volley.struck.has(m)) continue;
-        const dx = m.x - k.x;
-        const dy = m.y - k.y;
-        const along = Math.min(length, Math.max(0, dx * ux + dy * uy));
-        if (along < at && Math.hypot(dx - ux * along, dy - uy * along) <= reach) {
-          first = m;
-          at = along;
-        }
+      let length = k.speed * Math.min(dt, k.left);
+      let gone = false;
+      while (!gone) {
+        const { target, at } = this.firstOnPath(k, length);
+        k.x += Math.cos(k.angle) * at;
+        k.y += Math.sin(k.angle) * at;
+        length -= at;
+        if (!target) break;
+        k.volley.struck.add(target);
+        this.strike(target, k);
+        // Xuyên thì bay tiếp, hết lượt xuyên thì mất dao
+        gone = k.pierce-- <= 0;
       }
-      k.x += ux * Math.min(length, at);
-      k.y += uy * Math.min(length, at);
       k.left -= dt;
       k.age += dt;
-      if (first) {
-        k.volley.struck.add(first);
-        this.strike(first, k);
-      }
-      if (first || k.left <= 0) this.knives.splice(i, 1);
+      if (gone || k.left <= 0) this.knives.splice(i, 1);
     }
   }
 
+  /** Mục tiêu đầu tiên trên đoạn đường `length` sắp bay, bỏ qua kẻ đã trúng dao cùng lượt. */
+  private firstOnPath(k: Knife, length: number): { target: Monster | null; at: number } {
+    const reach = UNVERIFIED.knifeRadius + UNVERIFIED.skeletonRadius;
+    const ux = Math.cos(k.angle);
+    const uy = Math.sin(k.angle);
+    let target: Monster | null = null;
+    let at = length;
+    for (const m of this.monsters) {
+      if (m.rise > 0 || k.volley.struck.has(m)) continue;
+      const dx = m.x - k.x;
+      const dy = m.y - k.y;
+      const along = Math.min(length, Math.max(0, dx * ux + dy * uy));
+      if ((along < at || (!target && along <= at)) && Math.hypot(dx - ux * along, dy - uy * along) <= reach) {
+        target = m;
+        at = along;
+      }
+    }
+    return { target, at };
+  }
+
   private strike(m: Monster, k: Knife): void {
-    const { min, max, critMultiplier } = this.skill;
-    const hit = physicalHit(min, max, this.random(), k.volley.crit ? critMultiplier : null, this.monster.armour, MONSTER.maxPhysicalReduction);
+    const { hitMin, hitMax, critMultiplier } = this.skill;
+    const hit = physicalHit(hitMin, hitMax, this.random(), k.volley.crit ? critMultiplier : null, this.monster.armour, MONSTER.maxPhysicalReduction);
     m.life -= hit.final;
     m.sinceHit = 0;
     m.hitAngle = k.angle;
