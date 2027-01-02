@@ -7,7 +7,6 @@ export const ETHEREAL_KNIVES = {
   /** Cấp cao nhất tự nuôi được; 21 là nhờ Vaal Orb. Cao hơn nữa chỉ có nhờ đồ và ngọc hỗ trợ cộng cấp. */
   maxLevel: 20,
   corruptedLevel: 21,
-  topLevel: 40,
   maxQuality: 20,
   /** Giây. */
   castTime: 0.6,

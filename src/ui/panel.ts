@@ -1,4 +1,4 @@
-import { CHARACTER, SHADOW } from '../data/character.ts';
+import { SHADOW } from '../data/character.ts';
 import { ETHEREAL_KNIVES } from '../data/ethereal-knives.ts';
 import { ENCHANTS, RING_OF_BLADES } from '../data/gear.ts';
 import { MONSTER, RESTLESS_SKELETON } from '../data/restless-skeleton.ts';
@@ -13,10 +13,11 @@ const finer = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 export const num = (v: number) => whole.format(v);
 const percent = (v: number) => `${fine.format(v * 100)}%`;
 
-type Level = 'gemLevel' | 'quality' | 'ringRoll' | 'characterLevel' | 'monsterLevel' | 'monsterCount';
+type Range = 'monsterLevel' | 'monsterCount';
 type Toggle = 'ringOfBlades' | 'autoCast' | 'immortal' | 'freeMana';
 
-/** Bảng bên phải: xem ngọc, nhân vật, quái và chỉnh cấp của từng thứ. */
+/** Bảng bên phải: xem ngọc, đồ, nhân vật, quái. Chỉ số của build luôn ở mức cao nhất nên không có thanh kéo;
+ *  chỉ quái mới chỉnh được, vì đó là thứ để thử build lên. */
 export class Panel {
   private readonly root: HTMLElement;
   private readonly game: Game;
@@ -26,14 +27,12 @@ export class Panel {
     this.root = root;
     this.game = game;
     this.onChange = onChange;
-    const slider = (key: Level, label: string, min: number, max: number) =>
+    const slider = (key: Range, label: string, min: number, max: number) =>
       `<label class="slide"><span>${label}</span><output data-out="${key}"></output><input type="range" data-key="${key}" min="${min}" max="${max}"></label>`;
     const toggle = (key: Toggle, label: string) => `<label class="check"><input type="checkbox" data-key="${key}">${label}</label>`;
     root.innerHTML = `
       <section>
         <article class="gem" data-box="gem"></article>
-        ${slider('gemLevel', 'Cấp ngọc', 1, ETHEREAL_KNIVES.topLevel)}
-        ${slider('quality', 'Chất lượng', 0, ETHEREAL_KNIVES.maxQuality)}
         <dl data-box="skill"></dl>
       </section>
       <section>
@@ -41,7 +40,6 @@ export class Panel {
         ${toggle('ringOfBlades', `<b class="unique">${RING_OF_BLADES.name}</b>`)}
         <div data-box="ring">
           <div class="item" data-box="ringCard"></div>
-          ${slider('ringRoll', 'increased Global Physical Damage', RING_OF_BLADES.roll[0], RING_OF_BLADES.roll[1])}
           <p class="hint">Chưa có cây nội tại nên coi như đã đủ 40 Dexterity quanh ngọc.</p>
         </div>
         <label class="pick"><span>Enchant trên mũ</span>
@@ -51,7 +49,6 @@ export class Panel {
       </section>
       <section>
         <h2>${SHADOW.name}</h2>
-        ${slider('characterLevel', 'Cấp nhân vật', 1, CHARACTER.maxLevel)}
         <dl data-box="character"></dl>
         ${toggle('autoCast', 'Tự đánh khi đứng yên')}
         ${toggle('immortal', 'Bất tử')}
@@ -80,8 +77,7 @@ export class Panel {
   private fill(): void {
     const { setup, character: c, skill: s, monster: m } = this.game;
     for (const el of this.root.querySelectorAll<HTMLOutputElement>('output')) {
-      const key = el.dataset.out as Level;
-      el.textContent = `${setup[key]}${key === 'quality' || key === 'ringRoll' ? '%' : ''}`;
+      el.textContent = String(setup[el.dataset.out as Range]);
     }
     this.box('gem').innerHTML = this.gem();
 
@@ -94,10 +90,10 @@ export class Panel {
       row('Số lượt niệm mỗi giây', finer.format(1 / s.castTime)) +
       row('Tầm dao', `${fine.format(s.range.mean)} đơn vị`, `từng con từ ${fine.format(s.range.least)} tới ${fine.format(s.range.most)}`) +
       row('DPS lên một mục tiêu', fine.format(s.dps), 'chưa trừ giáp') +
-      (s.level > ETHEREAL_KNIVES.maxLevel ? `<p class="hint">${s.level === ETHEREAL_KNIVES.corruptedLevel ? 'Cấp 21 chỉ có khi dùng Vaal Orb.' : 'Trên cấp 21 là nhờ đồ hoặc ngọc hỗ trợ cộng cấp. Yêu cầu vẫn tính theo cấp 21.'}</p>` : '') +
       (lacking.level || lacking.dex || lacking.int ? '<p class="warn">Nhân vật chưa đủ yêu cầu (chữ đỏ). Trong game sẽ không dùng được ngọc; ở đây vẫn cho dùng vì chưa có đồ và cây nội tại để bù.</p>' : '');
     this.fillGear();
     this.box('character').innerHTML =
+      row('Cấp', String(c.level)) +
       row('Máu', num(c.life)) +
       row('Năng lượng', num(c.mana), `hồi ${finer.format(c.manaRegen)} mỗi giây`) +
       row('Str / Dex / Int', `${c.str} / ${c.dex} / ${c.int}`) +
@@ -124,18 +120,18 @@ export class Panel {
       <p>Limited to: <b>${r.limit}</b></p>
       <p>Radius: <b>${r.radius}</b></p>
       <hr>
-      <p class="mod">${setup.ringRoll}% increased Global Physical Damage</p>
+      <p class="mod">${r.roll[1]}% increased Global Physical Damage</p>
       <p class="mod">${r.threshold}</p>`;
     const e = ENCHANTS.find((x) => x.id === setup.enchant);
     this.box('enchant').hidden = !e;
-    if (e) this.box('enchant').textContent = `${e.labyrinth}, mũ cấp ${e.level} trở lên. Đã bỏ từ bản ${e.removed}, giờ chỉ còn trên mũ cũ ở giải vĩnh viễn.`;
+    if (e) this.box('enchant').textContent = `${e.labyrinth}, mũ cấp ${e.level} trở lên. Bản cuối còn kiếm được: ${e.lastVersion}.`;
   }
 
   private box(name: string): HTMLElement {
     return this.root.querySelector(`[data-box="${name}"]`)!;
   }
 
-  /** Bảng ngọc trình bày y như trong game, ghi giá trị của đúng cấp đang chọn. */
+  /** Bảng ngọc trình bày y như trong game, ghi giá trị của đúng cấp đang dùng. */
   private gem(): string {
     const { skill: s, character: c } = this.game;
     const g = ETHEREAL_KNIVES;
@@ -147,7 +143,7 @@ export class Panel {
     return `
       <h1>${g.name}</h1>
       <p>${g.tags.join(', ')}</p>
-      ${line('Level', s.level > g.corruptedLevel ? `<em>${s.level}</em>` : `${s.level}${s.level >= g.maxLevel ? ' (Max)' : ''}`)}
+      ${line('Level', `${s.level}${s.level === g.maxLevel ? ' (Max)' : ''}`)}
       ${line('Cost', `${s.mana} Mana`)}
       ${line('Cast Time', `${g.castTime.toFixed(2)} sec`)}
       ${line('Critical Strike Chance', `${g.critChance.toFixed(2)}%`)}

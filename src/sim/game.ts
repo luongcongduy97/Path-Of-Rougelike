@@ -8,14 +8,13 @@ import { characterSheet, gearMods, monsterSheet, physicalHit, skillSheet, type C
 // Luật chơi. Toạ độ nằm trên mặt đất, tính bằng đơn vị của Path of Exile (10 đơn vị là 1 mét).
 // Không đụng tới three.js hay DOM, nên chạy thử được bằng Node.
 
-/** Những thứ người chơi chỉnh trong bảng thử build. */
+/** Cấu hình của một ván thử. */
 export interface Setup {
+  /** Cấp nhân vật, cấp ngọc và chất lượng luôn ở mức cao nhất; chỉ test mới đặt khác đi. */
   characterLevel: number;
   gemLevel: number;
   quality: number;
   ringOfBlades: boolean;
-  /** increased Global Physical Damage gieo được trên Ring of Blades. */
-  ringRoll: number;
   /** `id` trong `ENCHANTS`, rỗng là mũ không có enchant. */
   enchant: string;
   monsterLevel: number;
@@ -27,7 +26,22 @@ export interface Setup {
   freeMana: boolean;
 }
 
-export const DEFAULT_SETUP: Setup = { characterLevel: 1, gemLevel: 1, quality: 0, ringOfBlades: false, ringRoll: 15, enchant: '', monsterLevel: 1, monsterCount: 6, autoCast: true, immortal: false, freeMana: false };
+export const DEFAULT_SETUP: Setup = {
+  characterLevel: CHARACTER.maxLevel,
+  gemLevel: ETHEREAL_KNIVES.maxLevel,
+  quality: ETHEREAL_KNIVES.maxQuality,
+  ringOfBlades: false,
+  enchant: '',
+  // Cấp 68 là nơi bắt đầu đánh bản đồ
+  monsterLevel: 68,
+  monsterCount: 6,
+  autoCast: true,
+  immortal: false,
+  freeMana: false,
+};
+
+/** Những thứ chỉnh được trong bảng, và được nhớ lại sau khi tải lại trang. */
+export const ADJUSTABLE = ['ringOfBlades', 'enchant', 'monsterLevel', 'monsterCount', 'autoCast', 'immortal', 'freeMana'] as const satisfies readonly (keyof Setup)[];
 
 export interface Point {
   x: number;
@@ -144,7 +158,7 @@ export class Game {
     const old = this.setup as Setup | undefined;
     this.setup = { ...next };
     this.character = characterSheet(next.characterLevel);
-    this.skill = skillSheet(next.gemLevel, next.quality, this.character, gearMods(next.ringOfBlades ? next.ringRoll : 0, next.enchant));
+    this.skill = skillSheet(next.gemLevel, next.quality, this.character, gearMods(next.ringOfBlades, next.enchant));
     this.monster = monsterSheet(next.monsterLevel);
     if (old?.characterLevel !== next.characterLevel) this.refill();
     if (old?.monsterLevel !== next.monsterLevel) this.monsters.length = 0;

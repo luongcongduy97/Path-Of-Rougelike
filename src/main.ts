@@ -13,17 +13,18 @@ import { Sfx } from './audio.ts';
 import { View } from './gfx/view.ts';
 import { Input } from './input.ts';
 import { Pacer } from './pacer.ts';
-import { DEFAULT_SETUP, Game, type Setup } from './sim/game.ts';
+import { ADJUSTABLE, DEFAULT_SETUP, Game, type Setup } from './sim/game.ts';
 import { Hud } from './ui/hud.ts';
 import { Panel } from './ui/panel.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const SAVED = 'build-setup';
 
-/** Lần chỉnh gần nhất được nhớ lại, để tải lại trang khỏi phải kéo lại từng thanh. */
+/** Lần chỉnh gần nhất được nhớ lại, để tải lại trang khỏi phải chỉnh lại. */
 function savedSetup(): Setup {
   try {
-    return { ...DEFAULT_SETUP, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') };
+    const saved = JSON.parse(localStorage.getItem(SAVED) ?? '{}');
+    return { ...DEFAULT_SETUP, ...Object.fromEntries(ADJUSTABLE.filter((k) => k in saved).map((k) => [k, saved[k]])) };
   } catch {
     return DEFAULT_SETUP;
   }
@@ -56,7 +57,7 @@ async function boot(): Promise<void> {
   view = new View(canvas, game);
   new Panel($('panel'), game, () => {
     try {
-      localStorage.setItem(SAVED, JSON.stringify(game.setup));
+      localStorage.setItem(SAVED, JSON.stringify(game.setup, [...ADJUSTABLE]));
     } catch {
       // Trình duyệt chặn lưu thì thôi, chỉ mất phần nhớ lại
     }

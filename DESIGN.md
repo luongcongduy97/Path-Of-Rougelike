@@ -25,6 +25,8 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 | 9 | Nhân vật tự đánh, người chơi không cần bấm nút đánh, vì chủ yếu để thử build | Xong |
 | 10 | Làm xong thì đẩy thẳng lên `main`, không cần nhánh riêng | |
 | 11 | Ring of Blades và các enchant mũ cho Ethereal Knives, theo bảng poewiki chủ dự án gửi | Xong |
+| 12 | Đồ không còn kiếm được ở giải mới vẫn cho vào đầy đủ, theo phiên bản mới nhất mà chúng từng tồn tại, vì chỉ để thử | Áp dụng cho mọi món |
+| 13 | Chỉ số có khoảng thì luôn lấy mức cao nhất, không cần thanh điều chỉnh. Ví dụ ngọc luôn cấp 20, chất lượng luôn 20% | Áp dụng cho mọi chỉ số của build |
 
 **Ethereal Knives trong ảnh:** Spell, Projectile, Physical. Level 1–20, 5–20 Mana, Cast Time 0,60 giây, Critical Strike Chance 10%, Effectiveness of Added Damage 210–250%. Yêu cầu Level 1–70, 0–98 Dex, 0–68 Int. Deals (7–1104) to (11–1656) Physical Damage, Fires (10–15) Projectiles. Chất lượng 1–20% cho 1–20% more Projectile Speed.
 
@@ -53,21 +55,23 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 
 **Điều khiển:** WASD hoặc chuột trái để đi (giữ hoặc bấm một điểm). Esc tạm dừng, Tab ẩn hiện bảng bên phải.
 
-**Tự đánh:** đứng yên thì tự phóng vào con gần nhất nằm trong tầm của con dao chậm nhất (18 đơn vị khi chưa có chất lượng), như cách game chọn khoảng cách dùng kỹ năng này theo lời Mark_GGG (diễn đàn, chủ đề 30765). Niệm phép phải đứng yên như trong game, nên đang đi thì không đánh; nếu để đánh trước thì hễ có quái gần là không chạy được nữa. Muốn đi giữa lúc niệm thì niệm xong lượt đó mới đi. Tắt được trong bảng. Giữ chuột phải hoặc Q thì vẫn tự tay phóng về phía con trỏ.
+**Tự đánh:** đứng yên thì tự phóng vào con gần nhất nằm trong tầm của con dao chậm nhất (21,6 đơn vị với chất lượng 20%), như cách game chọn khoảng cách dùng kỹ năng này theo lời Mark_GGG (diễn đàn, chủ đề 30765). Niệm phép phải đứng yên như trong game, nên đang đi thì không đánh; nếu để đánh trước thì hễ có quái gần là không chạy được nữa. Muốn đi giữa lúc niệm thì niệm xong lượt đó mới đi. Tắt được trong bảng. Giữ chuột phải hoặc Q thì vẫn tự tay phóng về phía con trỏ.
+
+**Mức cao nhất:** nhân vật luôn cấp 100, ngọc luôn cấp 20 chất lượng 20%, chỉ số gieo trên đồ luôn tối đa. Chỉ còn hai thanh kéo là cấp quái và số quái, vì đó là thứ để thử build lên chứ không phải chỉ số của build. Quái mặc định cấp 68, nơi bắt đầu đánh bản đồ.
 
 **Nhân vật:** Shadow, vì là lớp được tặng Ethereal Knives ở nhiệm vụ đầu. Str 14, Dex 23, Int 23.
 
 - Máu = 38 + 12 × cấp + Str / 2. Năng lượng = 34 + 6 × cấp + Int / 2. Hồi 1,75% năng lượng tối đa mỗi giây, không tự hồi máu.
 - Né tránh 15, mỗi 5 Dex tăng 1%. Tốc độ chạy 37 đơn vị mỗi giây (10 đơn vị là 1 mét).
 - Niệm phép thì đứng yên cho tới hết thời gian niệm. Thiếu năng lượng thì không niệm được.
-- Chưa đủ cấp, Dex, Int thì số yêu cầu hiện đỏ nhưng **vẫn cho dùng**, vì chưa có đồ và cây nội tại để bù. Trong game thật sẽ không dùng được.
+- Chưa đủ Dex, Int thì số yêu cầu hiện đỏ nhưng **vẫn cho dùng**, vì chưa có đồ và cây nội tại để bù. Trong game thật sẽ không dùng được.
 
-**Ethereal Knives:** cấp 1–40. Cấp 21 nhờ Vaal Orb, cao hơn nhờ đồ và ngọc hỗ trợ cộng cấp, khi đó yêu cầu vẫn tính theo cấp 21. Mỗi lượt phóng đủ số dao theo cấp, chia đều trong cung cố định 85° rồi mỗi con lệch hướng ngẫu nhiên tới 12°. Vì vậy một mục tiêu đứng xa có thể lọt giữa hai dao. Dao bay 120 đơn vị mỗi giây trong 0,25 giây (khoảng 30 đơn vị), mỗi dao nhanh chậm ngẫu nhiên tới 40%. Trúng ai thì mất dao. Chí mạng gieo một lần cho cả lượt, gấp 1,5.
+**Ethereal Knives:** cấp 20, chất lượng 20%. Dữ liệu có sẵn tới cấp 40 để dùng khi có đồ cộng cấp; khi đó yêu cầu vẫn tính theo cấp 21. Mỗi lượt phóng đủ số dao theo cấp, chia đều trong cung cố định 85° rồi mỗi con lệch hướng ngẫu nhiên tới 12°. Vì vậy một mục tiêu đứng xa có thể lọt giữa hai dao. Dao bay 120 đơn vị mỗi giây trong 0,25 giây (khoảng 30 đơn vị, thành 36 nhờ chất lượng 20%), mỗi dao nhanh chậm ngẫu nhiên tới 40%. Trúng ai thì mất dao. Chí mạng gieo một lần cho cả lượt, gấp 1,5.
 
 **Đồ cho Ethereal Knives** (`src/data/gear.ts`), bật tắt trong bảng bên phải:
 
-- Ring of Blades: 10–15% increased Global Physical Damage, phóng dao thành vòng tròn. Trong game cần 40 Dexterity trong vùng ảnh hưởng; chưa có cây nội tại nên coi như đã đủ.
-- Enchant mũ, chọn một trong sáu: 25% hoặc 40% increased Damage, 20% hoặc 30% increased Projectile Speed, phóng thành vòng tròn, xuyên thêm 1 mục tiêu. Cái nào cũng đã bị bỏ khỏi game (xuyên từ 3.20, còn lại từ 3.23), chỉ còn trên mũ cũ.
+- Ring of Blades: 15% increased Global Physical Damage (trong game gieo từ 10 tới 15), phóng dao thành vòng tròn. Trong game cần 40 Dexterity trong vùng ảnh hưởng; chưa có cây nội tại nên coi như đã đủ.
+- Enchant mũ, chọn một trong sáu: 25% hoặc 40% increased Damage, 20% hoặc 30% increased Projectile Speed, phóng thành vòng tròn, xuyên thêm 1 mục tiêu. Bản cuối còn kiếm được: 3.19 với enchant xuyên, 3.22 với các enchant còn lại.
 - increased của các món cộng dồn rồi mới nhân. "more" của chất lượng nhân riêng.
 - Vòng tròn: số dao giữ nguyên, chia đều 360°, con đầu bay về phía đang ngắm.
 - Xuyên: trúng xong bay tiếp, mỗi mục tiêu vẫn chỉ trúng một dao mỗi lượt.
@@ -82,7 +86,7 @@ Chỉ sửa khi chủ dự án nói thay đổi.
 - Né tránh dùng bộ đếm entropy chung cho mọi quái, gieo lại sau 3,33 giây không bị đánh. Đòn chí mạng phải qua thêm một lần kiểm tra chính xác.
 - DPS trong bảng = sát thương trung bình một dao (tính cả chí mạng) × số lượt niệm mỗi giây, chưa trừ giáp.
 
-**Bảng bên phải:** ngọc trình bày như trong game theo đúng cấp đang chọn; kéo được cấp ngọc, chất lượng, cấp nhân vật, cấp quái, số quái; bật tắt tự đánh, bất tử và không tốn năng lượng. Lần chỉnh gần nhất được trình duyệt nhớ lại.
+**Bảng bên phải:** ngọc trình bày như trong game; chọn đồ; kéo cấp quái và số quái; bật tắt tự đánh, bất tử và không tốn năng lượng. Lần chỉnh gần nhất được trình duyệt nhớ lại.
 
 **Góc trên bên trái:** DPS đo được trong 5 giây gần nhất (tổng lên mọi mục tiêu), số quái đã hạ, và từng bước tính của cú trúng gần nhất.
 
@@ -136,12 +140,13 @@ TypeScript, three.js, Vite. `npm start` để chạy, `npm test` kiểm tra lu�
 
 ## 7. Tình trạng
 
-36 test đều đạt, trong đó có đối chiếu DPS đo trong ván với DPS tính ra (lệch dưới 5% sau 300 giây). Đã chạy trong trình duyệt ở cỡ 1600 × 900: đi, tự đánh, tự tay niệm, giữ cả hai nút chuột, tạm dừng, chết và hồi sinh, ẩn bảng, đổi mọi thanh kéo.
+37 test đều đạt, trong đó có đối chiếu DPS đo trong ván với DPS tính ra (lệch dưới 5% sau 300 giây). Đã chạy trong trình duyệt ở cỡ 1600 × 900: đi, tự đánh, tự tay niệm, giữ cả hai nút chuột, tạm dừng, chết và hồi sinh, ẩn bảng, đổi mọi thanh kéo.
 
 Chưa kiểm tra: so trực tiếp với game thật, FPS trên máy có GPU, âm thanh.
 
 ## 8. Nhật ký
 
+- **02/01/2027:** Mọi chỉ số của build luôn ở mức cao nhất, bỏ thanh kéo cấp ngọc, chất lượng, cấp nhân vật và chỉ số Ring of Blades. Chốt quy ước giữ đủ đồ không còn kiếm được.
 - **02/01/2027:** Thêm Ring of Blades và sáu enchant mũ, dao biết xuyên và phóng vòng tròn.
 - **02/01/2027:** Đo cung dao từ ảnh chụp trong game: 85°, mỗi dao lệch hướng ngẫu nhiên tới 12°, thay cho 100° chia đều. Tốc độ dao xê dịch ±40% thay cho ±25%.
 - **02/01/2027:** Đối chiếu Ethereal Knives với poewiki. Thêm cấp 21–40, hiện tầm dao, tự đánh chờ quái vào tầm của con dao chậm nhất.

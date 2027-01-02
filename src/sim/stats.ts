@@ -1,6 +1,6 @@
 import { CHARACTER, SHADOW } from '../data/character.ts';
 import { ETHEREAL_KNIVES, GEM_LEVELS, type GemLevel } from '../data/ethereal-knives.ts';
-import { ENCHANTS, NO_MODS, type Mods } from '../data/gear.ts';
+import { ENCHANTS, NO_MODS, RING_OF_BLADES, type Mods } from '../data/gear.ts';
 import { MAP_LIFE, MONSTER_LEVELS } from '../data/monster-levels.ts';
 import { MONSTER, RESTLESS_SKELETON } from '../data/restless-skeleton.ts';
 import { armourReduction } from './formulas.ts';
@@ -36,14 +36,14 @@ export function characterSheet(level: number): CharacterSheet {
   };
 }
 
-/** Cộng mọi món đồ đang mang. `ring` là phần trăm gieo được trên Ring of Blades, 0 là không mang. */
-export function gearMods(ring: number, enchant: string): Mods {
+/** Cộng mọi món đồ đang mang. Chỉ số có khoảng thì luôn lấy mức cao nhất. */
+export function gearMods(ring: boolean, enchant: string): Mods {
   const e = ENCHANTS.find((x) => x.id === enchant)?.mods;
   return {
-    damage: ring + (e?.damage ?? 0),
+    damage: (ring ? RING_OF_BLADES.roll[1] : 0) + (e?.damage ?? 0),
     projectileSpeed: e?.projectileSpeed ?? 0,
     pierce: e?.pierce ?? 0,
-    circle: ring > 0 || (e?.circle ?? false),
+    circle: ring || (e?.circle ?? false),
   };
 }
 

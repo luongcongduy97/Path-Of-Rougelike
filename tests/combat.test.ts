@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GEM_LEVELS } from '../src/data/ethereal-knives.ts';
-import { ENCHANTS, RING_OF_BLADES } from '../src/data/gear.ts';
+import { ETHEREAL_KNIVES, GEM_LEVELS } from '../src/data/ethereal-knives.ts';
+import { ENCHANTS } from '../src/data/gear.ts';
 import { armourReduction, Entropy, hitChance } from '../src/sim/formulas.ts';
 import { DEFAULT_SETUP, Game, type Setup } from '../src/sim/game.ts';
 import { characterSheet, gearMods, monsterSheet, physicalHit, skillSheet, unmet } from '../src/sim/stats.ts';
@@ -17,9 +17,9 @@ function seeded(seed = 1): () => number {
   };
 }
 
-/** Ván chỉ có những con quái do test đặt vào. */
+/** Ván chỉ có những con quái do test đặt vào, mọi thứ ở cấp 1 trừ khi test ghi khác. */
 function arena(setup: Partial<Setup> = {}, on = {}, random = seeded()): Game {
-  return new Game({ ...DEFAULT_SETUP, monsterCount: 0, autoCast: false, ...setup }, on, random);
+  return new Game({ ...DEFAULT_SETUP, characterLevel: 1, gemLevel: 1, quality: 0, monsterLevel: 1, monsterCount: 0, autoCast: false, ...setup }, on, random);
 }
 
 function run(g: Game, seconds: number, fps = 60): void {
@@ -311,6 +311,14 @@ test('DPS đo được lên một mục tiêu khớp DPS tính ra, sau khi trừ
   assert.ok(Math.abs(dealt / 300 / want - 1) < 0.05, `đo ${dealt / 300}, tính ${want}`);
 });
 
+test('build mặc định ở mức cao nhất: nhân vật cấp 100, ngọc cấp 20 chất lượng 20%', () => {
+  const g = new Game(DEFAULT_SETUP, {}, seeded());
+  assert.deepEqual([g.character.level, g.character.life, g.character.mana], [100, 1245, 645]);
+  assert.deepEqual([g.skill.level, g.skill.quality, g.skill.projectiles], [20, 20, 15]);
+  assert.equal(g.skill.quality, ETHEREAL_KNIVES.maxQuality);
+  assert.ok(Math.abs(g.skill.range.mean - 36) < 1e-9);
+});
+
 // --- Đồ --------------------------------------------------------------------------
 
 /** Góc của từng dao trong một lượt, tính từ hướng ngắm, 0 tới 360 độ. */
@@ -323,23 +331,23 @@ function volleyAngles(setup: Partial<Setup>): number[] {
 
 test('increased của đồ cộng dồn rồi mới nhân, chất lượng nhân riêng', () => {
   const who = characterSheet(70);
-  const s = skillSheet(20, 20, who, gearMods(15, 'damage2'));
+  const s = skillSheet(20, 20, who, gearMods(true, 'damage2'));
   assert.deepEqual([s.hitMin, s.hitMax], [Math.round(1104 * 1.55), Math.round(1656 * 1.55)]);
   assert.deepEqual([s.min, s.max], [1104, 1656], 'số ghi trên ngọc giữ nguyên');
-  const fast = skillSheet(20, 20, who, gearMods(0, 'speed2'));
+  const fast = skillSheet(20, 20, who, gearMods(false, 'speed2'));
   assert.ok(Math.abs(fast.speed - 120 * 1.3 * 1.2) < 1e-9);
   assert.ok(Math.abs(fast.range.mean - 46.8) < 1e-9);
 });
 
 test('mỗi enchant chỉ làm đúng việc ghi trên đó', () => {
-  const none = gearMods(0, '');
+  const none = gearMods(false, '');
   const want: Record<string, object> = {
     damage1: { damage: 25 }, damage2: { damage: 40 }, speed1: { projectileSpeed: 20 }, speed2: { projectileSpeed: 30 }, circle: { circle: true }, pierce: { pierce: 1 },
   };
   assert.equal(ENCHANTS.length, 6);
-  for (const e of ENCHANTS) assert.deepEqual(gearMods(0, e.id), { ...none, ...want[e.id] });
-  assert.deepEqual(gearMods(0, 'không có thật'), none);
-  assert.deepEqual(gearMods(RING_OF_BLADES.roll[0], ''), { ...none, damage: 10, circle: true });
+  for (const e of ENCHANTS) assert.deepEqual(gearMods(false, e.id), { ...none, ...want[e.id] });
+  assert.deepEqual(gearMods(false, 'không có thật'), none);
+  assert.deepEqual(gearMods(true, ''), { ...none, damage: 15, circle: true });
 });
 
 test('Ring of Blades và enchant vòng tròn phóng dao ra đủ mọi phía, số dao không đổi', () => {
