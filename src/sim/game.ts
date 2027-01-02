@@ -213,7 +213,9 @@ export class Game {
   private decideCast(): boolean {
     if (this.casting) return this.startCast(this.aimAt, true);
     if (!this.setup.autoCast || this.steer.x || this.steer.y || this.goal) return false;
-    const target = this.nearest(this.skill.range);
+    // Chờ quái vào tới tầm của con dao chậm nhất, như cách game chọn khoảng cách dùng kỹ năng này:
+    // "where you'll (almost) always hit something at that range" (Mark_GGG, diễn đàn chủ đề 30765)
+    const target = this.nearest(this.skill.range.least + UNVERIFIED.knifeRadius + UNVERIFIED.skeletonRadius);
     return target !== null && this.startCast(target, false);
   }
 

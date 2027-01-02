@@ -1,10 +1,13 @@
 /** Ngọc Ethereal Knives đúng như ảnh chủ dự án đưa (poedb, bản 3.29 trở đi).
- *  Từng cấp lấy từ file game bản 3.30.0.9.2 (repoe-fork.github.io), đã khớp với bảng của poedb. */
+ *  Từng cấp lấy từ file game bản 3.30.0.9.2 (repoe-fork.github.io), đã đối chiếu với poedb và poewiki. */
 export const ETHEREAL_KNIVES = {
   name: 'Ethereal Knives',
   tags: ['Spell', 'Projectile', 'Physical'],
   description: 'Fires an arc of knives outwards in front of the caster which deal physical damage.',
+  /** Cấp cao nhất tự nuôi được; 21 là nhờ Vaal Orb. Cao hơn nữa chỉ có nhờ đồ và ngọc hỗ trợ cộng cấp. */
   maxLevel: 20,
+  corruptedLevel: 21,
+  topLevel: 40,
   maxQuality: 20,
   /** Giây. */
   castTime: 0.6,
@@ -12,8 +15,10 @@ export const ETHEREAL_KNIVES = {
   critChance: 10,
   /** Phần trăm "more Projectile Speed" cho mỗi 1% chất lượng. */
   speedPerQuality: 1,
-  /** Mỗi con dao bay nhanh hơn hoặc chậm hơn ngẫu nhiên trong khoảng này. File game ghi biến thiên 50,
-   *  và câu mô tả của chỉ số đó chia đôi: "between 25% more and 25% less Projectile Speed". */
+  /** Mỗi con dao bay nhanh hơn hoặc chậm hơn ngẫu nhiên trong khoảng này. File game 3.30 ghi
+   *  active_skill_projectile_speed_+%_variation_final = 50. Chỉ số cùng họ của Spectral Throw có giá trị 80
+   *  thì game ghi là "between 40% more and 40% less", tức là chia đôi, nên 50 là ±25%.
+   *  poewiki ghi ±40%, không khớp với file game hiện tại. */
   speedVariation: 0.25,
   /** Đơn vị mỗi giây, và số giây bay. Nguồn: wiki ("close to 120 units/s for roughly 0.25 seconds"). */
   projectileSpeed: 120,
@@ -32,7 +37,11 @@ export interface GemLevel {
   effectiveness: number;
 }
 
-/** [cấp yêu cầu, Dex, Int, mana, sát thương thấp nhất, cao nhất, số dao, hiệu quả sát thương cộng thêm] */
+/** Dex và Int ở cấp 5, 11, 14 lệch poewiki 1 điểm (riêng Int cấp 5 là 14 so với 0). Theo poedb và file game,
+ *  vì một công thức duy nhất ra đúng mọi ô: round(0,7 × (20 + 3 × (cấp yêu cầu − 3)) × tỉ lệ^0,9), dưới 14 thì bỏ.
+ *  Từ cấp 21 lấy theo bảng của poewiki.
+ *
+ *  [cấp yêu cầu, Dex, Int, mana, sát thương thấp nhất, cao nhất, số dao, hiệu quả sát thương cộng thêm] */
 const ROWS = [
   [1, 0, 0, 5, 7, 11, 10, 210],
   [2, 0, 0, 5, 9, 13, 10, 210],
@@ -54,6 +63,26 @@ const ROWS = [
   [64, 90, 62, 18, 786, 1178, 14, 240],
   [67, 94, 65, 19, 932, 1398, 15, 250],
   [70, 98, 68, 20, 1104, 1656, 15, 250],
+  [72, 100, 70, 20, 1235, 1853, 16, 250],
+  [74, 100, 70, 21, 1381, 2072, 17, 250],
+  [76, 100, 70, 21, 1544, 2315, 17, 250],
+  [78, 100, 70, 21, 1724, 2586, 17, 250],
+  [80, 100, 70, 22, 1924, 2887, 17, 250],
+  [82, 100, 70, 22, 2147, 3221, 17, 250],
+  [84, 100, 70, 23, 2394, 3592, 17, 250],
+  [86, 100, 70, 23, 2669, 4003, 17, 250],
+  [88, 100, 70, 24, 2974, 4461, 18, 250],
+  [90, 100, 70, 24, 3312, 4968, 18, 250],
+  [91, 100, 70, 24, 3495, 5242, 18, 250],
+  [92, 100, 70, 25, 3687, 5531, 18, 250],
+  [93, 100, 70, 25, 3890, 5835, 18, 250],
+  [94, 100, 70, 25, 4103, 6155, 18, 250],
+  [95, 100, 70, 25, 4328, 6492, 18, 250],
+  [96, 100, 70, 25, 4564, 6847, 18, 250],
+  [97, 100, 70, 26, 4813, 7220, 19, 250],
+  [98, 100, 70, 26, 5076, 7614, 19, 250],
+  [99, 100, 70, 26, 5352, 8028, 19, 250],
+  [100, 100, 70, 26, 5642, 8464, 19, 250],
 ];
 
 export const GEM_LEVELS: GemLevel[] = ROWS.map(([requiredLevel, dex, int, mana, min, max, projectiles, effectiveness]) => ({

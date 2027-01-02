@@ -30,7 +30,7 @@ function run(g: Game, seconds: number, fps = 60): void {
 
 test('Ethereal Knives khớp các khoảng ghi trong ảnh gốc', () => {
   const [a, z] = [GEM_LEVELS[0], GEM_LEVELS[19]];
-  assert.equal(GEM_LEVELS.length, 20);
+  assert.equal(GEM_LEVELS.length, 40);
   assert.deepEqual([a.mana, z.mana], [5, 20]);
   assert.deepEqual([a.min, z.min], [7, 1104]);
   assert.deepEqual([a.max, z.max], [11, 1656]);
@@ -43,8 +43,27 @@ test('Ethereal Knives khớp các khoảng ghi trong ảnh gốc', () => {
   assert.equal(Math.round(s.speed), 144, 'chất lượng 20% cho 20% more Projectile Speed');
 });
 
+test('ngọc trên cấp 20 khớp bảng của poewiki, yêu cầu dừng ở cấp 21', () => {
+  const who = characterSheet(72);
+  const pick = (level: number) => {
+    const s = skillSheet(level, 0, who);
+    return [s.mana, s.min, s.max, s.projectiles, s.effectiveness, s.requiredLevel, s.dex, s.int];
+  };
+  assert.deepEqual(pick(21), [20, 1235, 1853, 16, 250, 72, 100, 70]);
+  assert.deepEqual(pick(30), [24, 3312, 4968, 18, 250, 72, 100, 70]);
+  assert.deepEqual(pick(40), [26, 5642, 8464, 19, 250, 72, 100, 70]);
+});
+
+test('yêu cầu Dex và Int cấp 1 tới 21 theo đúng một công thức', () => {
+  const need = (level: number, share: number) => {
+    const v = Math.round((20 + (level - 3) * 3) * share ** 0.9 * 0.7);
+    return v < 14 ? 0 : v;
+  };
+  for (const g of GEM_LEVELS.slice(0, 21)) assert.deepEqual([g.dex, g.int], [need(g.requiredLevel, 0.6), need(g.requiredLevel, 0.4)], `cấp yêu cầu ${g.requiredLevel}`);
+});
+
 test('chỉ số ngọc không giảm khi lên cấp', () => {
-  for (let i = 1; i < 20; i++)
+  for (let i = 1; i < 40; i++)
     for (const key of Object.keys(GEM_LEVELS[0]) as (keyof (typeof GEM_LEVELS)[0])[]) assert.ok(GEM_LEVELS[i][key] >= GEM_LEVELS[i - 1][key], `${key} ở cấp ${i + 1}`);
 });
 
@@ -163,13 +182,22 @@ test('quái ngoài tầm dao hoặc đang trồi lên thì chưa đánh, không 
   assert.equal(g.player.mana, g.character.mana);
 });
 
+test('tự đánh chờ quái vào tầm của con dao chậm nhất', () => {
+  for (const [x, fires] of [[25, true], [27, false]] as const) {
+    const g = arena({ autoCast: true });
+    g.addMonster(x, 0, 0);
+    g.update(1 / 60);
+    assert.equal(g.player.cast !== null, fires, `quái cách ${x}`);
+  }
+});
+
 test('đang đi thì không tự đánh, dừng lại là đánh', () => {
   const g = arena({ autoCast: true, immortal: true });
   g.addMonster(10, 0, 0);
   g.steer.x = -1;
-  run(g, 0.5);
+  run(g, 0.3);
   assert.equal(g.player.casts, 0);
-  assert.ok(g.player.x < -18);
+  assert.ok(g.player.x < -11);
   g.steer.x = 0;
   run(g, 0.35);
   assert.equal(g.player.casts, 1);

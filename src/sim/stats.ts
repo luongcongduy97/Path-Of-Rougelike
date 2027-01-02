@@ -44,8 +44,8 @@ export interface SkillSheet extends GemLevel {
   critMultiplier: number;
   /** Đơn vị mỗi giây, chưa tính phần nhanh chậm ngẫu nhiên của từng dao. */
   speed: number;
-  /** Quãng đường một con dao bay được, tính trung bình. */
-  range: number;
+  /** Quãng đường dao bay được: con chậm nhất, trung bình, con nhanh nhất. */
+  range: { least: number; mean: number; most: number };
   /** Sát thương trung bình một dao, đã tính chí mạng, chưa trừ giáp. */
   average: number;
   /** Như ô DPS trong game: sát thương trung bình nhân số lần niệm mỗi giây, lên một mục tiêu. */
@@ -53,13 +53,15 @@ export interface SkillSheet extends GemLevel {
 }
 
 export function skillSheet(level: number, quality: number, who: CharacterSheet): SkillSheet {
-  const gem = GEM_LEVELS[level - 1];
-  const { castTime, critChance, projectileSpeed, projectileLife, speedPerQuality } = ETHEREAL_KNIVES;
+  // Cấp cộng thêm từ đồ không làm tăng yêu cầu, nên yêu cầu dừng ở cấp cao nhất của chính viên ngọc
+  const { requiredLevel, dex, int } = GEM_LEVELS[Math.min(level, ETHEREAL_KNIVES.corruptedLevel) - 1];
+  const gem = { ...GEM_LEVELS[level - 1], requiredLevel, dex, int };
+  const { castTime, critChance, projectileSpeed, projectileLife, speedPerQuality, speedVariation } = ETHEREAL_KNIVES;
   const speed = projectileSpeed * (1 + (quality * speedPerQuality) / 100);
   const average = ((gem.min + gem.max) / 2) * (1 + (critChance / 100) * (who.critMultiplier - 1));
   return {
     ...gem, level, quality, castTime, critChance, average, speed,
-    range: speed * projectileLife,
+    range: { least: speed * projectileLife * (1 - speedVariation), mean: speed * projectileLife, most: speed * projectileLife * (1 + speedVariation) },
     critMultiplier: who.critMultiplier,
     dps: average / castTime,
   };

@@ -31,7 +31,7 @@ export class Panel {
     root.innerHTML = `
       <section>
         <article class="gem" data-box="gem"></article>
-        ${slider('gemLevel', 'Cấp ngọc', 1, ETHEREAL_KNIVES.maxLevel)}
+        ${slider('gemLevel', 'Cấp ngọc', 1, ETHEREAL_KNIVES.topLevel)}
         ${slider('quality', 'Chất lượng', 0, ETHEREAL_KNIVES.maxQuality)}
         <dl data-box="skill"></dl>
       </section>
@@ -75,7 +75,9 @@ export class Panel {
     this.box('skill').innerHTML =
       row('Sát thương trung bình một dao', fine.format(s.average), 'đã tính chí mạng, chưa trừ giáp') +
       row('Số lượt niệm mỗi giây', finer.format(1 / s.castTime)) +
+      row('Tầm dao', `${fine.format(s.range.mean)} đơn vị`, `từng con từ ${fine.format(s.range.least)} tới ${fine.format(s.range.most)}`) +
       row('DPS lên một mục tiêu', fine.format(s.dps), 'chưa trừ giáp') +
+      (s.level > ETHEREAL_KNIVES.maxLevel ? `<p class="hint">${s.level === ETHEREAL_KNIVES.corruptedLevel ? 'Cấp 21 chỉ có khi dùng Vaal Orb.' : 'Trên cấp 21 là nhờ đồ hoặc ngọc hỗ trợ cộng cấp. Yêu cầu vẫn tính theo cấp 21.'}</p>` : '') +
       (lacking.level || lacking.dex || lacking.int ? '<p class="warn">Nhân vật chưa đủ yêu cầu (chữ đỏ). Trong game sẽ không dùng được ngọc; ở đây vẫn cho dùng vì chưa có đồ và cây nội tại để bù.</p>' : '');
     this.box('character').innerHTML =
       row('Máu', num(c.life)) +
@@ -111,7 +113,7 @@ export class Panel {
     return `
       <h1>${g.name}</h1>
       <p>${g.tags.join(', ')}</p>
-      ${line('Level', `${s.level}${s.level === g.maxLevel ? ' (Max)' : ''}`)}
+      ${line('Level', s.level > g.corruptedLevel ? `<em>${s.level}</em>` : `${s.level}${s.level >= g.maxLevel ? ' (Max)' : ''}`)}
       ${line('Cost', `${s.mana} Mana`)}
       ${line('Cast Time', `${g.castTime.toFixed(2)} sec`)}
       ${line('Critical Strike Chance', `${g.critChance.toFixed(2)}%`)}
